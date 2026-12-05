@@ -1,0 +1,456 @@
+// Prerender SEO estático en build (sin servidor).
+// Escribe dist/<ruta>/index.html para eventos, artistas y ciudades (ES + EN), copiando el
+// index.html de la app y cambiando <html lang>, <title>, meta description, canonical, hreflang,
+// Open Graph, JSON-LD y un contenido visible dentro de #root (H1, fecha, sala, precio, enlaces).
+// React reemplaza ese contenido al montar y react-helmet-async borra los tags con data-rh.
+// Si algo falla, el build sigue: solo se pierde el prerender.
+import { createClient } from "@supabase/supabase-js";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
+import { resolve, dirname } from "path";
+
+const BASE = "https://feelomove.com";
+const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
+const SUPABASE_ANON =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndjeWp1eXRweHhxYWlsdGl4ZXB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDMzMzksImV4cCI6MjA4MDE3OTMzOX0.hp94Zif6FlBkKEa3vXVGUOVeesjDnBQWvNb0uktgj2I";
+
+type Lang = "es" | "en";
+
+interface EventRow {
+  slug: string;
+  event_type: string | null;
+  name: string | null;
+  event_date: string | null;
+  og_title: string | null;
+  meta_description: string | null;
+  og_image: string | null;
+  additional_metadata: Record<string, any> | null;
+  canonical_url?: string | null;
+}
+
+interface EventInfo {
+  slug: string;
+  isFestival: boolean;
+  name: string;
+  artist: string;
+  city: string;
+  venue: string;
+  date: string | null;
+  minPrice: number | null;
+  image: string | null;
+  titleEs: string;
+  descEs: string;
+  soldOut: boolean;
+  cancelled: boolean;
+  address: string | null;
+  canonical: string | null;
+}
+
+const esc = (s: string) =>
+  String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+function fmtDate(iso: string | null, lang: Lang): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime()) || d.getFullYear() > 2100) return "";
+  return d.toLocaleDateString(lang === "en" ? "en-GB" : "es-ES", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Madrid",
+  });
+}
+
+function eventPath(e: EventInfo, lang: Lang) {
+  if (lang === "en") return `/en/${e.isFestival ? "festivals" : "tickets"}/${e.slug}`;
+  return `/${e.isFestival ? "festivales" : "conciertos"}/${e.slug}`;
+}
+
+interface PageSpec {
+  pathEs: string;
+  pathEn: string;
+  lang: Lang;
+  title: string;
+  description: string;
+  image?: string | null;
+  ogType?: string;
+  jsonLd?: Record<string, unknown> | null;
+  bodyHtml: string;
+  canonicalEs?: string | null;
+}
+
+function renderPage(template: string, p: PageSpec): string {
+  const path = p.lang === "en" ? p.pathEn : p.pathEs;
+  const canonical = p.lang === "es" && p.canonicalEs ? p.canonicalEs : `${BASE}${path}`;
+  const head = [
+    `<link rel="canonical" href="${esc(canonical)}" data-rh="true">`,
+    `<link rel="alternate" hreflang="es" href="${esc(BASE + p.pathEs)}" data-rh="true">`,
+    `<link rel="alternate" hreflang="en" href="${esc(BASE + p.pathEn)}" data-rh="true">`,
+    `<link rel="alternate" hreflang="x-default" href="${esc(BASE + p.pathEs)}" data-rh="true">`,
+    `<meta property="og:title" content="${esc(p.title)}" data-rh="true">`,
+    `<meta property="og:description" content="${esc(p.description)}" data-rh="true">`,
+    `<meta property="og:url" content="${esc(canonical)}" data-rh="true">`,
+    `<meta property="og:type" content="${esc(p.ogType || "website")}" data-rh="true">`,
+    `<meta property="og:site_name" content="FEELOMOVE+" data-rh="true">`,
+    `<meta property="og:locale" content="${p.lang === "en" ? "en_GB" : "es_ES"}" data-rh="true">`,
+    p.image ? `<meta property="og:image" content="${esc(p.image)}" data-rh="true">` : "",
+    `<meta name="twitter:card" content="summary_large_image" data-rh="true">`,
+    `<meta name="twitter:title" content="${esc(p.title)}" data-rh="true">`,
+    `<meta name="twitter:description" content="${esc(p.description)}" data-rh="true">`,
+    p.jsonLd
+      ? `<script type="application/ld+json" data-rh="true">${JSON.stringify(p.jsonLd).replace(/</g, "\\u003c")}</script>`
+      : "",
+    `<meta name="prerendered" content="true">`,
+  ]
+    .filter(Boolean)
+    .join("\n    ");
+
+  let html = template;
+  html = html.replace(/<html lang="[^"]*">/, `<html lang="${p.lang}">`);
+  html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(p.title)}</title>`);
+  html = html.replace(
+    /<meta name="description" content="[^"]*"[^>]*>/,
+    `<meta name="description" content="${esc(p.description)}" data-rh="true">`,
+  );
+  // El script i18n de index.html pone título/descr. genéricos en español: no en páginas prerenderizadas
+  html = html.replace(
+    "var isES = !location.pathname.startsWith('/en/') && location.pathname!=='/en';",
+    "var isES = !location.pathname.startsWith('/en/') && location.pathname!=='/en';\n      if(document.querySelector('meta[name=\"prerendered\"]')){document.documentElement.lang=isES?'es':'en';return;}",
+  );
+  html = html.replace("</head>", `    ${head}\n  </head>`);
+  html = html.replace('<div id="root"></div>', `<div id="root">${p.bodyHtml}</div>`);
+  return html;
+}
+
+function writePage(distDir: string, path: string, html: string) {
+  const file = resolve(distDir, "." + path, "index.html");
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, html);
+}
+
+const T = {
+  es: {
+    home: "Inicio",
+    concerts: "Conciertos",
+    festivals: "Festivales",
+    destinations: "Destinos",
+    from: "Entradas desde",
+    buy: "Ver entradas y hoteles",
+    soldOut: "Entradas agotadas",
+    otherDates: "Otras fechas de",
+    upcoming: "Próximos conciertos y festivales",
+    hotel: "Reserva entradas + hotel cerca del recinto en FEELOMOVE+.",
+    allIn: "Todos los conciertos en",
+  },
+  en: {
+    home: "Home",
+    concerts: "Concerts",
+    festivals: "Festivals",
+    destinations: "Destinations",
+    from: "Tickets from",
+    buy: "See tickets and hotels",
+    soldOut: "Sold out",
+    otherDates: "More dates for",
+    upcoming: "Upcoming concerts and festivals",
+    hotel: "Book tickets + a hotel near the venue with FEELOMOVE+.",
+    allIn: "All concerts in",
+  },
+};
+
+const box = (inner: string) =>
+  `<main class="container mx-auto px-4 py-8" style="max-width:1100px;margin:0 auto;padding:32px 16px;font-family:Inter,system-ui,sans-serif">${inner}</main>`;
+
+function eventList(events: EventInfo[], lang: Lang, limit = 50) {
+  if (!events.length) return "";
+  const items = events
+    .slice(0, limit)
+    .map((e) => {
+      const date = fmtDate(e.date, lang);
+      const price = e.minPrice ? ` · ${T[lang].from} ${Math.round(e.minPrice)} €` : "";
+      return `<li><a href="${eventPath(e, lang)}">${esc(e.artist || e.name)} – ${esc(e.city)}${date ? ` · ${esc(date)}` : ""}${price}</a></li>`;
+    })
+    .join("");
+  return `<ul>${items}</ul>`;
+}
+
+export async function prerenderSeoPages(distDir: string): Promise<void> {
+  const templatePath = resolve(distDir, "index.html");
+  if (!existsSync(templatePath)) return;
+  const template = readFileSync(templatePath, "utf8");
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
+  const nowIso = new Date().toISOString();
+
+  // ---------- Datos ----------
+  const { data: metaRows, error: metaErr } = await supabase
+    .from("mv_events_meta_tags")
+    .select("slug,event_type,name,event_date,og_title,meta_description,og_image,additional_metadata,noindex,canonical_url")
+    .gte("event_date", nowIso)
+    .eq("noindex", false)
+    .limit(5000);
+  if (metaErr) throw metaErr;
+
+  const { data: evRows } = await supabase
+    .from("tm_tbl_events")
+    .select("slug,sold_out,seats_available,cancelled,venue_address")
+    .gte("event_date", nowIso)
+    .limit(5000);
+  const evBySlug = new Map((evRows || []).map((r: any) => [r.slug, r]));
+
+  const events: EventInfo[] = ((metaRows || []) as EventRow[])
+    .filter((r) => r.slug && !/(^|-)(paquetes-vip|vip)(-|$)/.test(r.slug))
+    .map((r) => {
+      const am = r.additional_metadata || {};
+      const ev: any = evBySlug.get(r.slug) || {};
+      return {
+        slug: r.slug,
+        isFestival: r.event_type === "festival",
+        name: r.name || am.artist || r.slug,
+        artist: am.artist || r.name || "",
+        city: am.city || "",
+        venue: am.venue || "",
+        date: r.event_date,
+        minPrice: am.hasPrice && am.minPrice ? Number(am.minPrice) : null,
+        image: r.og_image,
+        titleEs: r.og_title || `Entradas ${r.name}`,
+        descEs: r.meta_description || "",
+        soldOut: ev.sold_out === true || ev.seats_available === false,
+        cancelled: ev.cancelled === true,
+        address: ev.venue_address || null,
+        canonical: r.canonical_url && r.canonical_url.startsWith(BASE) ? r.canonical_url : null,
+      };
+    })
+    .filter((e) => !e.cancelled)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+
+  const { data: artists } = await supabase
+    .from("mv_attractions")
+    .select("attraction_name,attraction_slug,seo_title,meta_description,sample_image_url")
+    .limit(5000);
+  const { data: cities } = await supabase
+    .from("mv_destinations_cards")
+    .select("city_name,city_slug,seo_title,meta_description,sample_image_url,hotels_count")
+    .limit(1000);
+  const artistSlugByName = new Map<string, string>();
+  for (const a of (artists || []) as any[]) if (a.attraction_slug && a.attraction_name) artistSlugByName.set(slugify(a.attraction_name), a.attraction_slug);
+  const citySlugByName = new Map<string, string>();
+  for (const c of (cities || []) as any[]) if (c.city_slug && c.city_name) citySlugByName.set(slugify(c.city_name), c.city_slug);
+  const artistSlugOf = (name: string) => artistSlugByName.get(slugify(name)) || slugify(name);
+  const citySlugOf = (name: string) => citySlugByName.get(slugify(name)) || slugify(name);
+
+  const byArtist = new Map<string, EventInfo[]>();
+  const byCity = new Map<string, EventInfo[]>();
+  for (const e of events) {
+    if (e.artist) {
+      const k = slugify(e.artist);
+      byArtist.set(k, [...(byArtist.get(k) || []), e]);
+    }
+    if (e.city) {
+      const k = slugify(e.city);
+      byCity.set(k, [...(byCity.get(k) || []), e]);
+    }
+  }
+
+  let count = 0;
+  const written = new Set<string>();
+  const put = (path: string, html: string) => {
+    if (written.has(path)) return;
+    written.add(path);
+    writePage(distDir, path, html);
+    count++;
+  };
+
+  // ---------- Eventos ----------
+  for (const e of events) {
+    const year = e.date ? new Date(e.date).getFullYear() : "";
+    const validDate = e.date && year && Number(year) < 2100;
+    const others = (byArtist.get(slugify(e.artist)) || []).filter((o) => o.slug !== e.slug);
+    const cityKey = citySlugOf(e.city);
+    for (const lang of ["es", "en"] as Lang[]) {
+      const t = T[lang];
+      const date = fmtDate(e.date, lang);
+      const title =
+        lang === "es"
+          ? e.titleEs
+          : `${e.artist || e.name} Tickets ${e.city} ${validDate ? year : ""}${e.minPrice ? ` — From €${e.minPrice.toFixed(2)}` : ""}`.replace(/\s+/g, " ").trim();
+      const description =
+        lang === "es"
+          ? e.descEs
+          : `Buy tickets for ${e.artist || e.name} in ${e.city}${date ? ` on ${date}` : ""}. ${e.venue}.${e.minPrice ? ` Tickets from €${e.minPrice.toFixed(2)}.` : ""} ${t.hotel}`.replace(/\s+/g, " ").trim();
+      const jsonLd = validDate
+        ? {
+            "@context": "https://schema.org",
+            "@type": e.isFestival ? "Festival" : "MusicEvent",
+            name: lang === "es" ? `${e.artist || e.name} en ${e.city}` : `${e.artist || e.name} in ${e.city}`,
+            startDate: e.date,
+            eventStatus: "https://schema.org/EventScheduled",
+            eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
+            image: e.image ? [e.image] : undefined,
+            description,
+            location: {
+              "@type": "Place",
+              name: e.venue || e.city,
+              address: {
+                "@type": "PostalAddress",
+                streetAddress: e.address || undefined,
+                addressLocality: e.city,
+                addressCountry: "ES",
+              },
+            },
+            performer: e.artist ? { "@type": "MusicGroup", name: e.artist } : undefined,
+            offers: e.minPrice
+              ? {
+                  "@type": "Offer",
+                  price: e.minPrice,
+                  priceCurrency: "EUR",
+                  url: `${BASE}${eventPath(e, lang)}`,
+                  availability: e.soldOut ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+                }
+              : undefined,
+            organizer: { "@type": "Organization", name: "FEELOMOVE+", url: BASE },
+          }
+        : null;
+      const section = e.isFestival ? t.festivals : t.concerts;
+      const sectionPath = lang === "en" ? (e.isFestival ? "/en/festivals" : "/en/tickets") : e.isFestival ? "/festivales" : "/conciertos";
+      const artistPath = lang === "en" ? `/en/tickets/${artistSlugOf(e.artist)}` : `/conciertos/${artistSlugOf(e.artist)}`;
+      const cityPath = lang === "en" ? `/en/destinations/${cityKey}` : `/destinos/${cityKey}`;
+      const h1 =
+        lang === "es"
+          ? `Entradas ${esc(e.artist || e.name)} en ${esc(e.city)}`
+          : `${esc(e.artist || e.name)} tickets in ${esc(e.city)}`;
+      const body = box(
+        `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${sectionPath}">${section}</a> › <a href="${artistPath}">${esc(e.artist)}</a></nav>` +
+          `<h1>${h1}</h1>` +
+          `<p>${date ? `${esc(date)} · ` : ""}${esc(e.venue)}${e.venue ? ", " : ""}<a href="${cityPath}">${esc(e.city)}</a></p>` +
+          (e.soldOut ? `<p><strong>${t.soldOut}</strong></p>` : e.minPrice ? `<p><strong>${t.from} ${Math.round(e.minPrice)} €</strong></p>` : "") +
+          `<p>${esc(description)}</p>` +
+          (others.length ? `<h2>${t.otherDates} ${esc(e.artist)}</h2>${eventList(others, lang, 20)}` : "") +
+          `<p><a href="${cityPath}">${t.allIn} ${esc(e.city)}</a></p>`,
+      );
+      put(
+        eventPath(e, lang),
+        renderPage(template, {
+          pathEs: eventPath(e, "es"),
+          pathEn: eventPath(e, "en"),
+          lang,
+          title,
+          description,
+          image: e.image,
+          ogType: "event",
+          jsonLd,
+          bodyHtml: body,
+          canonicalEs: e.canonical,
+        }),
+      );
+    }
+  }
+
+  // ---------- Artistas ----------
+  for (const a of (artists || []) as any[]) {
+    if (!a.attraction_slug) continue;
+    const list = byArtist.get(slugify(a.attraction_name || "")) || byArtist.get(a.attraction_slug) || [];
+    if (!list.length) continue; // solo artistas con fechas futuras
+    const cities = [...new Set(list.map((e) => e.city).filter(Boolean))];
+    const minPrice = Math.min(...list.map((e) => e.minPrice || Infinity));
+    for (const lang of ["es", "en"] as Lang[]) {
+      const t = T[lang];
+      const years = [...new Set(list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100))].sort();
+      const year = years.length > 1 ? `${years[0]}-${years[years.length - 1]}` : String(years[0] ?? new Date().getFullYear());
+      const title =
+        lang === "es"
+          ? `Entradas ${a.attraction_name} ${year} – Conciertos y fechas en España`
+          : `${a.attraction_name} Tickets ${year} – Concerts & Tour Dates in Spain`;
+      const description =
+        lang === "es"
+          ? `Entradas para ${a.attraction_name}: ${list.length} fechas en ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` desde ${Math.round(minPrice)} €` : ""}. ${t.hotel}`
+          : `${a.attraction_name} tickets: ${list.length} dates in ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` from €${Math.round(minPrice)}` : ""}. ${t.hotel}`;
+      const pathEs = `/conciertos/${a.attraction_slug}`;
+      const pathEn = `/en/tickets/${a.attraction_slug}`;
+      if (written.has(lang === "es" ? pathEs : pathEn)) continue; // un evento con el mismo slug manda
+      const body = box(
+        `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/artists" : "/artistas"}">${lang === "en" ? "Artists" : "Artistas"}</a></nav>` +
+          `<h1>${lang === "es" ? `Conciertos de ${esc(a.attraction_name)}` : `${esc(a.attraction_name)} concerts`}</h1>` +
+          `<p>${esc(description)}</p>` +
+          eventList(list, lang, 100),
+      );
+      put(
+        lang === "es" ? pathEs : pathEn,
+        renderPage(template, {
+          pathEs,
+          pathEn,
+          lang,
+          title,
+          description,
+          image: a.sample_image_url,
+          jsonLd: {
+            "@context": "https://schema.org",
+            "@type": "MusicGroup",
+            name: a.attraction_name,
+            url: `${BASE}${lang === "es" ? pathEs : pathEn}`,
+          },
+          bodyHtml: body,
+        }),
+      );
+    }
+  }
+
+  // ---------- Ciudades ----------
+  for (const c of (cities || []) as any[]) {
+    if (!c.city_slug) continue;
+    const list = byCity.get(slugify(c.city_name || "")) || byCity.get(c.city_slug) || [];
+    if (!list.length) continue;
+    for (const lang of ["es", "en"] as Lang[]) {
+      const t = T[lang];
+      const title =
+        lang === "es"
+          ? `Conciertos y festivales en ${c.city_name} ${new Date().getFullYear()} – Entradas + hotel`
+          : `Concerts & Festivals in ${c.city_name} – Tickets + Hotel`;
+      const description =
+        lang === "es"
+          ? `${list.length} conciertos y festivales en ${c.city_name}. ${t.hotel}`
+          : `${list.length} upcoming concerts and festivals in ${c.city_name}. ${t.hotel}`;
+      const pathEs = `/destinos/${c.city_slug}`;
+      const pathEn = `/en/destinations/${c.city_slug}`;
+      const body = box(
+        `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/destinations" : "/destinos"}">${t.destinations}</a></nav>` +
+          `<h1>${lang === "es" ? `Conciertos y festivales en ${esc(c.city_name)}` : `Concerts and festivals in ${esc(c.city_name)}`}</h1>` +
+          `<p>${esc(description)}</p>` +
+          `<h2>${t.upcoming}</h2>` +
+          eventList(list, lang, 150),
+      );
+      put(
+        lang === "es" ? pathEs : pathEn,
+        renderPage(template, { pathEs, pathEn, lang, title, description, image: c.sample_image_url, bodyHtml: body }),
+      );
+    }
+  }
+
+  // ---------- Listados principales ----------
+  const concerts = events.filter((e) => !e.isFestival);
+  const fests = events.filter((e) => e.isFestival);
+  const hubs: Array<[string, string, Lang, string, string, EventInfo[]]> = [
+    ["/conciertos", "/en/tickets", "es", "Entradas para conciertos en España 2026 – Entradas + hotel | FEELOMOVE+", `${concerts.length} próximos conciertos en España. ${T.es.hotel}`, concerts],
+    ["/conciertos", "/en/tickets", "en", "Concert Tickets in Spain 2026 – Tickets + Hotel | FEELOMOVE+", `${concerts.length} upcoming concerts in Spain. ${T.en.hotel}`, concerts],
+    ["/festivales", "/en/festivals", "es", "Festivales de música en España 2026 – Entradas + hotel | FEELOMOVE+", `${fests.length} festivales de música en España. ${T.es.hotel}`, fests],
+    ["/festivales", "/en/festivals", "en", "Music Festivals in Spain 2026 – Tickets + Hotel | FEELOMOVE+", `${fests.length} music festivals in Spain. ${T.en.hotel}`, fests],
+  ];
+  for (const [pathEs, pathEn, lang, title, description, list] of hubs) {
+    const body = box(
+      `<h1>${esc(title.split(" – ")[0])}</h1><p>${esc(description)}</p>` + eventList(list, lang, 500),
+    );
+    put(lang === "es" ? pathEs : pathEn, renderPage(template, { pathEs, pathEn, lang, title, description, bodyHtml: body }));
+  }
+
+  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas`);
+}

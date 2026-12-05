@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { generateSitemap } from "./src/utils/sitemap";
+import { prerenderSeoPages } from "./src/utils/prerender";
 
 export default defineConfig(({ mode }) => ({
   server: {
@@ -109,6 +110,11 @@ export default defineConfig(({ mode }) => ({
         if (mode === 'production') {
           await generateSitemap();
           console.log('✅ Sitemap generated successfully');
+          try {
+            await prerenderSeoPages(path.resolve(__dirname, 'dist'));
+          } catch (e) {
+            console.warn('⚠️ Prerender SEO falló (el build sigue):', e);
+          }
         }
       }
     },
