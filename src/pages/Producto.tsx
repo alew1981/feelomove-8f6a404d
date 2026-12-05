@@ -1874,12 +1874,20 @@ const Producto = ({ slugProp }: ProductoProps) => {
                                 <IconTicket className="h-3 w-3 text-muted-foreground" />
                                 <span className="text-[10px] uppercase text-muted-foreground font-medium">{t('Entrada')}</span>
                               </div>
-                              <h3 className="font-bold text-sm">{ticketItem.type}</h3>
-                              {ticketItem.description && (
-                                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                                  {ticketItem.description}
-                                </p>
-                              )}
+                              {(() => {
+                                // ticketItem.type es el id interno (p. ej. "GEN-0"): mostrar el nombre real
+                                const info = ticketPrices.find((tp) => tp.id === ticketItem.type);
+                                const title = info?.type || ticketItem.description || ticketItem.type;
+                                const subtitle = info ? info.description : '';
+                                return (
+                                  <>
+                                    <h3 className="font-bold text-sm">{title}</h3>
+                                    {subtitle && subtitle !== title && (
+                                      <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{subtitle}</p>
+                                    )}
+                                  </>
+                                );
+                              })()}
                             </div>
                             <Button
                               variant="ghost"
