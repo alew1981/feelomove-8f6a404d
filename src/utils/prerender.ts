@@ -73,6 +73,10 @@ function fmtDate(iso: string | null, lang: Lang): string {
   });
 }
 
+function fmtPrice(n: number, lang: Lang) {
+  return lang === "en" ? `€${n.toFixed(2)}` : `${n.toFixed(2).replace(".", ",")} €`;
+}
+
 function eventPath(e: EventInfo, lang: Lang) {
   if (lang === "en") return `/en/${e.isFestival ? "festivals" : "tickets"}/${e.slug}`;
   return `/${e.isFestival ? "festivales" : "conciertos"}/${e.slug}`;
@@ -178,7 +182,7 @@ function eventList(events: EventInfo[], lang: Lang, limit = 50) {
     .slice(0, limit)
     .map((e) => {
       const date = fmtDate(e.date, lang);
-      const price = e.minPrice ? ` · ${T[lang].from} ${Math.round(e.minPrice)} €` : "";
+      const price = e.minPrice ? ` · ${T[lang].from} ${fmtPrice(e.minPrice, lang)}` : "";
       return `<li><a href="${eventPath(e, lang)}">${esc(e.artist || e.name)} – ${esc(e.city)}${date ? ` · ${esc(date)}` : ""}${price}</a></li>`;
     })
     .join("");
@@ -333,7 +337,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${sectionPath}">${section}</a> › <a href="${artistPath}">${esc(e.artist)}</a></nav>` +
           `<h1>${h1}</h1>` +
           `<p>${date ? `${esc(date)} · ` : ""}${esc(e.venue)}${e.venue ? ", " : ""}<a href="${cityPath}">${esc(e.city)}</a></p>` +
-          (e.soldOut ? `<p><strong>${t.soldOut}</strong></p>` : e.minPrice ? `<p><strong>${t.from} ${Math.round(e.minPrice)} €</strong></p>` : "") +
+          (e.soldOut ? `<p><strong>${t.soldOut}</strong></p>` : e.minPrice ? `<p><strong>${t.from} ${fmtPrice(e.minPrice, lang)}</strong></p>` : "") +
           `<p>${esc(description)}</p>` +
           (others.length ? `<h2>${t.otherDates} ${esc(e.artist)}</h2>${eventList(others, lang, 20)}` : "") +
           `<p><a href="${cityPath}">${t.allIn} ${esc(e.city)}</a></p>`,
