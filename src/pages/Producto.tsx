@@ -479,12 +479,14 @@ const Producto = ({ slugProp }: ProductoProps) => {
           .select("venue_city, venue_city_slug, image_standard_url, slug")
           .ilike("artist_name", `%${artistForSearch}%`)
           .gte("event_date", new Date().toISOString())
+          .eq("sold_out", false)
           .neq("venue_city", currentCity)
           .limit(50),
         supabase
           .from("mv_festivals_cards")
           .select("venue_city, venue_city_slug, image_standard_url, attraction_names, slug")
           .gte("event_date", new Date().toISOString())
+          .eq("sold_out", false)
           .neq("venue_city", currentCity)
           .limit(50),
       ]);
