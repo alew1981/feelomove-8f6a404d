@@ -1,3 +1,4 @@
+import { track } from "@/lib/track";
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useTranslation } from '@/hooks/useTranslation';
@@ -34,6 +35,7 @@ const FooterNewsletter = () => {
 
       if (error) throw error;
       setStatus('success');
+      track('newsletter_signup', { source: 'footer' });
       setEmail('');
     } catch {
       setStatus('error');

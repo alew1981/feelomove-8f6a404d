@@ -1,3 +1,4 @@
+import { track } from "@/lib/track";
 import { useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { MapPin, Check, Loader2 } from "lucide-react";
@@ -125,6 +126,7 @@ const HotelCard = ({
     setIsLoading(true);
     await new Promise((resolve) => setTimeout(resolve, 300));
     onAddHotel(hotel);
+    track("add_to_pack", { hotel_name: (hotel as any).hotel_name ?? (hotel as any).name, hotel_price: (hotel as any).selling_price ?? (hotel as any).min_price });
     setIsLoading(false);
   };
 

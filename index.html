@@ -273,6 +273,17 @@
         ['scroll', 'mousemove', 'touchstart', 'keydown', 'click'].forEach(function(evt) {
           window.addEventListener(evt, loadGTM, { passive: true, capture: true, once: true });
         });
+
+        // Fallback: load GTM 3s after page load even without interaction,
+        // so visits without scroll/click are also measured in GA4.
+        function scheduleFallback() {
+          setTimeout(function() {
+            if ('requestIdleCallback' in window) { window.requestIdleCallback(loadGTM, { timeout: 2000 }); }
+            else { loadGTM(); }
+          }, 3000);
+        }
+        if (document.readyState === 'complete') { scheduleFallback(); }
+        else { window.addEventListener('load', scheduleFallback, { once: true }); }
       })();
     </script>
     

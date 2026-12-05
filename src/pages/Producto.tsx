@@ -1482,6 +1482,37 @@ const Producto = ({ slugProp }: ProductoProps) => {
               {/* === UNAVAILABLE LAYOUT: Hotels first, then tickets === */}
               {isUnavailable ? (
                 <>
+                  {/* Otras fechas disponibles del artista: primer bloque en eventos no disponibles */}
+                  {artistOtherCities && artistOtherCities.length > 0 && (
+                    <section className="mb-2 rounded-2xl border-2 border-accent bg-accent/10 p-4 sm:p-6">
+                      <div className="flex items-center justify-between mb-4 gap-2">
+                        <h2 className="text-lg sm:text-xl font-bold text-foreground flex items-center gap-2">
+                          <IconTicket className="h-5 w-5 text-accent" />
+                          {t('Hay otras fechas con entradas a la venta')}
+                        </h2>
+                        <Link
+                          to={localePath(`/conciertos/${mainArtist.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`)}
+                          className="flex items-center gap-1 text-accent hover:text-accent/80 font-semibold transition-colors text-sm whitespace-nowrap"
+                        >
+                          {t('Ver todos')} <IconChevronRight className="h-4 w-4" />
+                        </Link>
+                      </div>
+                      <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
+                        {artistOtherCities.map((city) => (
+                          <Link key={city.slug} to={localePath(city.eventRoute || `/conciertos/${mainArtist.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`)}
+                            className="inline-flex items-center justify-between gap-3 px-5 py-3 bg-accent text-accent-foreground font-bold rounded-full transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg"
+                          >
+                            <span className="text-sm">{t('Ver entradas en')} {city.name}</span>
+                            {city.count > 1 && (
+                              <span className="text-xs font-bold bg-accent-foreground text-accent px-2 py-0.5 rounded-full">{city.count}</span>
+                            )}
+                            <IconChevronRight className="h-4 w-4" />
+                          </Link>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+
                   {/* Hotels block — promoted to first position */}
                   {(eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
                     <div id="hotels-section">
@@ -1583,10 +1614,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
                             <div className="text-center">
                               <Badge className="text-sm px-4 py-1.5 bg-destructive text-destructive-foreground font-bold uppercase">{t('Venta cerrada')}</Badge>
                               <p className="text-sm text-muted-foreground mt-3">
-                                {t('Las entradas aún no están a la venta')}
+                                {isNotYetOnSale ? t('Las entradas aún no están a la venta') : t('La venta para esta fecha está cerrada')}
                               </p>
                               <p className="text-xs text-muted-foreground mt-2">
-                                {t('Déjanos tu email y te avisaremos cuando las entradas estén disponibles.')}
+                                {isNotYetOnSale ? t('Déjanos tu email y te avisaremos cuando las entradas estén disponibles.') : t('Déjanos tu email y te avisaremos si vuelve a haber entradas.')}
                               </p>
                             </div>
                             {eventDetails.event_id && <WaitlistForm eventId={eventDetails.event_id} />}
@@ -1596,37 +1627,6 @@ const Producto = ({ slugProp }: ProductoProps) => {
                     );
                   })()}
 
-                  {/* "Ver otros conciertos" section */}
-                  {artistOtherCities && artistOtherCities.length > 0 && (
-                    <section className="mb-10">
-                      <div className="flex items-center justify-between mb-4">
-                        <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-                          <IconTicket className="h-5 w-5 text-accent" />
-                          {t('Ver otros conciertos de')} {mainArtist}
-                        </h2>
-                        <Link
-                          to={localePath(`/conciertos/${mainArtist.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`)}
-                          className="flex items-center gap-1 text-accent hover:text-accent/80 font-semibold transition-colors text-sm"
-                        >
-                          {t('Ver todos')} <IconChevronRight className="h-4 w-4" />
-                        </Link>
-                      </div>
-                      <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap md:overflow-visible scrollbar-hide">
-                        {artistOtherCities.map((city) => (
-                          <Link key={city.slug} to={localePath(city.eventRoute || `/conciertos/${mainArtist.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`)}
-                            className="group inline-flex items-center gap-2 px-4 py-2.5 bg-card border-2 border-foreground rounded-full whitespace-nowrap flex-shrink-0 transition-all duration-200 ease-out hover:bg-accent hover:-translate-y-1"
-                          >
-                            <span className="font-semibold text-sm text-foreground group-hover:text-accent-foreground transition-colors duration-200">
-                              {city.name}
-                            </span>
-                            <span className="text-xs font-bold bg-foreground text-background px-2 py-0.5 rounded-full group-hover:bg-accent-foreground group-hover:text-accent transition-colors duration-200">
-                              {city.count}
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
-                    </section>
-                  )}
                 </>
               ) : (
                 <>
@@ -1693,10 +1693,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
                           <Card className="border-2 border-muted">
                             <CardContent className="p-6 space-y-3">
                               <div className="text-center">
-                                <Badge className="text-sm px-4 py-1.5 bg-muted text-muted-foreground font-bold uppercase">{t('PRÓXIMAMENTE')}</Badge>
+                                <Badge className="text-sm px-4 py-1.5 bg-muted text-muted-foreground font-bold uppercase">{isNotYetOnSale ? t('PRÓXIMAMENTE') : t('Venta cerrada')}</Badge>
                                 <p className="text-sm text-muted-foreground mt-3">
-                                  {t('Las entradas aún no están a la venta')}
-                                  {onSaleDateText && <span>. {onSaleDateText}</span>}
+                                  {isNotYetOnSale ? t('Las entradas aún no están a la venta') : t('La venta para esta fecha está cerrada')}
+                                  {isNotYetOnSale && onSaleDateText && <span>. {onSaleDateText}</span>}
                                 </p>
                                 <p className="text-xs text-muted-foreground mt-2">
                                   {t('Déjanos tu email y te avisaremos cuando las entradas estén disponibles.')}
@@ -2012,8 +2012,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
                         );
                         if (ts === 'off_sale') return (
                           <>
-                            <Badge className="mb-2 bg-muted text-muted-foreground font-bold uppercase">{t('PRÓXIMAMENTE')}</Badge>
-                            <p className="text-xs text-muted-foreground">{t('Las entradas aún no están a la venta')}</p>
+                            <Badge className="mb-2 bg-muted text-muted-foreground font-bold uppercase">{isNotYetOnSale ? t('PRÓXIMAMENTE') : t('Venta cerrada')}</Badge>
+                            <p className="text-xs text-muted-foreground">{isNotYetOnSale ? t('Las entradas aún no están a la venta') : t('La venta para esta fecha está cerrada')}</p>
                           </>
                         );
                         if (!isEventAvailable && !isNotYetOnSale) return (
@@ -2044,6 +2044,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
               eventUrl={(eventDetails as any).event_url}
               hotelUrl={(eventDetails as any).destination_deeplink}
               eventName={eventDetails.event_name || undefined}
+              canBuy={isEventAvailable && !isUnavailable && !!(eventDetails as any).event_url}
+              minPrice={minPrice}
             />
           </Suspense>
         )}

@@ -3,16 +3,20 @@ import { ShoppingCart, ChevronUp, ChevronDown, Trash2, Check, Building2, Ticket,
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
 import { cn } from "@/lib/utils";
+import { useTranslation } from "@/hooks/useTranslation";
 
 interface MobileCartBarProps {
   eventId?: string;
   eventUrl?: string;
   hotelUrl?: string;
   eventName?: string;
+  canBuy?: boolean;
+  minPrice?: number;
 }
 
-const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName }: MobileCartBarProps) => {
+const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPrice }: MobileCartBarProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
+  const { t } = useTranslation();
   const { cart, removeTicket, removeHotel, getTotalPrice, getTotalTickets } = useCart();
 
   // Only show cart if it belongs to the current event
@@ -25,8 +29,30 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName }: MobileCartBar
   const hasItems = hasTickets || hasHotel;
   const pricePerPerson = totalTickets > 0 ? totalPrice / totalTickets : (hasHotel ? totalPrice : 0);
 
-  // Show cart bar only if cart belongs to current event and has items
-  if (!isCurrentEventCart || !hasItems) return null;
+  // Sin carrito: barra fija de compra directa (solo móvil/tablet) si el evento está a la venta
+  if (!isCurrentEventCart || !hasItems) {
+    if (!canBuy || !eventUrl) return null;
+    return (
+      <div className="fixed bottom-0 left-0 right-0 z-50 xl:hidden">
+        <div className="bg-foreground text-background border-t-2 border-accent shadow-2xl rounded-t-2xl px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            {minPrice && minPrice > 0 ? (
+              <p className="text-sm">
+                {t('Entradas desde')} <span className="font-bold text-lg">{Math.round(minPrice)} €</span>
+              </p>
+            ) : null}
+            <p className="text-xs opacity-70 line-clamp-1">{eventName}</p>
+          </div>
+          <Button asChild className="bg-accent text-accent-foreground hover:bg-accent/90 font-bold shrink-0">
+            <a href={eventUrl} target="_blank" rel="noopener noreferrer">
+              <Ticket className="h-4 w-4 mr-1" />
+              {t('Comprar entradas')}
+            </a>
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

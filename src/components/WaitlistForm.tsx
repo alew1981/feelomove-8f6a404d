@@ -1,3 +1,4 @@
+import { track } from "@/lib/track";
 import { useState, memo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,7 @@ const WaitlistForm = memo(({ eventId }: WaitlistFormProps) => {
       if (subscriberError) throw subscriberError;
 
       setStatus("success");
+      track("waitlist_signup", { event_id: eventId, lang: locale });
     } catch {
       setStatus("error");
     }
