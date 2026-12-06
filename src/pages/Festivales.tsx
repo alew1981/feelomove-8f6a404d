@@ -1,4 +1,5 @@
 import AvailableToggle, { isEventAvailableForSale } from "@/components/AvailableToggle";
+import CityChips from "@/components/CityChips";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -618,11 +619,19 @@ const Festivales = () => {
             <AvailableToggle checked={onlyAvailable} onChange={setOnlyAvailable} />
           </div>
 
+          {/* Móvil: atajos de ciudad a un toque */}
+          <CityChips
+            className="md:hidden mb-3"
+            eventCities={(festivals || []).map((e: any) => e.venue_city)}
+            value={filterCity}
+            onChange={setFilterCity}
+          />
+
           {/* Mobile Filters - Collapsible */}
           <div className="md:hidden mb-4">
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center justify-between w-full px-4 py-3 bg-card border border-border rounded-lg text-sm font-medium"
+              className="flex items-center justify-between w-full px-4 h-11 bg-card border border-border rounded-lg text-sm font-medium"
             >
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4" />
@@ -640,7 +649,7 @@ const Festivales = () => {
               <div className="mt-2 p-3 bg-card border border-border rounded-lg space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   <Select value={filterArtist} onValueChange={setFilterArtist}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger className="h-11 text-sm">
                       <span className="truncate">{filterArtist === "all" ? t("Artista") : filterArtist}</span>
                     </SelectTrigger>
                     <SelectContent className="max-h-60">
@@ -652,7 +661,7 @@ const Festivales = () => {
                   </Select>
 
                   <Select value={filterCity} onValueChange={setFilterCity}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger className="h-11 text-sm">
                       <span className="truncate">{filterCity === "all" ? t("Ciudad") : filterCity}</span>
                     </SelectTrigger>
                     <SelectContent className="max-h-60">
@@ -671,7 +680,7 @@ const Festivales = () => {
                       setFilterCity("all");
                       setShowFilters(false);
                     }}
-                    className="text-xs text-destructive hover:underline w-full text-center pt-1"
+                    className="text-sm text-destructive hover:underline w-full text-center h-11"
                   >
                     {t("Limpiar filtros")}
                   </button>

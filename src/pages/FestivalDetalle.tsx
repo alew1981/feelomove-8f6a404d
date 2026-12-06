@@ -447,6 +447,24 @@ const FestivalDetalle = () => {
             isFestival={true}
           />
           
+          {/* Móvil: precio y acceso directo a las entradas (Fase 3 mobile-first) */}
+          {festivalData && (
+            <div className="md:hidden mb-5 flex items-center gap-3">
+              {festivalData.minPrice > 0 && (
+                <div className="flex flex-col shrink-0">
+                  <span className="text-xs font-bold uppercase text-muted-foreground">{t('Entradas desde')}</span>
+                  <span className="text-xl font-black text-foreground">{Math.round(festivalData.minPrice)} €</span>
+                </div>
+              )}
+              <a
+                href="#festival-entradas"
+                className="flex-1 h-12 rounded-xl bg-accent text-accent-foreground font-bold text-base flex items-center justify-center"
+              >
+                {t('Ver entradas y fechas')}
+              </a>
+            </div>
+          )}
+
           {/* Services Section - Compact */}
           {festivalData && (
             <div className="mb-6">
@@ -485,6 +503,7 @@ const FestivalDetalle = () => {
           )}
 
           {/* Tabs for Concerts and Transport */}
+          <div id="festival-entradas" className="scroll-mt-20" />
           {isLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {[...Array(8)].map((_, i) => (
