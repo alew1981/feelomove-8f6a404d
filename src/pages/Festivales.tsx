@@ -567,7 +567,7 @@ const Festivales = () => {
           <div className="hidden md:block">
             <PageHero 
               title={t("Festivales de Música en España")} 
-              subtitle={t("Entradas + Hotel para los mejores festivales de 2025")}
+              subtitle={t("Entradas + hotel para los mejores festivales")}
               imageUrl={heroImage} 
               priority={true}
             />

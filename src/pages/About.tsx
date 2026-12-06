@@ -80,7 +80,7 @@ const About = () => {
                   {t("En Feelomove, creemos que cada experiencia musical merece el alojamiento perfecto. Somos una plataforma que simplifica la búsqueda de eventos musicales y la reserva de hoteles cercanos, todo en un solo lugar.")}
                 </p>
                 <p className="text-lg text-foreground/80 leading-relaxed">
-                  {t("Trabajamos con los mejores partners de la industria musical y hotelera para ofrecerte opciones curadas que se adaptan a tu estilo y presupuesto.")}
+                  {t("Seleccionamos conciertos, festivales y hoteles que se adaptan a tu estilo y presupuesto.")}
                 </p>
               </div>
             </div>

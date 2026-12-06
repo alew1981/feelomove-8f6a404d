@@ -78,7 +78,7 @@ const HotelCard = ({
   isAdded = false,
   priority = false,
 }: HotelCardProps) => {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -180,7 +180,7 @@ const HotelCard = ({
         {distanceText && (
           <div className="text-sm text-muted-foreground mt-1 leading-snug">
             <strong className="font-bold">
-              <MapPin className="h-3 w-3 inline-block mr-1" />{t("a")} {distanceText} {t("de")}:
+              <MapPin className="h-3 w-3 inline-block mr-1" />{locale === "en" ? `${distanceText} from:` : `a ${distanceText} de:`}
             </strong>
             {eventName && (
               <span className="block text-muted-foreground font-normal mt-0.5 leading-tight">{eventName}</span>
