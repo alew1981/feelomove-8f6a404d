@@ -3,8 +3,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * Confianza y ventajas de reservar con Feelomove+.
- * - variant="badge": una línea "Entradas oficiales vía [logo Ticketmaster]" (junto a las entradas).
+ * - variant="badge": una línea "Compra segura en [logo Ticketmaster]" (junto a las entradas).
  * - variant="full": logo + 4 ventajas (home y página de evento).
+ * Somos afiliados de Ticketmaster, no partners oficiales: no decir "partner" ni "oficial" sobre nosotros.
  * Los textos describen solo lo que la web hace hoy: no prometer precios más bajos.
  */
 interface TrustBenefitsProps {
@@ -53,7 +54,7 @@ const TrustBenefits = ({ variant = "full", className, onDark = false }: TrustBen
     return (
       <div className={cn("flex items-center gap-2 text-sm text-muted-foreground", className)}>
         <Icon d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-        <span>{t('Entradas oficiales vía')}</span>
+        <span>{t('Compra segura en')}</span>
         <TicketmasterLogo onDark={onDark} className="h-[14px]" />
       </div>
     );
@@ -62,8 +63,8 @@ const TrustBenefits = ({ variant = "full", className, onDark = false }: TrustBen
   const benefits = [
     {
       icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
-      title: t('Entradas oficiales'),
-      text: t('Compras en Ticketmaster, el vendedor oficial.'),
+      title: t('Compra en Ticketmaster'),
+      text: t('Pagas tus entradas directamente en la web de Ticketmaster.'),
     },
     {
       icon: "M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6",
@@ -92,7 +93,7 @@ const TrustBenefits = ({ variant = "full", className, onDark = false }: TrustBen
           {t('Por qué reservar con')} feelomove<span className="text-accent">+</span>
         </h2>
         <div className="flex items-center gap-2 text-sm text-background/80">
-          <span>{t('Entradas oficiales vía')}</span>
+          <span>{t('Compra segura en')}</span>
           <TicketmasterLogo onDark className="h-[15px]" />
         </div>
       </div>
@@ -109,6 +110,9 @@ const TrustBenefits = ({ variant = "full", className, onDark = false }: TrustBen
           </li>
         ))}
       </ul>
+      <p className="mt-5 text-xs text-background/70 leading-snug">
+        {t('Feelomove+ es afiliado de Ticketmaster: si compras a través de nuestros enlaces podemos recibir una comisión, sin coste extra para ti.')}
+      </p>
     </section>
   );
 };
