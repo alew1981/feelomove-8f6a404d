@@ -361,7 +361,7 @@ const Artistas = () => {
                         )}
                       </div>
                       <CardContent className="p-4 space-y-2">
-                        <h3 className="font-bold text-xl text-foreground line-clamp-1" style={{ fontFamily: 'Poppins' }}>
+                        <h3 className="font-bold text-xl text-foreground line-clamp-1">
                           {artist.attraction_name}
                         </h3>
                         {artist.city_count && (

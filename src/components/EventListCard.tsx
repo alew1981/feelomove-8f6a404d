@@ -124,7 +124,7 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false }:
         {/* Date Block - compact */}
         <div className="flex-shrink-0 w-[50px] h-[66px] flex flex-col items-center justify-center bg-foreground rounded-lg">
           <span className="text-xl font-black text-background leading-none">{dayNumber}</span>
-          <span className="text-[9px] font-bold text-background/90 uppercase tracking-wide mt-0.5">{monthName}</span>
+          <span className="text-xs font-bold text-background/90 uppercase tracking-wide mt-0.5">{monthName}</span>
           <span className="text-[8px] font-medium text-background/60 mt-0.5">{year}</span>
         </div>
 
@@ -135,13 +135,13 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false }:
             {event.venue_city}{event.venue_name && ` · ${event.venue_name}`}
           </p>
           {isNotYetOnSale ? (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-500 mt-1">
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-500 mt-1">
               <IconClock />Pronto
             </span>
           ) : isEventPast ? (
-            <span className="text-[10px] font-bold text-muted-foreground uppercase mt-1">Pasado</span>
+            <span className="text-xs font-bold text-muted-foreground uppercase mt-1">Pasado</span>
           ) : festivalExtraInfo ? (
-            <span className="text-[10px] text-muted-foreground mt-1">{festivalExtraInfo}</span>
+            <span className="text-xs text-muted-foreground mt-1">{festivalExtraInfo}</span>
           ) : null}
         </div>
 

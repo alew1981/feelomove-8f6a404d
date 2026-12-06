@@ -177,13 +177,13 @@ const EventCardCompact = memo(({ event, priority = false, forceConcierto = false
               "px-2 py-1.5 text-center shadow-lg",
               "min-w-[52px]"
             )}>
-              <div className="text-[9px] font-semibold text-muted-foreground uppercase tracking-wide">
+              <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
                 {monthName}
               </div>
               <div className="text-lg font-black text-foreground leading-none">
                 {dayNumber}
               </div>
-              <div className="text-[9px] font-medium text-muted-foreground">
+              <div className="text-xs font-medium text-muted-foreground">
                 {year}
               </div>
             </div>
@@ -194,7 +194,7 @@ const EventCardCompact = memo(({ event, priority = false, forceConcierto = false
             <div className="absolute top-2 right-2">
               <Badge
                 className={cn(
-                  "text-[9px] font-bold px-2 py-1",
+                  "text-xs font-bold px-2 py-1",
                   "bg-amber-500 text-white",
                   "flex items-center gap-1",
                 )}
@@ -233,7 +233,7 @@ const EventCardCompact = memo(({ event, priority = false, forceConcierto = false
                   "px-1.5 py-0.5 rounded",
                   "flex-shrink-0"
                 )}>
-                  <span className="text-[10px] font-bold text-accent-foreground">
+                  <span className="text-xs font-bold text-accent-foreground">
                     {price}€
                   </span>
                 </div>

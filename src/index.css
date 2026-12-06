@@ -31,7 +31,7 @@ All colors MUST be HSL.
     --muted: 0 0% 96%;
     --muted-foreground: 0 0% 46%;
 
-    --accent: 141 100% 50%;
+    --accent: 153 100% 50%;
     --accent-foreground: 0 0% 7%;
 
     --destructive: 0 84.2% 60.2%;
@@ -39,21 +39,21 @@ All colors MUST be HSL.
 
     --border: 0 0% 90%;
     --input: 0 0% 90%;
-    --ring: 141 100% 50%;
+    --ring: 153 100% 50%;
 
     --radius: 0.75rem;
 
     /* Feelomove+ Brandbook Colors */
-    --brand-green: 141 100% 50%; /* #00FF8F */
+    --brand-green: 153 100% 50%; /* #00FF8F */
     --brand-black: 0 0% 7%; /* #121212 */
     --brand-white: 0 0% 100%; /* #FFFFFF */
     --brand-light-gray: 0 0% 95%; /* #F2F2F2 */
     --brand-dark-gray: 0 0% 33%; /* #555555 */
     
     /* Badge Colors */
-    --badge-hot: 141 100% 50%; /* Green #00FF8F */
+    --badge-hot: 153 100% 50%; /* Green #00FF8F */
     --badge-vip: 0 0% 7%; /* Black #121212 */
-    --badge-popular: 141 100% 50%; /* Green #00FF8F */
+    --badge-popular: 153 100% 50%; /* Green #00FF8F */
     --badge-limited: 0 84% 60%; /* Red */
     --badge-sold-out: 0 0% 60%; /* Gray #999999 */
     --badge-verified: 217 91% 60%; /* Blue #3B82F6 */
@@ -74,7 +74,7 @@ All colors MUST be HSL.
     
     /* Gradients */
     --gradient-hero: linear-gradient(135deg, hsl(0 0% 7%) 0%, hsl(0 0% 15%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(152 100% 50%) 0%, hsl(152 100% 60%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(153 100% 50%) 0%, hsl(152 100% 60%) 100%);
     --gradient-card: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(0 0% 98%) 100%);
     --gradient-overlay: linear-gradient(180deg, transparent 0%, hsl(0 0% 0% / 0.7) 100%);
     
@@ -103,7 +103,7 @@ All colors MUST be HSL.
     --muted: 0 0% 20%;
     --muted-foreground: 0 0% 65%;
 
-    --accent: 141 100% 50%;
+    --accent: 153 100% 50%;
     --accent-foreground: 0 0% 7%;
 
     --destructive: 0 62.8% 30.6%;
@@ -111,12 +111,12 @@ All colors MUST be HSL.
 
     --border: 0 0% 20%;
     --input: 0 0% 20%;
-    --ring: 141 100% 50%;
+    --ring: 153 100% 50%;
     
-    --brand-green: 141 100% 50%;
+    --brand-green: 153 100% 50%;
 
     --gradient-hero: linear-gradient(135deg, hsl(0 0% 10%) 0%, hsl(0 0% 20%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(152 100% 50%) 0%, hsl(152 100% 60%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(153 100% 50%) 0%, hsl(152 100% 60%) 100%);
     --gradient-card: linear-gradient(180deg, hsl(0 0% 11%) 0%, hsl(0 0% 13%) 100%);
     --shadow-card: 0 4px 20px -2px hsl(0 0% 0% / 0.3);
     --shadow-hover: 0 8px 30px -4px hsl(152 100% 50% / 0.4);
@@ -130,7 +130,7 @@ All colors MUST be HSL.
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     /* Prevent font-swap reflows by setting text-rendering */
     text-rendering: optimizeSpeed;
   }

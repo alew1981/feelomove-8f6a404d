@@ -226,7 +226,7 @@ const HotelCard = ({
             {t("1 habitación x 1 noche impuestos incluidos")}
           </span>
           {showTicketHint && (
-            <span className="text-[10px] text-accent font-medium block mt-0.5">{t("+ entradas seleccionadas")}</span>
+            <span className="text-xs text-accent font-medium block mt-0.5">{t("+ entradas seleccionadas")}</span>
           )}
           <Button
             size="sm"

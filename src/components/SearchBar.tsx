@@ -590,7 +590,7 @@ const SearchBar = ({ isOpen, onClose }: SearchBarProps) => {
                         <p className="text-xs text-muted-foreground truncate">{suggestion.subtitle}</p>
                       )}
                     </div>
-                    <Badge variant="outline" className="text-[10px] uppercase tracking-wide opacity-60">
+                    <Badge variant="outline" className="text-xs uppercase tracking-wide opacity-60">
                       {suggestion.type === 'event' ? 'Evento' : 
                        suggestion.type === 'artist' ? 'Artista' : 
                        suggestion.type === 'destination' ? 'Ciudad' : 'Género'}
@@ -604,17 +604,17 @@ const SearchBar = ({ isOpen, onClose }: SearchBarProps) => {
 
           {/* Keyboard hint */}
           {autocompleteSuggestions.length > 0 && (
-            <div className="flex items-center justify-center gap-4 pt-2 border-t border-border/50 text-[10px] text-muted-foreground">
+            <div className="flex items-center justify-center gap-4 pt-2 border-t border-border/50 text-xs text-muted-foreground">
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-muted rounded text-[9px] font-mono">↑↓</kbd>
+                <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono">↑↓</kbd>
                 navegar
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-muted rounded text-[9px] font-mono">Enter</kbd>
+                <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono">Enter</kbd>
                 seleccionar
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-muted rounded text-[9px] font-mono">Esc</kbd>
+                <kbd className="px-1.5 py-0.5 bg-muted rounded text-xs font-mono">Esc</kbd>
                 cerrar
               </span>
             </div>

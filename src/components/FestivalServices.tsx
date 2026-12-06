@@ -109,7 +109,7 @@ export function FestivalServices({
           </div>
         ))}
         {remainingCount > 0 && (
-          <div className="flex items-center justify-center w-6 h-6 rounded-full bg-muted text-muted-foreground text-[10px] font-bold">
+          <div className="flex items-center justify-center w-6 h-6 rounded-full bg-muted text-muted-foreground text-xs font-bold">
             +{remainingCount}
           </div>
         )}
@@ -140,7 +140,7 @@ export function FestivalServices({
         <Badge
           key={index}
           variant="outline"
-          className="text-[10px] px-1.5 py-0.5 gap-1 bg-accent/5 border-accent/20 text-accent"
+          className="text-xs px-1.5 py-0.5 gap-1 bg-accent/5 border-accent/20 text-accent"
         >
           {service.icon}
           <span>{service.shortLabel}</span>
@@ -149,7 +149,7 @@ export function FestivalServices({
       {remainingCount > 0 && (
         <Badge
           variant="outline"
-          className="text-[10px] px-1.5 py-0.5 bg-muted border-muted-foreground/20"
+          className="text-xs px-1.5 py-0.5 bg-muted border-muted-foreground/20"
         >
           +{remainingCount}
         </Badge>

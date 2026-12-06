@@ -153,7 +153,7 @@ export const DestinationCard = memo(({ destination, className }: DestinationCard
         <div className="flex justify-between items-start">
           <div className="bg-foreground text-background rounded-lg px-3 py-2 text-center">
             <div className="text-2xl font-black leading-none">{destination.event_count}</div>
-            <div className="text-[10px] font-semibold uppercase tracking-wide">eventos</div>
+            <div className="text-xs font-semibold uppercase tracking-wide">eventos</div>
           </div>
           {destination.price_from && destination.price_from > 0 && (
             <div className="bg-accent/10 text-accent rounded-lg px-2 py-1 text-xs font-semibold">

@@ -201,21 +201,21 @@ const EventCard = memo(({ event, priority = false, festivalName, forceConcierto 
               {/* Ticket status badge - top left */}
               {event.tickets_status === 'off_sale' && (
                 <div className="absolute left-2 top-2 z-20">
-                  <Badge className="text-[10px] font-bold px-2.5 py-1 rounded bg-gray-700 text-white uppercase shadow-lg">
+                  <Badge className="text-xs font-bold px-2.5 py-1 rounded bg-gray-700 text-white uppercase shadow-lg">
                     {t("PRÓXIMAMENTE")}
                   </Badge>
                 </div>
               )}
               {event.tickets_status === 'sold_out' && (
                 <div className="absolute left-2 top-2 z-20">
-                  <Badge className="text-[10px] font-bold px-2.5 py-1 rounded bg-red-600 text-white uppercase shadow-lg">
+                  <Badge className="text-xs font-bold px-2.5 py-1 rounded bg-red-600 text-white uppercase shadow-lg">
                     {t("AGOTADO")}
                   </Badge>
                 </div>
               )}
               {event.tickets_status === 'cancelled' && (
                 <div className="absolute left-2 top-2 z-20">
-                  <Badge className="text-[10px] font-bold px-2.5 py-1 rounded bg-gray-900 text-white uppercase shadow-lg">
+                  <Badge className="text-xs font-bold px-2.5 py-1 rounded bg-gray-900 text-white uppercase shadow-lg">
                     {t("CANCELADO")}
                   </Badge>
                 </div>
@@ -223,7 +223,7 @@ const EventCard = memo(({ event, priority = false, festivalName, forceConcierto 
 
               {isNotYetOnSale && event.tickets_status !== 'off_sale' ? (
                 <div className="absolute right-2 top-2 z-20">
-                  <Badge className="text-[10px] font-bold px-2 py-1.5 bg-accent text-accent-foreground flex flex-col items-center leading-tight shadow-lg uppercase">
+                  <Badge className="text-xs font-bold px-2 py-1.5 bg-accent text-accent-foreground flex flex-col items-center leading-tight shadow-lg uppercase">
                     <span className="flex items-center gap-1">
                       <ClockIcon />
                       {t("A la venta:")}
@@ -233,7 +233,7 @@ const EventCard = memo(({ event, priority = false, festivalName, forceConcierto 
                 </div>
               ) : badgeText && badgeVariant && !event.tickets_status ? (
                 <div className="absolute left-2 top-0.5 z-20">
-                  <Badge variant={badgeVariant} className="text-[10px] font-bold px-2 py-1">
+                  <Badge variant={badgeVariant} className="text-xs font-bold px-2 py-1">
                     {badgeText}
                   </Badge>
                 </div>
@@ -244,7 +244,7 @@ const EventCard = memo(({ event, priority = false, festivalName, forceConcierto 
               </div>
 
               <div className="absolute bottom-3 left-3 right-3 z-10">
-                <h3 className="text-white text-xl font-bold leading-tight tracking-tight font-['Poppins'] line-clamp-2 drop-shadow-lg" itemProp="name">
+                <h3 className="text-white text-xl font-bold leading-tight tracking-tight line-clamp-2 drop-shadow-lg" itemProp="name">
                   {eventName}
                 </h3>
               </div>
@@ -253,19 +253,19 @@ const EventCard = memo(({ event, priority = false, festivalName, forceConcierto 
                 <div className="text-center px-2 py-2 bg-gradient-to-b from-gray-50 to-white">
                   {hasDate && eventDate ? (
                     <time dateTime={isoDate} itemProp="startDate" content={isoDate}>
-                      <div className="text-[9px] font-bold text-gray-500 uppercase tracking-wide">{monthName}</div>
+                      <div className="text-xs font-bold text-gray-500 uppercase tracking-wide">{monthName}</div>
                       <div className="text-3xl font-black text-gray-900 leading-none my-1">{dayNumber}</div>
                       <div className="text-xs font-semibold text-gray-600 mb-1">{year}</div>
                       {time && time !== "00:00" && <div className="text-sm font-bold text-gray-900 border-t border-gray-200 pt-1.5">{time}h</div>}
                     </time>
                   ) : (
                     <time dateTime="" aria-label={t("Por confirmar")}>
-                      <div className="text-[9px] font-bold text-gray-500 uppercase tracking-wide">{t("FECHA")}</div>
+                      <div className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t("FECHA")}</div>
                       <div className="text-xs font-bold text-gray-700 my-2 px-1">{t("Por confirmar")}</div>
                     </time>
                   )}
                   <address 
-                    className="flex items-center justify-center gap-1 text-[10px] text-gray-600 mt-1 border-t border-gray-200 pt-1.5 not-italic"
+                    className="flex items-center justify-center gap-1 text-xs text-gray-600 mt-1 border-t border-gray-200 pt-1.5 not-italic"
                     itemProp="location" 
                     itemScope 
                     itemType="https://schema.org/Place"

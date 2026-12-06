@@ -266,7 +266,7 @@ const Eventos = () => {
               <div ref={loadMoreRef} className="flex justify-center items-center py-12">
                 <div className="flex flex-col items-center gap-3">
                   <div className="w-12 h-12 border-4 border-accent/30 border-t-accent rounded-full animate-spin" />
-                  <p className="text-sm text-muted-foreground font-['Poppins']">{t('Cargando más eventos...')}</p>
+                  <p className="text-sm text-muted-foreground">{t('Cargando más eventos...')}</p>
                 </div>
               </div>
             )}
