@@ -57,7 +57,7 @@ const IframeBox = ({ src, title }: { src: string; title: string }) => (
     <iframe
       src={src}
       title={title}
-      className="w-full h-[600px] sm:h-[700px] border-0"
+      className="w-full h-[420px] sm:h-[700px] border-0"
       allow="geolocation"
       allowFullScreen
       loading="lazy"
@@ -378,10 +378,10 @@ const HotelMapTabs = ({
                 </div>
 
                 {filteredAndSortedHotels.length > 0 ? (
-                  <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4">
+                  <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2 scrollbar-hide sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
                     {filteredAndSortedHotels.map((hotel, index) => (
+                      <div key={hotel.hotel_id} className="w-[78%] shrink-0 snap-start sm:w-auto sm:shrink">
                       <LazyHotelCard
-                        key={hotel.hotel_id}
                         hotel={hotel}
                         onAddHotel={onAddHotel}
                         checkinDate={checkinDate}
@@ -391,6 +391,7 @@ const HotelMapTabs = ({
                         isAdded={selectedHotelId === hotel.hotel_id}
                         index={index}
                       />
+                      </div>
                     ))}
                   </div>
                 ) : (

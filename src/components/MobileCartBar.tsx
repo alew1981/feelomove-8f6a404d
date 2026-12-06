@@ -245,8 +245,19 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
                       asChild
                     >
                       <a href={eventUrl || "#"} target="_blank" rel="noopener noreferrer" onClick={() => track("click_ticket", { placement: "mobile_cart", event_id: eventId })}>
-                        {t('Reservar Entradas')}
+                        {cart.hotel ? '1 · ' : ''}{t('Reservar Entradas')}
                       </a>
+                    </Button>
+                  )}
+                  {hasTickets && !cart.hotel && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full h-12 text-sm font-bold border-2"
+                      onClick={() => { setIsExpanded(false); scrollToHotels(); }}
+                    >
+                      <Building2 className="h-4 w-4 mr-1" />
+                      {t('Añadir hotel')}
                     </Button>
                   )}
                   {cart.hotel && hotelUrl && (
@@ -259,7 +270,7 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
                       asChild
                     >
                       <a href={hotelUrl} target="_blank" rel="noopener noreferrer" onClick={() => track("click_hotel", { placement: "mobile_cart", event_id: eventId, hotel_name: cart.hotel?.hotel_name, hotel_price: cart.hotel?.total_price })}>
-                        {t('Reservar Hotel')}
+                        {hasTickets ? '2 · ' : ''}{t('Reservar Hotel')}
                       </a>
                     </Button>
                   )}

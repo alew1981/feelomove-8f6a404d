@@ -613,7 +613,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
     // Si es placeholder, retornar directo
     if (rawUrl === "/placeholder.svg" || rawUrl.startsWith("/")) {
-      return { src: rawUrl, srcSet: "", showOnMobile: false };
+      return { src: rawUrl, srcSet: "", showOnMobile: false, mobileSrc: null as string | null };
     }
 
     // PASO 1: Normalizar URL de Ticketmaster a formato óptimo
@@ -650,8 +650,9 @@ const Producto = ({ slugProp }: ProductoProps) => {
       }
     };
 
-    // OPTIMIZED: Solo para desktop/tablet (sm+), mobile no carga imagen
+    // Desktop/tablet: srcSet completo. Móvil: una sola imagen pequeña (480px, q60) para no penalizar el LCP.
     return {
+      mobileSrc: createUrl(480, 60),
       src: createUrl(640, 70), // Tablet-optimized default
       srcSet: `${createUrl(640, 70)} 640w, ${createUrl(800, 70)} 800w, ${createUrl(1200, 70)} 1200w`,
       showOnMobile: false, // Flag para ocultar en mobile
@@ -1240,8 +1241,11 @@ const Producto = ({ slugProp }: ProductoProps) => {
       <div className="min-h-screen bg-background">
         <Navbar />
 
-        <main className="container mx-auto px-4 py-8 mt-20">
-          <Breadcrumbs />
+        <main className="container mx-auto px-4 pt-0 pb-8 sm:py-8 mt-16 sm:mt-20">
+          {/* En móvil las migas no ocupan la primera pantalla (siguen en el DOM para SEO) */}
+          <div className="hidden sm:block">
+            <Breadcrumbs />
+          </div>
 
           <EventStatusBanner
             status={eventStatus}
@@ -1254,7 +1258,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
             {displaySubtitle ? ` ${displaySubtitle}` : ""}
           </h1>
 
-          <div className="md:hidden mb-3">
+          <div className="hidden sm:block md:hidden mb-3">
             <p className="text-xl font-black text-foreground leading-tight" aria-hidden="true">
               {displayTitle}
             </p>
@@ -1267,7 +1271,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
           {/* === UNAVAILABLE STATUS BADGE (mobile) === */}
           {isUnavailable && (
-            <div className="md:hidden mb-3">
+            <div className="hidden sm:block md:hidden mb-3">
               {unavailableReason === 'cancelled' ? (
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-foreground text-background font-black text-sm shadow-lg">
                   <span>⚫</span> {t('Evento cancelado')}
@@ -1284,52 +1288,40 @@ const Producto = ({ slugProp }: ProductoProps) => {
             </div>
           )}
 
-          {/* ⚡ Hero Section - MOBILE: Sin imagen para LCP óptimo */}
-          {/* MOBILE HERO: Diseño compacto sin imagen (mejor LCP) */}
-          <div className="sm:hidden mb-4">
-            <div className="bg-gradient-to-r from-primary/10 via-accent/5 to-primary/10 rounded-xl p-4 border border-border/50">
-              <div className="flex items-start justify-between gap-3">
-                {/* Fecha compacta */}
-                <div className="bg-card rounded-lg shadow-sm px-3 py-2 flex-shrink-0">
-                  <div className="text-center">
-                    <p className="text-xs font-bold text-muted-foreground uppercase">
-                      {fmtDate(eventDate, "month")}
-                    </p>
-                    <p className="text-2xl font-black text-foreground leading-none">
-                      {fmtDate(eventDate, "day")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">{fmtDate(eventDate, "year")}</p>
-                  </div>
-                </div>
-                
-                {/* Info evento */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                    <IconMapPin className="h-3.5 w-3.5 flex-shrink-0" />
-                    <span className="text-sm font-medium truncate">{eventDetails.venue_city}</span>
-                    <span className="text-sm">·</span>
-                    <span className="text-sm font-bold text-foreground">{formattedTime}h</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground truncate">{eventDetails.venue_name}</p>
-                  
-                  {/* Badges móvil */}
-                  <div className="flex flex-wrap gap-1 mt-2">
-                    {onSaleBadgeFormatted && (
-                      <Badge className="text-xs font-bold px-1.5 py-0.5 bg-accent text-accent-foreground">
-                        {locale === 'en' ? 'On sale:' : 'A la venta:'} {onSaleBadgeFormatted}
-                      </Badge>
-                    )}
-                    {hasVipTickets && (
-                      <Badge variant="outline" className="text-xs px-1.5 py-0.5">VIP</Badge>
-                    )}
-                  </div>
-                </div>
-                
-                {/* Favorito */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-11 w-11 rounded-full bg-card shadow-sm flex-shrink-0"
+          {/* === MOBILE HERO (Fase 1 mobile-first) ===
+              Imagen ligera + título + fecha/lugar + precios de entradas y hotel en la primera pantalla. */}
+          <div className="sm:hidden -mx-4 mb-3">
+            <div className="relative aspect-[16/9] bg-foreground/90 overflow-hidden">
+              {heroImageUrls.mobileSrc && (
+                <img
+                  src={heroImageUrls.mobileSrc}
+                  alt={eventDetails.event_name || "Evento"}
+                  className="w-full h-full object-cover"
+                  width={480}
+                  height={270}
+                  loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
+                />
+              )}
+              <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2">
+                {isUnavailable ? (
+                  <span className="px-3 py-1.5 rounded-full text-xs font-bold uppercase bg-foreground text-background">
+                    {unavailableReason === 'cancelled' ? t('Evento cancelado') : unavailableReason === 'offsale' ? t('Venta cerrada') : t('Entradas agotadas')}
+                  </span>
+                ) : onSaleBadgeFormatted ? (
+                  <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-accent text-accent-foreground">
+                    {locale === 'en' ? 'On sale:' : 'A la venta:'} {onSaleBadgeFormatted}
+                  </span>
+                ) : isEventAvailable ? (
+                  <span className="px-3 py-1.5 rounded-full text-xs font-bold uppercase bg-accent text-accent-foreground">
+                    {t('A la venta')}
+                  </span>
+                ) : <span />}
+                <button
+                  type="button"
+                  aria-label={t('Guardar en favoritos')}
+                  className="h-11 w-11 rounded-full bg-background/95 shadow flex items-center justify-center"
                   onClick={() =>
                     toggleFavorite({
                       event_id: eventDetails.event_id!,
@@ -1343,12 +1335,77 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 >
                   <IconHeart
                     filled={isFavorite(eventDetails.event_id!)}
-                    className={`h-5 w-5 ${isFavorite(eventDetails.event_id!) ? "text-accent" : "text-muted-foreground"}`}
+                    className={`h-5 w-5 ${isFavorite(eventDetails.event_id!) ? "text-accent" : "text-foreground"}`}
                   />
-                </Button>
+                </button>
               </div>
             </div>
+
+            <div className="px-4 pt-4 space-y-3">
+              <div className="space-y-1">
+                <p className="text-[28px] font-black tracking-tight leading-tight text-foreground" aria-hidden="true">
+                  {displayTitle}
+                </p>
+                {displaySubtitle && (
+                  <p className="text-sm text-muted-foreground font-medium" aria-hidden="true">{displaySubtitle}</p>
+                )}
+                <p className="text-[15px] text-muted-foreground flex items-center gap-1.5 min-w-0">
+                  <IconMapPin className="h-4 w-4 flex-shrink-0" />
+                  <span className="truncate">
+                    {eventDetails.venue_name ? `${eventDetails.venue_name} · ` : ""}{eventDetails.venue_city}
+                  </span>
+                </p>
+                {hasValidDate && (
+                  <p className="text-[15px] font-bold text-foreground capitalize">
+                    {eventDate.toLocaleDateString(locale === 'en' ? 'en-GB' : 'es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                    {formattedTime ? ` · ${formattedTime}h` : ""}
+                  </p>
+                )}
+                {hasVipTickets && (
+                  <span className="inline-block mt-1 px-2 py-0.5 rounded border border-border text-xs font-bold">VIP</span>
+                )}
+              </div>
+
+              {(Number(minPrice) > 0 || minHotelPriceStr) && (
+                <div className="grid grid-cols-2 gap-2">
+                  <a
+                    href="#tickets-section"
+                    className="rounded-xl bg-muted px-3 py-2.5 flex flex-col"
+                  >
+                    <span className="text-xs font-bold uppercase text-muted-foreground">{t('Entradas desde')}</span>
+                    <span className="text-xl font-black text-foreground">
+                      {Number(minPrice) > 0 && isEventAvailable && !isUnavailable ? `${Number(minPrice).toFixed(2).replace('.', locale === 'en' ? '.' : ',')} €` : '—'}
+                    </span>
+                  </a>
+                  <a
+                    href="#hotels-section"
+                    className="rounded-xl bg-muted px-3 py-2.5 flex flex-col"
+                  >
+                    <span className="text-xs font-bold uppercase text-muted-foreground">{t('Hotel desde')}</span>
+                    <span className="text-xl font-black text-foreground">{minHotelPriceStr ? minHotelPriceStr.replace('€', ' €') : '—'}</span>
+                  </a>
+                </div>
+              )}
+            </div>
           </div>
+
+          {/* Pestañas fijas de sección (solo móvil) */}
+          <nav
+            aria-label={t('Secciones del evento')}
+            className="sm:hidden sticky top-16 z-30 -mx-4 px-4 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border grid grid-cols-2 gap-2"
+          >
+            {isUnavailable ? (
+              <>
+                <a href="#hotels-section" className="h-11 rounded-full bg-foreground text-background flex items-center justify-center text-sm font-bold">{t('Hotel')}</a>
+                <a href="#tickets-section" className="h-11 rounded-full bg-muted text-foreground flex items-center justify-center text-sm font-bold">{t('Entradas')}</a>
+              </>
+            ) : (
+              <>
+                <a href="#tickets-section" className="h-11 rounded-full bg-foreground text-background flex items-center justify-center text-sm font-bold">1 · {t('Entradas')}</a>
+                <a href="#hotels-section" className="h-11 rounded-full bg-muted text-foreground flex items-center justify-center text-sm font-bold">2 · {t('Hotel')}</a>
+              </>
+            )}
+          </nav>
 
           {/* DESKTOP/TABLET HERO: Con imagen */}
           <div className="relative rounded-2xl overflow-hidden mb-6 hidden sm:block">
@@ -1518,7 +1575,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
                   {/* Hotels block — promoted to first position */}
                   {(eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
-                    <div id="hotels-section">
+                    <div id="hotels-section" className="scroll-mt-32">
                       <div className="mb-6">
                         <div className="flex items-center gap-3 mb-4">
                           <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-accent text-accent-foreground">1</div>
@@ -1563,6 +1620,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   )}
 
                   {/* Ticket status block — moved below hotels */}
+                  <div id="tickets-section" className="scroll-mt-32" />
                   {(() => {
                     const ticketsStatus = (eventDetails as any).tickets_status as string | null;
 
@@ -1634,6 +1692,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
               ) : (
                 <>
                   {/* === NORMAL LAYOUT: Tickets first === */}
+                  <div id="tickets-section" className="scroll-mt-32" />
                   {/* === TICKET STATUS BLOCK === */}
                   {(() => {
                     const ticketsStatus = (eventDetails as any).tickets_status as string | null;
@@ -1798,7 +1857,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   )}
 
                   {(eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
-                    <div id="hotels-section">
+                    <div id="hotels-section" className="scroll-mt-32">
                       <Suspense fallback={<HotelsSkeleton />}>
                         <HotelMapTabs
                           hotels={hotels}
