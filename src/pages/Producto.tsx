@@ -758,7 +758,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
     return (
       <div className="min-h-screen bg-background">
-        <Navbar />
+        <Navbar hideMobileTabBar />
         <main className="container mx-auto px-4 py-8 mt-20">
           <Card className="max-w-lg mx-auto border-destructive/50">
             <CardContent className="pt-6">
@@ -817,7 +817,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
           ogType="website"
         />
         <div className="min-h-screen bg-background">
-          <Navbar />
+          <Navbar hideMobileTabBar />
           <main className="container mx-auto px-4 py-24 mt-16 text-center">
             <h1 className="text-2xl font-semibold text-foreground mb-4">{notFoundMsg}</h1>
             <Link
@@ -1239,7 +1239,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
         ]}
       />
       <div className="min-h-screen bg-background">
-        <Navbar />
+        <Navbar hideMobileTabBar />
 
         <main className="container mx-auto px-4 pt-0 pb-8 sm:py-8 mt-16 sm:mt-20">
           {/* En móvil las migas no ocupan la primera pantalla (siguen en el DOM para SEO) */}

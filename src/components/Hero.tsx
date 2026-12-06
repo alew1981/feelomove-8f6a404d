@@ -232,7 +232,7 @@ const Hero = () => {
   };
 
   return (
-    <section className="hero-section relative min-h-[750px] flex items-center justify-center overflow-hidden" style={{ contain: 'layout style paint', contentVisibility: 'auto', containIntrinsicSize: '0 750px' }}>
+    <section className="hero-section relative z-10 md:min-h-[750px] flex items-center justify-center md:overflow-hidden">
       {/* Static Image Background - LCP optimized with critical rendering path */}
       {/* MOBILE: No image rendered at all to maximize LCP performance */}
       {/* DESKTOP: ImageKit CDN serves optimized WebP */}
@@ -251,18 +251,18 @@ const Hero = () => {
             height={675}
           />
         )}
-        <div className="hero-overlay absolute inset-0 bg-gradient-to-b from-brand-black/80 via-brand-black/70 to-background" />
+        <div className="hero-overlay absolute inset-0 max-md:bg-brand-black md:bg-gradient-to-b md:from-brand-black/80 md:via-brand-black/70 md:to-background" />
       </div>
 
       {/* Content */}
-      <div className="container mx-auto px-4 z-10 text-center pt-32 pb-20">
+      <div className="container mx-auto px-4 z-10 text-center pt-24 pb-6 md:pt-32 md:pb-20">
         <div className="animate-fade-in">
-          <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold mb-6 text-white tracking-tight">
+          <h1 className="text-[32px] leading-tight md:text-6xl lg:text-7xl font-extrabold mb-3 md:mb-6 text-white tracking-tight">
             {t('Entradas para Conciertos y Festivales en España')}
             <br />
             <span className="text-accent">{t('+ Hotel. Todo Resuelto.')}</span>
           </h1>
-          <p className="text-lg md:text-xl text-white/90 mb-12 max-w-3xl mx-auto font-medium">
+          <p className="text-base md:text-xl text-white/90 mb-5 md:mb-12 max-w-3xl mx-auto font-medium">
             {t('Compra entradas y reserva hotel cerca del evento. Ahorra tiempo y dinero con Feelomove+')}
           </p>
         </div>
@@ -270,7 +270,7 @@ const Hero = () => {
         {/* Improved Search Bar */}
         <div 
           ref={searchRef}
-          className="max-w-3xl mx-auto mb-16 animate-fade-in animation-delay-150 relative"
+          className="max-w-3xl mx-auto mb-4 md:mb-16 animate-fade-in animation-delay-150 relative"
         >
           <div className="bg-white rounded-2xl p-2 shadow-2xl flex flex-col md:flex-row gap-2">
             <div className="relative flex-1">
@@ -284,7 +284,7 @@ const Hero = () => {
                 }}
                 onFocus={() => setShowResults(true)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                className="pl-12 pr-10 h-16 text-base border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent text-foreground placeholder:text-muted-foreground"
+                className="pl-12 pr-10 h-14 md:h-16 text-base border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent text-foreground placeholder:text-muted-foreground"
               />
               {searchQuery && (
                 <button
@@ -300,7 +300,7 @@ const Hero = () => {
             </div>
             <Button
               onClick={handleSearch}
-              className="h-16 px-12 bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-base rounded-xl shadow-lg hover:shadow-xl transition-all"
+              className="h-12 md:h-16 px-12 bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-base rounded-xl shadow-lg hover:shadow-xl transition-all"
             >
               {t('Buscar')}
             </Button>
@@ -375,7 +375,27 @@ const Hero = () => {
         </div>
 
         {/* Improved 3 Steps */}
-        <div className="flex flex-col md:flex-row items-center justify-center gap-6 md:gap-4 text-white animate-fade-in animation-delay-300">
+        {/* Atajos (móvil): categorías y ciudades a un toque */}
+        <div className="md:hidden flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1">
+          {[
+            { label: t('Conciertos'), to: '/conciertos' },
+            { label: t('Festivales'), to: '/festivales' },
+            { label: 'Madrid', to: '/destinos/madrid' },
+            { label: 'Barcelona', to: '/destinos/barcelona' },
+            { label: 'Valencia', to: '/destinos/valencia' },
+            { label: 'Sevilla', to: '/destinos/sevilla' },
+          ].map((c) => (
+            <Link
+              key={c.to}
+              to={localePath(c.to)}
+              className="shrink-0 h-10 px-4 rounded-full border border-white/40 text-white text-sm font-semibold flex items-center"
+            >
+              {c.label}
+            </Link>
+          ))}
+        </div>
+
+        <div className="hidden md:flex flex-row items-center justify-center gap-4 text-white animate-fade-in animation-delay-300">
           <div className="flex items-center gap-4 bg-white/10 backdrop-blur-md rounded-2xl px-6 py-4 border border-white/20">
             <div className="w-14 h-14 rounded-full bg-accent flex items-center justify-center text-accent-foreground font-black text-xl shadow-lg flex-shrink-0">
               1

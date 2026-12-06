@@ -345,3 +345,10 @@ All colors MUST be HSL.
     display: none;
   }
 }
+
+/* Fase 2 móvil: hueco para la barra de navegación inferior */
+@media (max-width: 767px) {
+  body.has-mobile-tabbar {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+}

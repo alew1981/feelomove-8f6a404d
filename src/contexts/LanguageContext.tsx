@@ -125,6 +125,8 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Ver entradas en', 'See tickets in'],
   ['Entradas desde', 'Tickets from'],
   ['Comprar entradas', 'Buy tickets'],
+  // Mobile navigation (fase 2)
+  ['Navegación principal', 'Main navigation'],
   // Mobile event page (fase 1)
   ['Hotel desde', 'Hotel from'],
   ['Hotel', 'Hotel'],
