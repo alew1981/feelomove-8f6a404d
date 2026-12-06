@@ -1,3 +1,4 @@
+import AvailableToggle, { isEventAvailableForSale } from "@/components/AvailableToggle";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -248,6 +249,7 @@ const Festivales = () => {
   const [filterCity, setFilterCity] = useState<string>("all");
   const [filterGenre, setFilterGenre] = useState<string>("all");
   const [filterMonth, setFilterMonth] = useState<string>("all");
+  const [onlyAvailable, setOnlyAvailable] = useState<boolean>(false);
   const [filterSort, setFilterSort] = useState<string>("recientes");
   const [showFilters, setShowFilters] = useState<boolean>(false);
 
@@ -273,6 +275,8 @@ const Festivales = () => {
     const validFestivals = festivals.filter(f => {
       // Exclude transport/service events - they are shown within their parent festival
       if (f.is_transport === true) return false;
+      // Solo con entradas disponibles (precio y no agotado)
+      if (onlyAvailable && !isEventAvailableForSale(f as any)) return false;
       
       const dateStr = f.festival_start_date || f.event_date;
       if (!dateStr || dateStr.startsWith('9999')) return true; // Keep TBC dates
@@ -381,7 +385,7 @@ const Festivales = () => {
     });
     
     return { parentFestivals, standaloneFestivals: standalone };
-  }, [festivals]);
+  }, [festivals, onlyAvailable]);
 
   // Get unique cities and genres for filters
   const cities = useMemo(() => {
@@ -607,6 +611,11 @@ const Festivales = () => {
             <p className="text-muted-foreground leading-relaxed">
               {t("Descubre todos los festivales de música en España. Desde festivales de verano hasta eventos multi-día. Encuentra tu festival perfecto y reserva hotel cerca del recinto.")}
             </p>
+          </div>
+
+          {/* Filtro rápido: solo con entradas disponibles (móvil y escritorio) */}
+          <div className="mb-4">
+            <AvailableToggle checked={onlyAvailable} onChange={setOnlyAvailable} />
           </div>
 
           {/* Mobile Filters - Collapsible */}

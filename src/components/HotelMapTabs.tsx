@@ -404,6 +404,19 @@ const HotelMapTabs = ({
                     </button>
                   </div>
                 )}
+                {/* Mapa siempre visible debajo de las cards (pedido por Alex 2026-12-06) */}
+                {hasMapContent && (
+                  <div className="mt-6">
+                    <div className="flex items-center gap-2 mb-3">
+                      <MapPin className="h-5 w-5 text-accent" />
+                      <h3 className="text-base sm:text-lg font-bold">{t("Más hoteles en el mapa")}</h3>
+                    </div>
+                    <IframeBox
+                      src={mapWidgetHtml!}
+                      title={`Mapa de hoteles cerca de ${eventName || "el evento"}`}
+                    />
+                  </div>
+                )}
               </>
             ) : hasMapContent ? (
               <div className="space-y-4">

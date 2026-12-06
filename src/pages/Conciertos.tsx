@@ -1,3 +1,4 @@
+import AvailableToggle, { isEventAvailableForSale } from "@/components/AvailableToggle";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -60,6 +61,7 @@ const Conciertos = () => {
   const [filterArtist, setFilterArtist] = useState<string>("all");
   const [filterMonthYear, setFilterMonthYear] = useState<string>("all");
   const [filterVip, setFilterVip] = useState<string>("all");
+  const [onlyAvailable, setOnlyAvailable] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [displayCount, setDisplayCount] = useState<number>(30);
   const [showFilters, setShowFilters] = useState<boolean>(false);
@@ -193,8 +195,13 @@ const Conciertos = () => {
     // Events are already sorted by created_at DESC from the query
     // No additional sorting needed - most recently created events appear first
     
+    // Solo con entradas disponibles (precio y no agotado)
+    if (onlyAvailable) {
+      filtered = filtered.filter(isEventAvailableForSale);
+    }
+
     return filtered;
-  }, [events, searchQuery, filterCity, filterGenre, filterArtist, filterMonthYear, filterVip]);
+  }, [events, searchQuery, filterCity, filterGenre, filterArtist, filterMonthYear, filterVip, onlyAvailable]);
 
   // Display only the first displayCount events
   const displayedEvents = useMemo(() => {
@@ -335,6 +342,11 @@ const Conciertos = () => {
             <p className="text-muted-foreground leading-relaxed">
               {t("Descubre todos los conciertos en España. Desde rock y pop hasta indie y electrónica. Encuentra tu concierto perfecto y reserva hotel en la misma ciudad.")}
             </p>
+          </div>
+
+          {/* Filtro rápido: solo con entradas disponibles (móvil y escritorio) */}
+          <div className="mb-4">
+            <AvailableToggle checked={onlyAvailable} onChange={setOnlyAvailable} />
           </div>
 
           {/* Mobile Filters - Collapsible */}

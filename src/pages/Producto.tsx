@@ -1529,7 +1529,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                             : `¿Ya tienes tu entrada? Encuentra el hotel perfecto cerca de ${eventDetails.venue_name || eventDetails.venue_city} para la noche del evento.`}
                         </p>
                       </div>
-                      {hotels.length > 0 ? (
+                      {(hotels.length > 0 || mapWidgetHtml) ? (
                         <Suspense fallback={<HotelsSkeleton />}>
                           <HotelMapTabs
                             hotels={hotels}
