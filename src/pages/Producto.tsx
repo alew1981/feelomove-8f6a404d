@@ -1329,7 +1329,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 rounded-full bg-card shadow-sm flex-shrink-0"
+                  className="h-11 w-11 rounded-full bg-card shadow-sm flex-shrink-0"
                   onClick={() =>
                     toggleFavorite({
                       event_id: eventDetails.event_id!,
@@ -1343,7 +1343,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 >
                   <IconHeart
                     filled={isFavorite(eventDetails.event_id!)}
-                    className={`h-4 w-4 ${isFavorite(eventDetails.event_id!) ? "text-accent" : "text-muted-foreground"}`}
+                    className={`h-5 w-5 ${isFavorite(eventDetails.event_id!) ? "text-accent" : "text-muted-foreground"}`}
                   />
                 </Button>
               </div>
