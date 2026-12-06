@@ -663,9 +663,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
     const currentEventId = eventDetails?.event_id;
     if (!currentEventId) return;
 
-    if (cart && cart.event_id !== currentEventId) {
-      clearCart();
-    }
+    // No vaciamos aquí el carrito de otro evento: con varias pestañas abiertas,
+    // el borrado se sincronizaba entre pestañas y vaciaba la cesta al instante.
+    // La UI ya ignora un carrito de otro evento (isEventInCart) y añadir
+    // entradas u hotel crea un carrito nuevo para este evento.
 
     prevEventIdRef.current = currentEventId;
   }, [eventDetails?.event_id, cart, clearCart]);
@@ -1542,7 +1543,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                             }
                             eventName={eventDetails.event_name || undefined}
                             ticketsSelected={isEventInCart && totalPersons > 0}
-                            selectedHotelId={cart?.hotel?.hotel_id || null}
+                            selectedHotelId={isEventInCart ? cart?.hotel?.hotel_id || null : null}
                             venueCity={eventDetails.venue_city || ""}
                             stay22Accommodations={stay22Accommodations}
                             stay22Activities={stay22Activities}
@@ -1810,7 +1811,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                           }
                           eventName={eventDetails.event_name || undefined}
                           ticketsSelected={isEventInCart && totalPersons > 0}
-                          selectedHotelId={cart?.hotel?.hotel_id || null}
+                          selectedHotelId={isEventInCart ? cart?.hotel?.hotel_id || null : null}
                           venueCity={eventDetails.venue_city || ""}
                           stay22Accommodations={stay22Accommodations}
                           stay22Activities={stay22Activities}
