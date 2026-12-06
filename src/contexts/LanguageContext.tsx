@@ -125,6 +125,16 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Ver entradas en', 'See tickets in'],
   ['Entradas desde', 'Tickets from'],
   ['Comprar entradas', 'Buy tickets'],
+  // Mobile event page (fase 1)
+  ['Hotel desde', 'Hotel from'],
+  ['Hotel', 'Hotel'],
+  ['Secciones del evento', 'Event sections'],
+  ['Guardar en favoritos', 'Save to favourites'],
+  ['Evento cancelado', 'Event cancelled'],
+  ['Añadir hotel', 'Add hotel'],
+  ['Tu pack', 'Your pack'],
+  ['Comprar entradas en Ticketmaster', 'Buy tickets on Ticketmaster'],
+  ['Cada paso se abre en una pestaña nueva. Tu pack queda guardado aquí.', 'Each step opens in a new tab. Your pack stays saved here.'],
   // Mobile cart bar
   ['Desde', 'From'],
   ['Entradas', 'Tickets'],
