@@ -29,11 +29,14 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
   const hasItems = hasTickets || hasHotel;
   const pricePerPerson = totalTickets > 0 ? totalPrice / totalTickets : (hasHotel ? totalPrice : 0);
 
-  // Sin carrito: barra fija de compra directa (solo móvil/tablet) si el evento está a la venta
+  // Sin carrito: barra fija de compra directa (solo móvil/tablet, < lg) si el evento está a la venta.
+  // En portátiles (lg+) no se muestra: tapaba los botones "+" de las entradas.
   if (!isCurrentEventCart || !hasItems) {
     if (!canBuy || !eventUrl) return null;
     return (
-      <div className="fixed bottom-0 left-0 right-0 z-50 xl:hidden">
+      <>
+      <div aria-hidden="true" className="h-20 lg:hidden" />
+      <div className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
         <div className="bg-foreground text-background border-t-2 border-accent shadow-2xl rounded-t-2xl px-4 py-3 flex items-center justify-between gap-3">
           <div className="min-w-0">
             {minPrice && minPrice > 0 ? (
@@ -51,6 +54,7 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
           </Button>
         </div>
       </div>
+      </>
     );
   }
 
