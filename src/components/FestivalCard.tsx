@@ -131,7 +131,7 @@ const FestivalCard = memo(({ festival, priority = false }: FestivalCardProps) =>
       <div className="text-center px-3 py-3 bg-gradient-to-b from-gray-50 to-white">
         <div className="text-xs font-bold text-gray-500 uppercase tracking-wide">{t('FECHA')}</div>
         <div className="text-xs font-bold text-gray-700 mt-1 px-1">{t('Pendiente')}</div>
-        <div className="flex items-center justify-center gap-1 text-[10px] text-gray-600 mt-2 border-t border-gray-200 pt-2">
+        <div className="flex items-center justify-center gap-1 text-xs text-gray-600 mt-2 border-t border-gray-200 pt-2">
           <MapPinIcon />
           <span className="line-clamp-1 font-medium">{festival.venue_city || t('Por confirmar')}</span>
         </div>
@@ -147,10 +147,10 @@ const FestivalCard = memo(({ festival, priority = false }: FestivalCardProps) =>
     
     dateDisplay = (
       <div className="text-center px-3 py-2 bg-gradient-to-b from-gray-50 to-white">
-        <div className="text-[10px] font-bold text-gray-500 uppercase tracking-wide">{monthName}</div>
+        <div className="text-xs font-bold text-gray-500 uppercase tracking-wide">{monthName}</div>
         <div className="text-2xl font-black text-gray-900 leading-none my-1 whitespace-nowrap">{dayDisplay}</div>
         <div className="text-xs font-semibold text-gray-600 mb-1">{year}</div>
-        <div className="flex items-center justify-center gap-1 text-[10px] text-gray-600 mt-1">
+        <div className="flex items-center justify-center gap-1 text-xs text-gray-600 mt-1">
           <MapPinIcon />
           <span className="line-clamp-1 font-medium">{festival.venue_city}</span>
         </div>
@@ -201,21 +201,21 @@ const FestivalCard = memo(({ festival, priority = false }: FestivalCardProps) =>
             {/* Ticket status badge - top left */}
             {festival.tickets_status === 'off_sale' && (
               <div className="absolute left-2 top-2 z-20">
-                <Badge className="text-[10px] font-bold px-2.5 py-1 rounded bg-gray-700 text-white uppercase shadow-lg">
+                <Badge className="text-xs font-bold px-2.5 py-1 rounded bg-gray-700 text-white uppercase shadow-lg">
                   {t("PRÓXIMAMENTE")}
                 </Badge>
               </div>
             )}
             {festival.tickets_status === 'sold_out' && (
               <div className="absolute left-2 top-2 z-20">
-                <Badge className="text-[10px] font-bold px-2.5 py-1 rounded bg-red-600 text-white uppercase shadow-lg">
+                <Badge className="text-xs font-bold px-2.5 py-1 rounded bg-red-600 text-white uppercase shadow-lg">
                   {t("AGOTADO")}
                 </Badge>
               </div>
             )}
             {festival.tickets_status === 'cancelled' && (
               <div className="absolute left-2 top-2 z-20">
-                <Badge className="text-[10px] font-bold px-2.5 py-1 rounded bg-gray-900 text-white uppercase shadow-lg">
+                <Badge className="text-xs font-bold px-2.5 py-1 rounded bg-gray-900 text-white uppercase shadow-lg">
                   {t("CANCELADO")}
                 </Badge>
               </div>
@@ -234,7 +234,7 @@ const FestivalCard = memo(({ festival, priority = false }: FestivalCardProps) =>
             {/* Past Event Badge - Top Left (only if no ticket status badge) */}
             {isEventPast && !festival.tickets_status && (
               <div className="absolute left-2 top-2 z-20">
-                <Badge variant="destructive" className="text-[10px] font-bold px-2 py-1 bg-red-600 text-white">
+                <Badge variant="destructive" className="text-xs font-bold px-2 py-1 bg-red-600 text-white">
                   {t('PASADO')}
                 </Badge>
               </div>
@@ -248,7 +248,7 @@ const FestivalCard = memo(({ festival, priority = false }: FestivalCardProps) =>
 
           {/* Event Name Below Image */}
           <div className="bg-background px-4 pt-4 pb-2">
-            <h3 className="text-foreground text-xl font-bold truncate leading-tight tracking-tight font-['Poppins']">
+            <h3 className="text-foreground text-xl font-bold truncate leading-tight tracking-tight">
               {displayTitle}
             </h3>
           </div>

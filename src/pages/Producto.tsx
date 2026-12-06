@@ -1292,7 +1292,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 {/* Fecha compacta */}
                 <div className="bg-card rounded-lg shadow-sm px-3 py-2 flex-shrink-0">
                   <div className="text-center">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase">
+                    <p className="text-xs font-bold text-muted-foreground uppercase">
                       {fmtDate(eventDate, "month")}
                     </p>
                     <p className="text-2xl font-black text-foreground leading-none">
@@ -1315,12 +1315,12 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   {/* Badges móvil */}
                   <div className="flex flex-wrap gap-1 mt-2">
                     {onSaleBadgeFormatted && (
-                      <Badge className="text-[9px] font-bold px-1.5 py-0.5 bg-accent text-accent-foreground">
+                      <Badge className="text-xs font-bold px-1.5 py-0.5 bg-accent text-accent-foreground">
                         {locale === 'en' ? 'On sale:' : 'A la venta:'} {onSaleBadgeFormatted}
                       </Badge>
                     )}
                     {hasVipTickets && (
-                      <Badge variant="outline" className="text-[9px] px-1.5 py-0.5">VIP</Badge>
+                      <Badge variant="outline" className="text-xs px-1.5 py-0.5">VIP</Badge>
                     )}
                   </div>
                 </div>
@@ -1329,7 +1329,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="h-8 w-8 rounded-full bg-card shadow-sm flex-shrink-0"
+                  className="h-11 w-11 rounded-full bg-card shadow-sm flex-shrink-0"
                   onClick={() =>
                     toggleFavorite({
                       event_id: eventDetails.event_id!,
@@ -1343,7 +1343,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 >
                   <IconHeart
                     filled={isFavorite(eventDetails.event_id!)}
-                    className={`h-4 w-4 ${isFavorite(eventDetails.event_id!) ? "text-accent" : "text-muted-foreground"}`}
+                    className={`h-5 w-5 ${isFavorite(eventDetails.event_id!) ? "text-accent" : "text-muted-foreground"}`}
                   />
                 </Button>
               </div>
@@ -1845,7 +1845,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   <CardTitle className="uppercase tracking-wide text-sm flex items-center gap-2">
                     {t('Tu Pack')}
                     {isEventInCart && cart?.hotel && (
-                      <span className="bg-accent text-accent-foreground text-[10px] px-1.5 py-0.5 rounded font-bold">
+                      <span className="bg-accent text-accent-foreground text-xs px-1.5 py-0.5 rounded font-bold">
                         {t('COMPLETO')}
                       </span>
                     )}
@@ -1873,7 +1873,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                             <div className="flex-1">
                               <div className="flex items-center gap-1.5 mb-1">
                                 <IconTicket className="h-3 w-3 text-muted-foreground" />
-                                <span className="text-[10px] uppercase text-muted-foreground font-medium">{t('Entrada')}</span>
+                                <span className="text-xs uppercase text-muted-foreground font-medium">{t('Entrada')}</span>
                               </div>
                               {(() => {
                                 // ticketItem.type es el id interno (p. ej. "GEN-0"): mostrar el nombre real
@@ -1933,7 +1933,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                               <div className="flex-1">
                                 <div className="flex items-center gap-1.5 mb-1">
                                   <IconBuilding2 className="h-3 w-3 text-muted-foreground" />
-                                  <span className="text-[10px] uppercase text-muted-foreground font-medium">Hotel</span>
+                                  <span className="text-xs uppercase text-muted-foreground font-medium">Hotel</span>
                                 </div>
                                 <h3 className="font-bold text-sm">{cart.hotel.hotel_name}</h3>
                               </div>

@@ -108,7 +108,7 @@ const TicketSelector = ({
               <div className="flex items-start justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2 min-w-0">
                   {ticket.isVip && (
-                    <span className="text-[10px] font-bold text-background bg-foreground px-2 py-0.5 rounded shrink-0">
+                    <span className="text-xs font-bold text-background bg-foreground px-2 py-0.5 rounded shrink-0">
                       VIP
                     </span>
                   )}
@@ -125,15 +125,15 @@ const TicketSelector = ({
                 </div>
                 <div className="shrink-0 mt-0.5">
                   {isSoldOut ? (
-                    <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2.5 py-0.5 rounded">
+                    <span className="text-xs font-bold text-muted-foreground bg-muted px-2.5 py-0.5 rounded">
                       {t('AGOTADO')}
                     </span>
                   ) : isLimited ? (
-                    <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded border border-amber-300 dark:text-amber-200 dark:bg-amber-900/50 dark:border-amber-700">
+                    <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded border border-amber-300 dark:text-amber-200 dark:bg-amber-900/50 dark:border-amber-700">
                       {t('ÚLTIMAS')}
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold text-accent-foreground bg-accent px-2.5 py-0.5 rounded">
+                    <span className="text-xs font-bold text-accent-foreground bg-accent px-2.5 py-0.5 rounded">
                       {t('DISPONIBLE')}
                     </span>
                   )}
@@ -173,7 +173,7 @@ const TicketSelector = ({
                   >
                     <button
                       className={cn(
-                        "h-8 w-8 sm:h-9 sm:w-9 rounded-full flex items-center justify-center transition-colors",
+                        "h-11 w-11 rounded-full flex items-center justify-center transition-colors",
                         isSoldOut || qty === 0
                           ? "text-muted-foreground/40 cursor-not-allowed"
                           : "hover:bg-background text-foreground"
@@ -194,7 +194,7 @@ const TicketSelector = ({
                     </span>
                     <button
                       className={cn(
-                        "h-8 w-8 sm:h-9 sm:w-9 rounded-full flex items-center justify-center transition-colors",
+                        "h-11 w-11 rounded-full flex items-center justify-center transition-colors",
                         isSoldOut || qty >= maxPerTicket
                           ? "bg-muted text-muted-foreground/40 cursor-not-allowed"
                           : "bg-accent text-accent-foreground hover:bg-accent/80"

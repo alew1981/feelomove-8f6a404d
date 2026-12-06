@@ -51,7 +51,7 @@ const CollapsibleBadges = ({
       key: "on_sale",
       priority: 0,
       content: (
-        <Badge className="bg-accent text-accent-foreground font-black px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs rounded-full shadow-md whitespace-nowrap uppercase flex flex-col items-center leading-tight">
+        <Badge className="bg-accent text-accent-foreground font-black px-2 py-1 sm:px-3 sm:py-1.5 text-xs rounded-full shadow-md whitespace-nowrap uppercase flex flex-col items-center leading-tight">
           <span className="flex items-center gap-1">
             <ClockIcon />
             {t('A la venta')}:
@@ -68,7 +68,7 @@ const CollapsibleBadges = ({
       key: "available",
       priority: 1,
       content: (
-        <Badge className="bg-accent text-accent-foreground font-black px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs rounded-full shadow-md whitespace-nowrap uppercase">
+        <Badge className="bg-accent text-accent-foreground font-black px-2 py-1 sm:px-3 sm:py-1.5 text-xs rounded-full shadow-md whitespace-nowrap uppercase">
           {t('DISPONIBLE')}
         </Badge>
       )
@@ -81,7 +81,7 @@ const CollapsibleBadges = ({
       key: "vip",
       priority: 2,
       content: (
-        <Badge className="bg-foreground text-background font-black px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs rounded-full shadow-md whitespace-nowrap uppercase">
+        <Badge className="bg-foreground text-background font-black px-2 py-1 sm:px-3 sm:py-1.5 text-xs rounded-full shadow-md whitespace-nowrap uppercase">
           VIP
         </Badge>
       )
@@ -96,7 +96,7 @@ const CollapsibleBadges = ({
       key: "day",
       priority: 4,
       content: (
-        <Badge className="bg-white/95 text-foreground font-semibold px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs rounded-full shadow-md whitespace-nowrap uppercase">
+        <Badge className="bg-white/95 text-foreground font-semibold px-2 py-1 sm:px-3 sm:py-1.5 text-xs rounded-full shadow-md whitespace-nowrap uppercase">
           {t(eventDetails.day_of_week)}
         </Badge>
       )
@@ -109,7 +109,7 @@ const CollapsibleBadges = ({
       key: "season",
       priority: 5,
       content: (
-        <Badge className="bg-white/95 text-foreground font-semibold px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs rounded-full shadow-md whitespace-nowrap uppercase">
+        <Badge className="bg-white/95 text-foreground font-semibold px-2 py-1 sm:px-3 sm:py-1.5 text-xs rounded-full shadow-md whitespace-nowrap uppercase">
           {(eventDetails as any).event_season}
         </Badge>
       )
@@ -125,7 +125,7 @@ const CollapsibleBadges = ({
       key: "subgenre",
       priority: 6,
       content: (
-        <Badge className="bg-white/90 text-foreground font-medium px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs rounded-full shadow-md whitespace-nowrap uppercase">
+        <Badge className="bg-white/90 text-foreground font-medium px-2 py-1 sm:px-3 sm:py-1.5 text-xs rounded-full shadow-md whitespace-nowrap uppercase">
           {eventDetails.primary_subcategory_name}
         </Badge>
       )
@@ -136,7 +136,7 @@ const CollapsibleBadges = ({
       key: "genre",
       priority: 6,
       content: (
-        <Badge className="bg-white text-foreground font-semibold px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs rounded-full shadow-md whitespace-nowrap uppercase">
+        <Badge className="bg-white text-foreground font-semibold px-2 py-1 sm:px-3 sm:py-1.5 text-xs rounded-full shadow-md whitespace-nowrap uppercase">
           {eventDetails.primary_category_name}
         </Badge>
       )
@@ -174,7 +174,7 @@ const CollapsibleBadges = ({
               e.stopPropagation();
               setIsExpanded(true);
             }}
-            className="bg-white/90 text-foreground font-bold px-2 py-1 text-[10px] rounded-full shadow-md flex items-center gap-0.5 hover:bg-white transition-colors"
+            className="bg-white/90 text-foreground font-bold px-2 py-1 text-xs rounded-full shadow-md flex items-center gap-0.5 hover:bg-white transition-colors"
           >
             +{hiddenCount}
             <ChevronDownIcon />

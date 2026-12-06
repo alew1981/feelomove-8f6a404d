@@ -202,7 +202,7 @@ const InspirationCardMobile = ({ deal, priority = false }: { deal: InspirationDe
           <span className="text-sm font-bold text-foreground">
             €{Math.round(deal.price_per_person)}
           </span>
-          <p className="text-[10px] text-muted-foreground">/ pers.</p>
+          <p className="text-xs text-muted-foreground">/ pers.</p>
         </div>
       )}
 

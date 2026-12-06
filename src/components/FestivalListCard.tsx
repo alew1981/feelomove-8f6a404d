@@ -203,10 +203,10 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
           )}>
             {endDay ? `${startDay}-${endDay}` : startDay}
           </span>
-          <span className="text-[10px] font-bold text-background/90 uppercase tracking-wider leading-none mt-1">
+          <span className="text-xs font-bold text-background/90 uppercase tracking-wider leading-none mt-1">
             {monthName}
           </span>
-          <span className="text-[9px] font-medium text-background/70 leading-none mt-0.5">
+          <span className="text-xs font-medium text-background/70 leading-none mt-0.5">
             {year}
           </span>
         </div>
@@ -269,16 +269,16 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
           {/* Status or Artist/Event Count */}
           <div className="flex items-center gap-1.5 mt-0.5">
             {isNotYetOnSale ? (
-              <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-500">
+              <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-500">
                 <ClockIcon />
                 {t('Pronto')}
               </span>
             ) : isEventPast ? (
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">
+              <span className="text-xs font-bold text-muted-foreground uppercase">
                 {t('Pasado')}
               </span>
             ) : artistCount > 0 ? (
-              <span className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground">
+              <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
                 <UsersIcon />
                 {artistCount} {t('artistas')}
               </span>

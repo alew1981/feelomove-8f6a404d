@@ -155,26 +155,26 @@ const FestivalHero = ({
       {/* Top Right - Status Badges in horizontal row */}
       <div className="absolute top-4 right-4 md:top-6 md:right-6 z-10">
         <div className="flex flex-wrap justify-end gap-1.5">
-          <Badge className="bg-accent text-accent-foreground text-[10px] md:text-xs font-bold px-3 py-1">
+          <Badge className="bg-accent text-accent-foreground text-xs font-bold px-3 py-1">
             DISPONIBLE
           </Badge>
           {dateInfo.weekday && !dateInfo.pendiente && (
-            <Badge variant="secondary" className="text-[10px] md:text-xs px-3 py-1">
+            <Badge variant="secondary" className="text-xs px-3 py-1">
               {dateInfo.weekday}
             </Badge>
           )}
           {season && (
-            <Badge variant="secondary" className="text-[10px] md:text-xs px-3 py-1">
+            <Badge variant="secondary" className="text-xs px-3 py-1">
               {season}
             </Badge>
           )}
           {genre && (
-            <Badge variant="secondary" className="text-[10px] md:text-xs px-3 py-1">
+            <Badge variant="secondary" className="text-xs px-3 py-1">
               {genre.toUpperCase()}
             </Badge>
           )}
           {durationDays > 1 && (
-            <Badge variant="secondary" className="text-[10px] md:text-xs px-3 py-1">
+            <Badge variant="secondary" className="text-xs px-3 py-1">
               {durationDays} DÍAS
             </Badge>
           )}
