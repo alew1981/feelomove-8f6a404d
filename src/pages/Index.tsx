@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import TrustBenefits from "@/components/TrustBenefits";
 import { getSupabase } from "@/integrations/supabase/lazyClient";
 import { Link } from "react-router-dom";
 import { SEOHead } from "@/components/SEOHead";
@@ -242,7 +243,10 @@ const Index = () => {
         
         <Hero />
 
-      <main className="container mx-auto px-4 py-12 space-y-16">
+      <main className="container mx-auto px-4 py-8 md:py-12 space-y-16">
+        {/* Confianza: entradas oficiales vía Ticketmaster + ventajas de reservar aquí */}
+        <TrustBenefits />
+
         {/* Feelomove + love - Featured Events */}
         <section aria-labelledby="featured-heading">
            <div className="flex items-center justify-between mb-8">

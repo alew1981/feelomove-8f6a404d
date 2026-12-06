@@ -125,6 +125,17 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Ver entradas en', 'See tickets in'],
   ['Entradas desde', 'Tickets from'],
   ['Comprar entradas', 'Buy tickets'],
+  // Confianza y ventajas
+  ['Entradas oficiales vía', 'Official tickets via'],
+  ['Entradas oficiales', 'Official tickets'],
+  ['Compras en Ticketmaster, el vendedor oficial.', 'You buy on Ticketmaster, the official seller.'],
+  ['Hotel cerca del concierto', 'Hotel near the venue'],
+  ['Eliges entre hoteles junto al recinto, con la distancia a la vista.', 'Choose from hotels next to the venue, with the distance shown.'],
+  ['Precio total del plan', 'Total price for your trip'],
+  ['Entradas y hotel sumados en un solo precio, también por persona.', 'Tickets and hotel added up in one price, also per person.'],
+  ['Todo en un sitio', 'All in one place'],
+  ['Fechas, entradas, hoteles y mapa del evento sin saltar entre webs.', 'Dates, tickets, hotels and the event map without jumping between sites.'],
+  ['Por qué reservar con', 'Why book with'],
   // Mobile navigation (fase 2)
   ['Navegación principal', 'Main navigation'],
   // Mobile event page (fase 1)

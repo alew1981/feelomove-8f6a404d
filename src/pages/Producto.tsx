@@ -10,6 +10,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 // SYNC: Header and Hero components must NOT be lazy-loaded to prevent layout shift
 import Navbar from "@/components/Navbar";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import TrustBenefits from "@/components/TrustBenefits";
 import ProductoSkeleton from "@/components/ProductoSkeleton";
 import CollapsibleBadges from "@/components/CollapsibleBadges";
 import { EventStatusBanner, getEventStatus } from "@/components/EventStatusBanner";
@@ -1812,6 +1813,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                             completed={isEventInCart && totalPersons > 0}
                           />
                         )}
+                        {ticketPrices.length > 0 && <TrustBenefits variant="badge" className="mt-3" />}
                       </>
                     );
                   })()}
@@ -1888,6 +1890,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   className="mt-6"
                 />
               )}
+
+              <TrustBenefits />
 
               {artistOtherCities && artistOtherCities.length > 0 && (
                 <ArtistDestinationsList
