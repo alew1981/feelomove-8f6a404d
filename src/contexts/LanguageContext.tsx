@@ -129,7 +129,6 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Compra segura en', 'Secure checkout on'],
   ['Compra en Ticketmaster', 'Buy on Ticketmaster'],
   ['Pagas tus entradas directamente en la web de Ticketmaster.', 'You pay for your tickets directly on the Ticketmaster website.'],
-  ['Feelomove+ es afiliado de Ticketmaster: si compras a través de nuestros enlaces podemos recibir una comisión, sin coste extra para ti.', 'Feelomove+ is a Ticketmaster affiliate: if you buy through our links we may earn a commission, at no extra cost to you.'],
   ['Hotel cerca del concierto', 'Hotel near the venue'],
   ['Eliges entre hoteles junto al recinto, con la distancia a la vista.', 'Choose from hotels next to the venue, with the distance shown.'],
   ['Precio total del plan', 'Total price for your trip'],

@@ -110,9 +110,6 @@ const TrustBenefits = ({ variant = "full", className, onDark = false }: TrustBen
           </li>
         ))}
       </ul>
-      <p className="mt-5 text-xs text-background/70 leading-snug">
-        {t('Feelomove+ es afiliado de Ticketmaster: si compras a través de nuestros enlaces podemos recibir una comisión, sin coste extra para ti.')}
-      </p>
     </section>
   );
 };
