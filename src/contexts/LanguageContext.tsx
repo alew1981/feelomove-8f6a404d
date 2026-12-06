@@ -136,6 +136,9 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Todo en un sitio', 'All in one place'],
   ['Fechas, entradas, hoteles y mapa del evento sin saltar entre webs.', 'Dates, tickets, hotels and the event map without jumping between sites.'],
   ['Por qué reservar con', 'Why book with'],
+  // Listados móvil (fase 3)
+  ['Ver entradas y fechas', 'See tickets and dates'],
+  ['Todas', 'All'],
   // Mobile navigation (fase 2)
   ['Navegación principal', 'Main navigation'],
   // Mobile event page (fase 1)

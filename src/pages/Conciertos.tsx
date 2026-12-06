@@ -1,4 +1,5 @@
 import AvailableToggle, { isEventAvailableForSale } from "@/components/AvailableToggle";
+import CityChips from "@/components/CityChips";
 import { useState, useMemo, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
@@ -349,18 +350,26 @@ const Conciertos = () => {
             <AvailableToggle checked={onlyAvailable} onChange={setOnlyAvailable} />
           </div>
 
+          {/* Móvil: atajos de ciudad a un toque */}
+          <CityChips
+            className="md:hidden mb-3"
+            eventCities={(events || []).map((e: any) => e.venue_city)}
+            value={filterCity}
+            onChange={setFilterCity}
+          />
+
           {/* Mobile Filters - Collapsible */}
           <div className="md:hidden mb-4">
             <button
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center justify-between w-full px-4 py-3 bg-card border border-border rounded-lg text-sm font-medium"
+              className="flex items-center justify-between w-full px-4 h-11 bg-card border border-border rounded-lg text-sm font-medium"
             >
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="h-4 w-4" />
                 <span>{t("Filtros")}</span>
-                {(filterArtist !== "all" || filterCity !== "all") && (
+                {(filterArtist !== "all" || filterCity !== "all" || filterGenre !== "all" || filterMonthYear !== "all") && (
                   <span className="bg-accent text-accent-foreground text-xs px-2 py-0.5 rounded-full">
-                    {[filterArtist !== "all", filterCity !== "all"].filter(Boolean).length}
+                    {[filterArtist !== "all", filterCity !== "all", filterGenre !== "all", filterMonthYear !== "all"].filter(Boolean).length}
                   </span>
                 )}
               </div>
@@ -371,7 +380,7 @@ const Conciertos = () => {
               <div className="mt-2 p-3 bg-card border border-border rounded-lg space-y-2">
                 <div className="grid grid-cols-2 gap-2">
                   <Select value={filterArtist} onValueChange={setFilterArtist}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger className="h-11 text-sm">
                       <span className="truncate">{filterArtist === "all" ? t("Artista") : filterArtist}</span>
                     </SelectTrigger>
                     <SelectContent className="max-h-60">
@@ -383,7 +392,7 @@ const Conciertos = () => {
                   </Select>
 
                   <Select value={filterCity} onValueChange={setFilterCity}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger className="h-11 text-sm">
                       <span className="truncate">{filterCity === "all" ? t("Ciudad") : filterCity}</span>
                     </SelectTrigger>
                     <SelectContent className="max-h-60">
@@ -393,16 +402,42 @@ const Conciertos = () => {
                       ))}
                     </SelectContent>
                   </Select>
+
+                  <Select value={filterGenre} onValueChange={setFilterGenre}>
+                    <SelectTrigger className="h-11 text-sm">
+                      <span className="truncate">{filterGenre === "all" ? t("Género") : filterGenre}</span>
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      <SelectItem value="all">{t("Todos los géneros")}</SelectItem>
+                      {genres.map(genre => (
+                        <SelectItem key={genre} value={genre}>{genre}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Select value={filterMonthYear} onValueChange={setFilterMonthYear}>
+                    <SelectTrigger className="h-11 text-sm">
+                      <span className="truncate">{filterMonthYear === "all" ? t("Mes") : monthYearOptions.find(m => m.value === filterMonthYear)?.label}</span>
+                    </SelectTrigger>
+                    <SelectContent className="max-h-60">
+                      <SelectItem value="all">{t("Todos los meses")}</SelectItem>
+                      {monthYearOptions.map(month => (
+                        <SelectItem key={month.value} value={month.value}>{month.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
-                {(filterArtist !== "all" || filterCity !== "all") && (
+                {(filterArtist !== "all" || filterCity !== "all" || filterGenre !== "all" || filterMonthYear !== "all") && (
                   <button
                     onClick={() => {
                       setFilterArtist("all");
                       setFilterCity("all");
+                      setFilterGenre("all");
+                      setFilterMonthYear("all");
                       setShowFilters(false);
                     }}
-                    className="text-xs text-destructive hover:underline w-full text-center pt-1"
+                    className="text-sm text-destructive hover:underline w-full text-center h-11"
                   >
                     {t("Limpiar filtros")}
                   </button>
