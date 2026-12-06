@@ -2,6 +2,7 @@ import { NavLink } from "./NavLink";
 import { Button } from "./ui/button";
 import { useState, useCallback } from "react";
 import SearchBar from "./SearchBar";
+import MobileTabBar from "./MobileTabBar";
 import { useFavorites } from "@/hooks/useFavorites";
 import { Badge } from "./ui/badge";
 import { usePrefetch } from "@/hooks/usePrefetch";
@@ -30,7 +31,12 @@ const IconHeart = ({ className = "" }: { className?: string }) => (
   </svg>
 );
 
-const Navbar = () => {
+interface NavbarProps {
+  /** Oculta la barra inferior móvil (p. ej. en la página de evento, que usa la barra de compra) */
+  hideMobileTabBar?: boolean;
+}
+
+const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const { favorites } = useFavorites();
@@ -43,6 +49,7 @@ const Navbar = () => {
   }, [prefetch]);
 
   return (
+    <>
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-background/80 backdrop-blur-lg border-b border-border">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
@@ -253,6 +260,9 @@ const Navbar = () => {
       
       <SearchBar isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
     </nav>
+    {/* Fuera del <nav>: su backdrop-blur haría que "fixed" se colocara respecto a la cabecera */}
+    {!hideMobileTabBar && <MobileTabBar onSearch={() => setIsSearchOpen(true)} />}
+    </>
   );
 };
 
