@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.0.0';
+const TRANSLATIONS_VERSION = '1.1.0';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -59,7 +59,7 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Términos de Uso', 'Terms of Use'],
   // Festivals page
   ['Festivales de Música en España', 'Music Festivals in Spain'],
-  ['Entradas + Hotel para los mejores festivales de 2025', 'Tickets + Hotel for the best festivals of 2025'],
+  ['Entradas + hotel para los mejores festivales', 'Tickets + hotel for the best festivals'],
   ['Festivales en España', 'Festivals in Spain'],
   ['festivales disponibles', 'festivals available'],
   ['Buscar artista, festival...', 'Search artist, festival...'],
@@ -145,7 +145,7 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Hotel desde', 'Hotel from'],
   ['Hotel', 'Hotel'],
   ['Secciones del evento', 'Event sections'],
-  ['Guardar en favoritos', 'Save to favourites'],
+  ['Guardar en favoritos', 'Save to favorites'],
   ['Evento cancelado', 'Event cancelled'],
   ['Añadir hotel', 'Add hotel'],
   ['Tu pack', 'Your pack'],
@@ -175,7 +175,6 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Te hemos registrado correctamente. Recibirás un aviso cuando haya novedades.', 'You have been registered successfully. You will receive a notification when there are updates.'],
   ['Error al registrarte. Inténtalo de nuevo.', 'Error registering. Please try again.'],
   // Unavailable event layout
-  ['Entradas agotadas', 'Sold out'],
   ['Venta cerrada', 'Tickets unavailable'],
   ['Evento cancelado', 'Event cancelled'],
   ['Encuentra tu hotel', 'Find your hotel'],

@@ -255,7 +255,7 @@ const Index = () => {
                 {t('Eventos Destacados')}
                 <Heart className="h-5 w-5 text-accent fill-accent" aria-hidden="true" />
               </h2>
-              <p className="text-muted-foreground">{t('Los conciertos y festivales más populares de 2025')}</p>
+              <p className="text-muted-foreground">{t('Los conciertos y festivales más populares')}</p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
