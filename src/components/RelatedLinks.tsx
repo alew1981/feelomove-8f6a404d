@@ -75,6 +75,20 @@ interface RelatedLinksData {
   top_cities?: RelatedLink[];
 }
 
+// Quita enlaces incompletos (p. ej. artistas cuyo nombre no genera slug) para no romper la página
+const isValidLink = (l: unknown): l is RelatedLink =>
+  !!l && typeof (l as RelatedLink).label === 'string' && !!(l as RelatedLink).label && typeof (l as RelatedLink).url === 'string' && !!(l as RelatedLink).url;
+const sanitizeLinks = (raw: unknown): RelatedLink[] | RelatedLinksData => {
+  if (Array.isArray(raw)) return raw.filter(isValidLink);
+  const out: RelatedLinksData = {};
+  if (raw && typeof raw === 'object') {
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (Array.isArray(v)) (out as Record<string, RelatedLink[]>)[k] = v.filter(isValidLink);
+    }
+  }
+  return out;
+};
+
 interface RelatedLinksProps {
   slug: string;
   type: 'event' | 'artist' | 'city' | 'genre';
@@ -146,7 +160,7 @@ export const RelatedLinks = ({ slug, type, currentCity, currentGenre }: RelatedL
           console.warn('mv_internal_links unavailable (MV may be refreshing):', error.message);
           // Continue with fallback data instead of throwing
         } else if (data?.related_links) {
-          setLinks(data.related_links as RelatedLink[] | RelatedLinksData);
+          setLinks(sanitizeLinks(data.related_links));
         }
       } catch (error) {
         // Catch any unexpected errors silently - fallback links will be used
