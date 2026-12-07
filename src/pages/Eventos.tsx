@@ -12,12 +12,13 @@ import ListFilters, { countCountries } from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
 import { countryOfEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePageState } from "@/hooks/usePageState";
 
 const Eventos = () => {
   const { t, locale } = useTranslation();
   const filters = useListFilters({ defaultCountry: "ES", defaultSort: "date-asc" });
   const f = filters.values;
-  const [displayCount, setDisplayCount] = useState<number>(30);
+  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
   const { ref: loadMoreRef, inView } = useInView({ threshold: 0 });
 
   // Fetch concerts

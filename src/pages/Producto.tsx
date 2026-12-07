@@ -41,6 +41,7 @@ import { EventProductPage } from "@/types/events.types";
 import { getEventUrl, getCanonicalEventUrl } from "@/lib/eventUtils";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useMetaTags } from "@/hooks/useMetaTags";
+import ShareButton from "@/components/ShareButton";
 
 // === INLINE SVG ICONS (replaces lucide-react for LCP optimization) ===
 const IconHeart = ({ filled, className = "" }: { filled?: boolean; className?: string }) => (
@@ -869,6 +870,12 @@ const Producto = ({ slugProp }: ProductoProps) => {
   const isArtistEntry = isFestivalDisplay && secondaryAttraction && secondaryAttraction !== primaryAttraction;
 
   const displayTitle = isArtistEntry ? secondaryAttraction : eventDetails.event_name;
+  // Texto para compartir: "Nombre · Ciudad · 12 mar 2027 · Entradas y hoteles en feelomove+"
+  const shareText = [
+    eventDetails.event_name,
+    eventDetails.venue_city,
+    eventDetails.event_date ? formatDateLocale(eventDetails.event_date, { day: "numeric", month: "short", year: "numeric" }) : null,
+  ].filter(Boolean).join(" · ") + ` · ${t("Entradas y hoteles en feelomove+")}`;
   const displaySubtitle = isArtistEntry 
     ? (locale === 'en' ? `at ${primaryAttraction || eventDetails.event_name}` : `en ${primaryAttraction || eventDetails.event_name}`) 
     : null;
@@ -1323,6 +1330,12 @@ const Producto = ({ slugProp }: ProductoProps) => {
                     {t('A la venta')}
                   </span>
                 ) : <span />}
+                <div className="flex items-center gap-2">
+                <ShareButton
+                  title={eventDetails.event_name || ""}
+                  text={shareText}
+                  contentType={isFestivalRoute ? "festival" : "event"}
+                />
                 <button
                   type="button"
                   aria-label={t('Guardar en favoritos')}
@@ -1343,6 +1356,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                     className={`h-5 w-5 ${isFavorite(eventDetails.event_id!) ? "text-accent" : "text-foreground"}`}
                   />
                 </button>
+                </div>
               </div>
             </div>
 
@@ -1463,6 +1477,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
               {/* Título central - Desktop */}
               <div className="absolute bottom-6 left-1/2 -translate-x-1/2 text-center max-w-[50%] md:max-w-[45%]">
                 <div className="flex flex-col items-center gap-2">
+                  <div className="flex items-center gap-2">
                   <Button
                     variant="ghost"
                     size="icon"
@@ -1484,6 +1499,13 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       className={`h-5 w-5 md:h-6 md:w-6 ${isFavorite(eventDetails.event_id!) ? "text-accent" : "text-white"}`}
                     />
                   </Button>
+                  <ShareButton
+                    title={eventDetails.event_name || ""}
+                    text={shareText}
+                    contentType={isFestivalRoute ? "festival" : "event"}
+                    buttonClassName="h-10 w-10 md:h-12 md:w-12 bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm shadow-none"
+                  />
+                  </div>
                   <p
                     className="text-2xl md:text-4xl lg:text-5xl font-black text-white leading-tight drop-shadow-lg"
                     aria-hidden="true"

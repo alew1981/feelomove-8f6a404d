@@ -1,7 +1,7 @@
 import ListFilters, { countCountries } from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
 import { countryOfEvent, isVipEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
@@ -15,12 +15,13 @@ import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard
 import { useInView } from "react-intersection-observer";
 import { SEOHead } from "@/components/SEOHead";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePageState } from "@/hooks/usePageState";
 
 const Conciertos = () => {
   const { t, locale } = useTranslation();
   const filters = useListFilters({ defaultCountry: "ES", defaultSort: "recent" });
   const f = filters.values;
-  const [displayCount, setDisplayCount] = useState<number>(30);
+  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
 
   const { ref: loadMoreRef, inView } = useInView({ threshold: 0 });
 
@@ -96,7 +97,13 @@ const Conciertos = () => {
   }, [events, f]);
 
   // Al cambiar filtros, volver a mostrar desde el principio
-  useEffect(() => setDisplayCount(30), [f]);
+  // (no en la primera carga, para conservar "Ver más" al volver atrás)
+  const firstFilters = useRef(true);
+  useEffect(() => {
+    if (firstFilters.current) { firstFilters.current = false; return; }
+    setDisplayCount(30);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [f]);
 
   // Display only the first displayCount events
   const displayedEvents = useMemo(() => {

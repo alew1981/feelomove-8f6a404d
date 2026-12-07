@@ -17,6 +17,7 @@ import { track } from "@/lib/track";
 import { formatEur, perPersonPrice } from "@/lib/packPricing";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePageState } from "@/hooks/usePageState";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any; // vistas fuera de los tipos generados
@@ -73,7 +74,7 @@ const EntradaHotel = () => {
     if (b && b !== budget) next.set("presupuesto", String(b)); else next.delete("presupuesto");
     setParams(next, { replace: true });
   };
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = usePageState<number>("shown", PAGE);
 
   const { data: packs = [], isLoading } = useQuery({
     queryKey: ["entrada-hotel"],

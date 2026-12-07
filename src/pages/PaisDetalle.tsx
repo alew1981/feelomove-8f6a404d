@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { CACHE_TTL } from "@/lib/cacheClient";
 import { COUNTRY_NAMES, countryFromSlug, countryName, countryToSlug } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
+import ShareButton from "@/components/ShareButton";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any; // MVs fuera de los tipos generados
@@ -123,7 +124,11 @@ const PaisDetalle = () => {
             />
           </div>
 
-          <PageHero title={locale === "en" ? `Concerts in ${name}` : `Conciertos en ${name}`} imageUrl={heroImage} />
+          <PageHero
+            title={locale === "en" ? `Concerts in ${name}` : `Conciertos en ${name}`}
+            imageUrl={heroImage}
+            actions={<ShareButton title={locale === "en" ? `Concerts in ${name}` : `Conciertos en ${name}`} text={`${locale === "en" ? `Concerts in ${name}` : `Conciertos en ${name}`} · ${t("Entradas y hoteles en feelomove+")}`} contentType="country" />}
+          />
 
           {/* Resumen del país */}
           <div className="mb-6 p-5 bg-muted/30 rounded-xl border border-border/50">

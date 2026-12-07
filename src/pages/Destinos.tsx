@@ -13,6 +13,7 @@ import { countryName, countryToSlug, uniqueSorted } from "@/lib/listFilters";
 import { CACHE_TTL } from "@/lib/cacheClient";
 import { usePrefetch } from "@/hooks/usePrefetch";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePageState } from "@/hooks/usePageState";
 
 // === INLINE SVG ICONS (replaces lucide-react for TBT optimization) ===
 const IconSearch = ({ className = "" }: { className?: string }) => (
@@ -40,7 +41,7 @@ const Destinos = () => {
   
   const filters = useListFilters({ defaultCountry: "ES" });
   const f = filters.values;
-  const [displayCount, setDisplayCount] = useState<number>(30);
+  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
   const { prefetchDestination } = usePrefetch();
