@@ -1,4 +1,5 @@
 import ListFilters, { countCountries } from "@/components/ListFilters";
+import { fetchAll } from "@/lib/fetchAll";
 import { useListFilters } from "@/hooks/useListFilters";
 import { countryOfEvent, isVipEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
 import { useState, useMemo, useEffect, useRef } from "react";
@@ -29,12 +30,16 @@ const Conciertos = () => {
   const { data: events, isLoading } = useQuery({
     queryKey: ["conciertos"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("mv_concerts_cards")
-        .select("*")
-        .gte("event_date", new Date().toISOString());
-      
-      if (error) throw error;
+      const now = new Date().toISOString();
+      const data = await fetchAll((from, to) =>
+        supabase
+          .from("mv_concerts_cards")
+          .select("*")
+          .gte("event_date", now)
+          .order("event_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to)
+      );
       
       // Centralized filter: exclude technical/service events
       const excludedKeywords = [

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { fetchAll } from "@/lib/fetchAll";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
@@ -105,15 +106,17 @@ const DestinoDetalle = () => {
   const { data: concerts, isLoading: isLoadingConcerts } = useQuery({
     queryKey: ["city-concerts", citySlug],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("mv_concerts_cards")
-        .select("*")
-        .eq("venue_city_slug", citySlug)
-        .gte("event_date", new Date().toISOString())
-        .order("event_date", { ascending: true });
-      
-      if (error) throw error;
-      return data || [];
+      const now = new Date().toISOString();
+      return fetchAll((from, to) =>
+        supabase
+          .from("mv_concerts_cards")
+          .select("*")
+          .eq("venue_city_slug", citySlug)
+          .gte("event_date", now)
+          .order("event_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to)
+      );
     },
     enabled: !!citySlug,
   });
@@ -122,15 +125,17 @@ const DestinoDetalle = () => {
   const { data: festivals, isLoading: isLoadingFestivals } = useQuery({
     queryKey: ["city-festivals", citySlug],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("mv_festivals_cards")
-        .select("*")
-        .eq("venue_city_slug", citySlug)
-        .gte("event_date", new Date().toISOString())
-        .order("event_date", { ascending: true });
-      
-      if (error) throw error;
-      return data || [];
+      const now = new Date().toISOString();
+      return fetchAll((from, to) =>
+        supabase
+          .from("mv_festivals_cards")
+          .select("*")
+          .eq("venue_city_slug", citySlug)
+          .gte("event_date", now)
+          .order("event_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to)
+      );
     },
     enabled: !!citySlug,
   });

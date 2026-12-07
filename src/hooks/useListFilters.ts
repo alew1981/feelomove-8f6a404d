@@ -71,13 +71,13 @@ export function useListFilters({ defaultCountry = "all", defaultSort = "date-asc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values]);
 
-  const set = useCallback(<K extends keyof ListFilterValues>(key: K, value: ListFilterValues[K]) => {
+  const set = useCallback(<K extends keyof ListFilterValues>(key: K, value: ListFilterValues[K], persist = true) => {
     setValues((prev) => {
       const next = { ...prev, [key]: value };
       // Al cambiar de país, la ciudad elegida puede no existir en el nuevo país
       if (key === "country") {
         next.city = fixed.city ?? "all";
-        if (defaultCountry !== "all") {
+        if (defaultCountry !== "all" && persist) {
           try { localStorage.setItem(COUNTRY_KEY, String(value)); } catch { /* ignore */ }
         }
       }

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { fetchAll } from "@/lib/fetchAll";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import Navbar from "@/components/Navbar";
@@ -25,14 +26,16 @@ const Eventos = () => {
   const { data: concerts, isLoading: isLoadingConcerts } = useQuery({
     queryKey: ["all-concerts"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("mv_concerts_cards")
-        .select("*")
-        .gte("event_date", new Date().toISOString())
-        .order("event_date", { ascending: true });
-      
-      if (error) throw error;
-      return data || [];
+      const now = new Date().toISOString();
+      return fetchAll((from, to) =>
+        supabase
+          .from("mv_concerts_cards")
+          .select("*")
+          .gte("event_date", now)
+          .order("event_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to)
+      );
     }
   });
 
@@ -40,14 +43,16 @@ const Eventos = () => {
   const { data: festivals, isLoading: isLoadingFestivals } = useQuery({
     queryKey: ["all-festivals"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("mv_festivals_cards")
-        .select("*")
-        .gte("event_date", new Date().toISOString())
-        .order("event_date", { ascending: true });
-      
-      if (error) throw error;
-      return data || [];
+      const now = new Date().toISOString();
+      return fetchAll((from, to) =>
+        supabase
+          .from("mv_festivals_cards")
+          .select("*")
+          .gte("event_date", now)
+          .order("event_date", { ascending: true })
+          .order("id", { ascending: true })
+          .range(from, to)
+      );
     }
   });
 

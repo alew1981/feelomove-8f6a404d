@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useLayoutEffect } from "react";
+import { fetchAll } from "@/lib/fetchAll";
 import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
@@ -83,23 +84,43 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
   const { data: events, isLoading } = useQuery({
     queryKey: ["artist-events", artistSlug],
     queryFn: async () => {
-      // Fetch from both sources in parallel
-      const [concertsRes, festivalsRes] = await Promise.all([
-        supabase
-          .from("mv_concerts_cards")
-          .select("*")
-          .gte("event_date", new Date().toISOString())
-          .order("event_date", { ascending: true }),
-        supabase
-          .from("mv_festivals_cards")
-          .select("*")
-          .gte("event_date", new Date().toISOString())
-          .order("event_date", { ascending: true })
+      // Supabase devuelve como máximo 1.000 filas: primero se buscan los ids del
+      // artista con una consulta ligera (todas las páginas) y luego solo sus eventos.
+      const now = new Date().toISOString();
+      const slugLower = artistSlug.toLowerCase();
+      const slugWords = normalizeSearch(artistSlug.replace(/-/g, ' '));
+      const isArtist = (name: string) =>
+        !!name && (generateSlug(name) === slugLower || normalizeSearch(name) === slugWords);
+
+      const [concertIndex, festivalsAll] = await Promise.all([
+        fetchAll<any>((from, to) =>
+          supabase
+            .from("mv_concerts_cards")
+            .select("id, artist_name")
+            .gte("event_date", now)
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
+        fetchAll<any>((from, to) =>
+          supabase
+            .from("mv_festivals_cards")
+            .select("*")
+            .gte("event_date", now)
+            .order("event_date", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, to)
+        ),
       ]);
-      
-      if (concertsRes.error) throw concertsRes.error;
-      if (festivalsRes.error) throw festivalsRes.error;
-      
+
+      const concertIds = concertIndex.filter((e: any) => isArtist(e.artist_name || '')).map((e: any) => e.id);
+      const concertChunks: any[][] = [];
+      for (let i = 0; i < concertIds.length; i += 200) concertChunks.push(concertIds.slice(i, i + 200));
+      const concertPages = await Promise.all(
+        concertChunks.map((ids) => supabase.from("mv_concerts_cards").select("*").in("id", ids))
+      );
+      const concertsRes = { data: concertPages.flatMap((r) => { if (r.error) throw r.error; return r.data || []; }) };
+      const festivalsRes = { data: festivalsAll };
+
       const allEvents = [...(concertsRes.data || []), ...(festivalsRes.data || [])] as any[];
       
       // Filter by artist slug - check artist_name and attraction_names
