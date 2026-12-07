@@ -67,6 +67,8 @@ export const countryToSlug = (code: string) => (code === "all" ? "todos" : COUNT
 export const countryFromSlug = (slug: string | null): string | null => {
   if (!slug) return null;
   if (slug === "todos" || slug === "all") return "all";
+  const EN: Record<string, string> = { spain: "ES", netherlands: "NL", "the-netherlands": "NL", holanda: "NL", holland: "NL", germany: "DE", belgium: "BE" };
+  if (EN[slug]) return EN[slug];
   const hit = Object.entries(COUNTRY_SLUGS).find(([, s]) => s === slug);
   if (hit) return hit[0];
   return /^[a-z]{2}$/i.test(slug) ? slug.toUpperCase() : null;

@@ -3,11 +3,13 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
 import { SEOHead } from "@/components/SEOHead";
-import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { matchesSearch } from "@/lib/searchUtils";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { DestinationListCardSkeleton } from "@/components/DestinationListCard";
+import DestinationListCard, { DestinationListCardSkeleton } from "@/components/DestinationListCard";
+import ListFilters, { countCountries } from "@/components/ListFilters";
+import { useListFilters } from "@/hooks/useListFilters";
+import { countryName, countryToSlug, uniqueSorted } from "@/lib/listFilters";
 import { CACHE_TTL } from "@/lib/cacheClient";
 import { usePrefetch } from "@/hooks/usePrefetch";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -27,37 +29,17 @@ const IconX = ({ className = "" }: { className?: string }) => (
 // Lazy load non-critical components (desktop-only or below-fold)
 const Breadcrumbs = lazy(() => import("@/components/Breadcrumbs"));
 const PageHero = lazy(() => import("@/components/PageHero"));
-const MobileFilterPills = lazy(() => import("@/components/MobileFilterPills"));
-const VirtualizedDestinationList = lazy(() => import("@/components/VirtualizedDestinationList"));
 const Footer = lazy(() => import("@/components/Footer"));
 
 // Desktop filters - lazy loaded since hidden on mobile  
-const DesktopFiltersSection = lazy(() => import("@/components/DestinationDesktopFilters"));
 
 // months will be translated inside the component
 
 const Destinos = () => {
   const { t, locale, localePath } = useTranslation();
   
-  const months = useMemo(() => [
-    { value: "01", label: t("Enero") },
-    { value: "02", label: t("Febrero") },
-    { value: "03", label: t("Marzo") },
-    { value: "04", label: t("Abril") },
-    { value: "05", label: t("Mayo") },
-    { value: "06", label: t("Junio") },
-    { value: "07", label: t("Julio") },
-    { value: "08", label: t("Agosto") },
-    { value: "09", label: t("Septiembre") },
-    { value: "10", label: t("Octubre") },
-    { value: "11", label: t("Noviembre") },
-    { value: "12", label: t("Diciembre") },
-  ], [t]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterCity, setFilterCity] = useState<string>("all");
-  const [filterGenre, setFilterGenre] = useState<string>("all");
-  const [filterArtist, setFilterArtist] = useState<string>("all");
-  const [filterMonth, setFilterMonth] = useState<string>("all");
+  const filters = useListFilters({ defaultCountry: "ES" });
+  const f = filters.values;
   const [displayCount, setDisplayCount] = useState<number>(30);
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const isMobile = useIsMobile();
@@ -108,35 +90,44 @@ const Destinos = () => {
 
   const heroImage = cities?.[0]?.sample_image_url || cities?.[0]?.sample_image_standard_url;
 
-  const cityNames = useMemo(() => {
-    if (!cities) return [];
-    return [...new Set(cities.map((c: any) => c.city_name).filter(Boolean))].sort() as string[];
-  }, [cities]);
-
-  const genres = useMemo(() => {
-    if (!cities) return [];
-    const allGenres = cities.flatMap((c: any) => c.genres || []).filter(Boolean);
-    return [...new Set(allGenres)].sort() as string[];
-  }, [cities]);
-
-  const artists = useMemo(() => {
-    if (!cities) return [];
-    const allArtists = cities.flatMap((c: any) => c.top_artists || []).filter(Boolean);
-    return [...new Set(allArtists)].sort() as string[];
-  }, [cities]);
+  const cityCountry = (c: any): string => c.country_code || "ES";
+  const countries = useMemo(() => countCountries((cities || []).map(cityCountry)), [cities]);
+  const inCountry = useMemo(
+    () => (cities || []).filter((c: any) => f.country === "all" || cityCountry(c) === f.country),
+    [cities, f.country],
+  );
+  const genres = useMemo(() => uniqueSorted(inCountry.flatMap((c: any) => c.genres || [])), [inCountry]);
+  const artists = useMemo(() => uniqueSorted(inCountry.flatMap((c: any) => c.top_artists || [])), [inCountry]);
 
   const filteredCities = useMemo(() => {
-    if (!cities) return [];
-    return cities.filter((city: any) => {
-      const searchMatches = matchesSearch(city.city_name, searchQuery);
-      const matchesCityFilter = filterCity === "all" || city.city_name === filterCity;
-      const matchesGenreFilter = filterGenre === "all" || city.genres?.includes(filterGenre);
-      const matchesArtistFilter = filterArtist === "all" || city.top_artists?.includes(filterArtist);
-      return searchMatches && matchesCityFilter && matchesGenreFilter && matchesArtistFilter;
-    });
-  }, [cities, searchQuery, filterCity, filterGenre, filterArtist]);
+    return inCountry.filter((city: any) =>
+      matchesSearch(city.city_name, f.q) &&
+      (f.genre === "all" || city.genres?.includes(f.genre)) &&
+      (f.artist === "all" || city.top_artists?.includes(f.artist))
+    );
+  }, [inCountry, f.q, f.genre, f.artist]);
 
   const displayedCities = useMemo(() => filteredCities.slice(0, displayCount), [filteredCities, displayCount]);
+
+  // Bloques por país (España primero), con enlace a la página de cada país
+  const groupByCountry = (list: any[]) => {
+    const order = countries.map((c) => c.code);
+    const groups = new Map<string, any[]>();
+    list.forEach((c) => { const k = cityCountry(c); groups.set(k, [...(groups.get(k) || []), c]); });
+    return [...groups.entries()].sort((x, y) => order.indexOf(x[0]) - order.indexOf(y[0]));
+  };
+  const mobileGroups = useMemo(() => groupByCountry(filteredCities), [filteredCities, countries]);
+  const desktopGroups = useMemo(() => groupByCountry(displayedCities), [displayedCities, countries]);
+  const countryHeader = (code: string, n: number) => (
+    <div className="flex items-baseline justify-between gap-3 mt-6 mb-3 first:mt-0">
+      <h2 className="text-lg md:text-xl font-bold text-foreground">
+        {countryName(code, locale)} <span className="text-sm font-normal text-muted-foreground">· {n} {t("ciudades")}</span>
+      </h2>
+      <Link to={localePath(`/pais/${countryToSlug(code)}`)} className="text-sm font-semibold text-accent hover:underline shrink-0">
+        {t("Ver país")} →
+      </Link>
+    </div>
+  );
 
   // Native IntersectionObserver for load more (replaces react-intersection-observer)
   useEffect(() => {
@@ -155,31 +146,6 @@ const Destinos = () => {
     observer.observe(element);
     return () => observer.disconnect();
   }, [displayedCities.length, filteredCities.length]);
-
-  // Filter config for mobile pills
-  const mobileFilters = useMemo(() => [
-    {
-      id: "city",
-      label: t("Ciudad"),
-      value: filterCity,
-      options: cityNames.map(c => ({ value: c, label: c })),
-      onChange: setFilterCity,
-    },
-    {
-      id: "genre",
-      label: t("Género"),
-      value: filterGenre,
-      options: genres.map(g => ({ value: g, label: g })),
-      onChange: setFilterGenre,
-    },
-  ], [filterCity, filterGenre, cityNames, genres, t]);
-
-  const handleClearFilters = () => {
-    setFilterCity("all");
-    setFilterGenre("all");
-    setFilterArtist("all");
-    setFilterMonth("all");
-  };
 
   // Prefetch handler for desktop cards
   const handleCardPrefetch = useCallback((citySlug: string) => {
@@ -263,53 +229,14 @@ const Destinos = () => {
           {t("Destinos")} {!isLoading && filteredCities ? `(${filteredCities.length})` : ''}
         </h1>
 
-        {/* Search Bar */}
-        <div className="relative mb-3">
-          <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-          <Input
-            type="text"
-            placeholder={t("Buscar destino...")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-12 pr-12 h-12 text-base bg-card border-2 border-border rounded-lg focus-visible:ring-2 focus-visible:ring-accent focus-visible:border-accent"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-full bg-muted hover:bg-muted-foreground/20 transition-colors"
-            >
-              <IconX className="h-3 w-3" />
-            </button>
-          )}
-        </div>
-
-        {/* Mobile: Filter Pills - Lazy loaded */}
-        <div className="md:hidden mb-4">
-          <Suspense fallback={<div className="h-10" />}>
-            <MobileFilterPills filters={mobileFilters} onClearAll={handleClearFilters} />
-          </Suspense>
-        </div>
-
-        {/* Desktop: Filters Row - Lazy loaded */}
-        <div className="hidden md:block">
-          <Suspense fallback={<div className="h-14 bg-muted/20 rounded-lg animate-pulse mb-8" />}>
-            <DesktopFiltersSection
-              filterCity={filterCity}
-              setFilterCity={setFilterCity}
-              cityNames={cityNames}
-              filterGenre={filterGenre}
-              setFilterGenre={setFilterGenre}
-              genres={genres}
-              filterArtist={filterArtist}
-              setFilterArtist={setFilterArtist}
-              artists={artists}
-              filterMonth={filterMonth}
-              setFilterMonth={setFilterMonth}
-              months={months}
-              handleClearFilters={handleClearFilters}
-            />
-          </Suspense>
-        </div>
+        <ListFilters
+          state={filters}
+          countries={countries}
+          genres={genres}
+          artists={artists}
+          showAvailable={false}
+          searchPlaceholder={t("Buscar destino...")}
+        />
 
         {/* Content container with stable dimensions to prevent CLS */}
         <div 
@@ -333,23 +260,27 @@ const Destinos = () => {
             <div className="text-center py-16"><p className="text-xl text-muted-foreground">{t('No se encontraron destinos')}</p></div>
           ) : (
             <>
-              {/* Mobile: Virtualized List - Only renders visible items */}
+              {/* Móvil: lista por país */}
               <div className="md:hidden">
-                <Suspense fallback={
-                  <div>
-                    {Array.from({ length: 10 }).map((_, i) => <DestinationListCardSkeleton key={i} />)}
-                  </div>
-                }>
-                  <VirtualizedDestinationList 
-                    cities={filteredCities} 
-                    isLoading={isLoading} 
-                  />
-                </Suspense>
+                {mobileGroups.map(([code, list]) => (
+                  <section key={code}>
+                    {countryHeader(code, list.length)}
+                    <div className="-mx-4">
+                      {list.map((city: any, i: number) => (
+                        <DestinationListCard key={city.city_name} city={city} priority={i < 5} />
+                      ))}
+                    </div>
+                  </section>
+                ))}
               </div>
 
             {/* Desktop: 3-Column List Layout - Spacious design */}
-            <div className="hidden md:grid grid-cols-3 gap-4">
-              {displayedCities.map((city: any) => {
+            <div className="hidden md:block">
+            {desktopGroups.map(([code, list]) => (
+            <section key={code}>
+            {countryHeader(code, list.length)}
+            <div className="grid grid-cols-3 gap-4">
+              {list.map((city: any) => {
                 const citySlug = city.city_slug || encodeURIComponent(city.city_name);
                 const topArtists = city.top_artists?.slice(0, 3)?.join(' · ') || '';
                 
@@ -380,6 +311,9 @@ const Destinos = () => {
                   </Link>
                 );
               })}
+            </div>
+            </section>
+            ))}
             </div>
               {displayedCities.length < filteredCities.length && (
                 <div ref={loadMoreRef} className="flex justify-center items-center py-12">

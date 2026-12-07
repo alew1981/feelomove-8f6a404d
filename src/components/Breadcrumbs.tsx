@@ -1,3 +1,4 @@
+import { countryName, countryToSlug } from "@/lib/listFilters";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ChevronRight, Home } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -447,11 +448,11 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
       
       const { data } = await supabase
         .from("mv_destinations_cards")
-        .select("city_name")
+        .select("*")
         .eq("city_slug", destinoSlug)
         .maybeSingle();
       
-      return data?.city_name || null;
+      return data ? { name: (data as any).city_name as string, country: ((data as any).country_code as string) || "ES" } : null;
     },
     enabled: !!destinoSlug,
   });
@@ -571,7 +572,10 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
     // ----------------------------------------
     if ((pathnames[0] === "destinos" || pathnames[0] === "destinations") && destinoSlug) {
       items.push({ name: t("Destinos"), url: localePath("/destinos") });
-      const cityName = destinoData || formatDisplayText(destinoSlug);
+      if (destinoData?.country) {
+        items.push({ name: t(countryName(destinoData.country, "es")), url: localePath(`/pais/${countryToSlug(destinoData.country)}`) });
+      }
+      const cityName = destinoData?.name || formatDisplayText(destinoSlug);
       items.push({ name: cityName });
       return items;
     }

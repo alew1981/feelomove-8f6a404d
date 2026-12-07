@@ -12,6 +12,7 @@ const ROUTE_SEGMENTS: Record<string, string> = {
   conciertos: 'tickets',
   festivales: 'festivals',
   destinos: 'destinations',
+  pais: 'country',
   artistas: 'artists',
   favoritos: 'favorites',
   inspiration: 'inspiration',
