@@ -34,7 +34,7 @@ export interface ListAccessors<T> {
   created?: (item: T) => number;
 }
 
-const COUNTRY_BY_TLD: Record<string, string> = { es: "ES", nl: "NL", de: "DE", be: "BE", pt: "PT" };
+const COUNTRY_BY_TLD: Record<string, string> = { es: "ES", nl: "NL", de: "DE", be: "BE", pt: "PT", pl: "PL", se: "SE", it: "IT", cz: "CZ" };
 
 /**
  * País (ISO-2) de un evento: columna country_code si existe; si no, venue_country;
@@ -56,18 +56,26 @@ export const COUNTRY_NAMES: Record<string, { es: string; en: string }> = {
   DE: { es: "Alemania", en: "Germany" },
   BE: { es: "Bélgica", en: "Belgium" },
   PT: { es: "Portugal", en: "Portugal" },
+  PL: { es: "Polonia", en: "Poland" },
+  SE: { es: "Suecia", en: "Sweden" },
+  IT: { es: "Italia", en: "Italy" },
+  CZ: { es: "República Checa", en: "Czech Republic" },
 };
 
 export const countryName = (code: string, locale: string) =>
   COUNTRY_NAMES[code]?.[locale === "en" ? "en" : "es"] ?? code;
 
 /** Slug de país para la URL (?pais=paises-bajos) */
-const COUNTRY_SLUGS: Record<string, string> = { ES: "espana", NL: "paises-bajos", DE: "alemania", BE: "belgica", PT: "portugal" };
+const COUNTRY_SLUGS: Record<string, string> = {
+  ES: "espana", NL: "paises-bajos", DE: "alemania", BE: "belgica", PT: "portugal",
+  PL: "polonia", SE: "suecia", IT: "italia", CZ: "republica-checa",
+};
 export const countryToSlug = (code: string) => (code === "all" ? "todos" : COUNTRY_SLUGS[code] ?? code.toLowerCase());
 export const countryFromSlug = (slug: string | null): string | null => {
   if (!slug) return null;
   if (slug === "todos" || slug === "all") return "all";
-  const EN: Record<string, string> = { spain: "ES", netherlands: "NL", "the-netherlands": "NL", holanda: "NL", holland: "NL", germany: "DE", belgium: "BE" };
+  const EN: Record<string, string> = { spain: "ES", netherlands: "NL", "the-netherlands": "NL", holanda: "NL", holland: "NL", germany: "DE", belgium: "BE",
+    poland: "PL", sweden: "SE", italy: "IT", "czech-republic": "CZ", czechia: "CZ", chequia: "CZ" };
   if (EN[slug]) return EN[slug];
   const hit = Object.entries(COUNTRY_SLUGS).find(([, s]) => s === slug);
   if (hit) return hit[0];
