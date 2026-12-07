@@ -241,6 +241,7 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Las entradas para este evento se han agotado', 'Tickets for this event are sold out'],
   ['DISPONIBLE', 'AVAILABLE'],
   ['Ver otros conciertos de', 'See other concerts by'],
+  ['Ver todos los conciertos de', 'See all concerts by'],
   // WaitlistForm v2
   ['Tu nombre', 'Your name'],
   ['Acepto recibir comunicaciones de Feelomove sobre este evento y otros similares. Puedes darte de baja cuando quieras.', 'I agree to receive communications from Feelomove about this event and similar ones. You can unsubscribe at any time.'],

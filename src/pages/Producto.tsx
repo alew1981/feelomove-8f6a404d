@@ -42,6 +42,7 @@ import { getEventUrl, getCanonicalEventUrl } from "@/lib/eventUtils";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useMetaTags } from "@/hooks/useMetaTags";
 import ShareButton from "@/components/ShareButton";
+import { normalizeSearch } from "@/lib/searchUtils";
 
 // === INLINE SVG ICONS (replaces lucide-react for LCP optimization) ===
 const IconHeart = ({ filled, className = "" }: { filled?: boolean; className?: string }) => (
@@ -470,6 +471,9 @@ const Producto = ({ slugProp }: ProductoProps) => {
   const artistNames = eventDetails?.attraction_names || [];
   const mainArtist = artistNames[0] || eventDetails?.event_name || "";
   const artistForSearch = primaryAttractionForSearch || mainArtist;
+  // Slug de la página de artista (mismo cálculo que ArtistaDetalle, sin acentos)
+  const artistPageSlug = normalizeSearch(mainArtist)
+    .replace(/&/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
   const currentCity = eventDetails?.venue_city || "";
 
   const { data: artistOtherCities } = useQuery({
@@ -1240,10 +1244,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
               ? [
                   {
                     name: mainArtist,
-                    url: `/artista/${mainArtist
-                      .toLowerCase()
-                      .replace(/\s+/g, "-")
-                      .replace(/[^a-z0-9-]/g, "")}`,
+                    url: localePath(`/conciertos/${artistPageSlug}`),
                   },
                 ]
               : []),
@@ -1578,7 +1579,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                           {t('Hay otras fechas con entradas a la venta')}
                         </h2>
                         <Link
-                          to={localePath(`/conciertos/${mainArtist.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`)}
+                          to={localePath(`/conciertos/${artistPageSlug}`)}
                           className="flex items-center gap-1 text-accent hover:text-accent/80 font-semibold transition-colors text-sm whitespace-nowrap"
                         >
                           {t('Ver todos')} <IconChevronRight className="h-4 w-4" />
@@ -1586,7 +1587,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       </div>
                       <div className="flex flex-col sm:flex-row sm:flex-wrap gap-2">
                         {artistOtherCities.map((city) => (
-                          <Link key={city.slug} to={localePath(city.eventRoute || `/conciertos/${mainArtist.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`)}
+                          <Link key={city.slug} to={localePath(city.eventRoute || `/conciertos/${artistPageSlug}`)}
                             className="inline-flex items-center justify-between gap-3 px-5 py-3 bg-accent text-accent-foreground font-bold rounded-full transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-lg"
                           >
                             <span className="text-sm">{t('Ver entradas en')} {city.name}</span>
@@ -1861,7 +1862,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                           {t('Ver otros conciertos de')} {mainArtist}
                         </h2>
                         <Link
-                          to={localePath(`/conciertos/${mainArtist.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`)}
+                          to={localePath(`/conciertos/${artistPageSlug}`)}
                           className="flex items-center gap-1 text-accent hover:text-accent/80 font-semibold transition-colors text-sm"
                         >
                           {t('Ver todos')} <IconChevronRight className="h-4 w-4" />
@@ -1869,7 +1870,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       </div>
                       <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 md:mx-0 md:px-0 md:flex-wrap md:overflow-visible scrollbar-hide">
                         {artistOtherCities.map((city) => (
-                          <Link key={city.slug} to={localePath(city.eventRoute || `/conciertos/${mainArtist.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '')}`)}
+                          <Link key={city.slug} to={localePath(city.eventRoute || `/conciertos/${artistPageSlug}`)}
                             className="group inline-flex items-center gap-2 px-4 py-2.5 bg-card border-2 border-foreground rounded-full whitespace-nowrap flex-shrink-0 transition-all duration-200 ease-out hover:bg-accent hover:-translate-y-1"
                           >
                             <span className="font-semibold text-sm text-foreground group-hover:text-accent-foreground transition-colors duration-200">
@@ -1918,6 +1919,19 @@ const Producto = ({ slugProp }: ProductoProps) => {
               )}
 
               <TrustBenefits />
+
+              {/* Enlace a la página del artista siempre visible (también en móvil y con una sola fecha) */}
+              {!eventDetails.is_festival && artistPageSlug && (
+                <Link
+                  to={localePath(`/conciertos/${artistPageSlug}`)}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 min-h-[44px] hover:border-muted-foreground/50 transition-colors"
+                >
+                  <span className="text-sm font-semibold text-foreground">
+                    {t('Ver todos los conciertos de')} {mainArtist}
+                  </span>
+                  <IconChevronRight className="h-4 w-4 shrink-0" />
+                </Link>
+              )}
 
               {artistOtherCities && artistOtherCities.length > 0 && (
                 <ArtistDestinationsList
