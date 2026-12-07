@@ -192,8 +192,8 @@ const Destinos = () => {
   const jsonLd = cities && cities.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": locale === 'en' ? "Music Event Destinations in Spain" : "Destinos de Eventos en España",
-    "description": locale === 'en' ? "Cities with music events in Spain" : "Ciudades con eventos musicales en España",
+    "name": locale === 'en' ? "Music Event Destinations in Spain and Europe" : "Destinos de Eventos en España y Europa",
+    "description": locale === 'en' ? "Cities with music events in Spain and Europe" : "Ciudades con eventos musicales en España y Europa",
     "numberOfItems": cities.length,
     "itemListElement": cities.slice(0, 20).map((city: any, index: number) => ({
       "@type": "ListItem",
@@ -210,7 +210,7 @@ const Destinos = () => {
   return (
     <>
       <SEOHead
-        title={locale === 'en' ? "Music Destinations in Spain - Events by City" : "Destinos Musicales en España - Eventos por Ciudad"}
+        title={locale === 'en' ? "Music Destinations in Spain and Europe - Events by City" : "Destinos Musicales en España y Europa - Eventos por Ciudad"}
         description={locale === 'en' ? "Explore concerts and festivals in Madrid, Barcelona, Valencia and more. Find music events near you." : "Explora conciertos y festivales en Madrid, Barcelona, Valencia y más. Encuentra eventos musicales cerca de ti."}
         canonical={locale === 'en' ? "/en/destinations" : "/destinos"}
         keywords="destinos musicales españa, eventos madrid, conciertos barcelona, festivales valencia"
@@ -236,7 +236,7 @@ const Destinos = () => {
         <div className="hidden md:block" style={{ minHeight: '340px' }}>
           <Suspense fallback={<div className="h-[340px] bg-muted/20 rounded-2xl animate-pulse" />}>
             <PageHero 
-              title={t("Destinos Musicales en España")} 
+              title={t("Destinos Musicales en España y Europa")} 
               subtitle={t("Conciertos y festivales por ciudad")}
               imageUrl={heroImage} 
               priority={true}
@@ -244,11 +244,11 @@ const Destinos = () => {
           </Suspense>
           
           <h2 className="text-xl md:text-2xl font-semibold text-foreground mt-6 mb-4">
-            {t("Ciudades destacadas con eventos musicales en España")}
+            {t("Ciudades destacadas con eventos musicales en España y Europa")}
           </h2>
           
           <p className="text-muted-foreground leading-relaxed mb-8 content-auto">
-            {t("Explora eventos musicales en las mejores ciudades de España.")}
+            {t("Explora eventos musicales en las mejores ciudades de España y Europa.")}
           </p>
         </div>
 

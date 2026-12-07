@@ -7,6 +7,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
+import { countryCode } from "./country";
 
 const BASE = "https://feelomove.com";
 const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
@@ -42,6 +43,7 @@ interface EventInfo {
   soldOut: boolean;
   cancelled: boolean;
   address: string | null;
+  country: string;
   canonical: string | null;
 }
 
@@ -207,7 +209,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
 
   const { data: evRows } = await supabase
     .from("tm_tbl_events")
-    .select("slug,sold_out,seats_available,cancelled,venue_address")
+    .select("slug,sold_out,seats_available,cancelled,venue_address,venue_country")
     .gte("event_date", nowIso)
     .limit(5000);
   const evBySlug = new Map((evRows || []).map((r: any) => [r.slug, r]));
@@ -232,6 +234,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         soldOut: ev.sold_out === true || ev.seats_available === false,
         cancelled: ev.cancelled === true,
         address: ev.venue_address || null,
+        country: countryCode(ev.venue_country),
         canonical: r.canonical_url && r.canonical_url.startsWith(BASE) ? r.canonical_url : null,
       };
     })
@@ -309,7 +312,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
                 "@type": "PostalAddress",
                 streetAddress: e.address || undefined,
                 addressLocality: e.city,
-                addressCountry: "ES",
+                addressCountry: e.country,
               },
             },
             performer: e.artist ? { "@type": "MusicGroup", name: e.artist } : undefined,
@@ -373,8 +376,8 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
       const year = years.length > 1 ? `${years[0]}-${years[years.length - 1]}` : String(years[0] ?? new Date().getFullYear());
       const title =
         lang === "es"
-          ? `Entradas ${a.attraction_name} ${year} – Conciertos y fechas en España`
-          : `${a.attraction_name} Tickets ${year} – Concerts & Tour Dates in Spain`;
+          ? `Entradas ${a.attraction_name} ${year} – Conciertos y fechas en España y Europa`
+          : `${a.attraction_name} Tickets ${year} – Concerts & Tour Dates in Spain and Europe`;
       const description =
         lang === "es"
           ? `Entradas para ${a.attraction_name}: ${list.length} fechas en ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` desde ${Math.round(minPrice)} €` : ""}. ${t.hotel}`
@@ -444,10 +447,10 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   const concerts = events.filter((e) => !e.isFestival);
   const fests = events.filter((e) => e.isFestival);
   const hubs: Array<[string, string, Lang, string, string, EventInfo[]]> = [
-    ["/conciertos", "/en/tickets", "es", "Entradas para conciertos en España 2026 – Entradas + hotel | FEELOMOVE+", `${concerts.length} próximos conciertos en España. ${T.es.hotel}`, concerts],
-    ["/conciertos", "/en/tickets", "en", "Concert Tickets in Spain 2026 – Tickets + Hotel | FEELOMOVE+", `${concerts.length} upcoming concerts in Spain. ${T.en.hotel}`, concerts],
-    ["/festivales", "/en/festivals", "es", "Festivales de música en España 2026 – Entradas + hotel | FEELOMOVE+", `${fests.length} festivales de música en España. ${T.es.hotel}`, fests],
-    ["/festivales", "/en/festivals", "en", "Music Festivals in Spain 2026 – Tickets + Hotel | FEELOMOVE+", `${fests.length} music festivals in Spain. ${T.en.hotel}`, fests],
+    ["/conciertos", "/en/tickets", "es", "Entradas para conciertos en España y Europa 2026 – Entradas + hotel | FEELOMOVE+", `${concerts.length} próximos conciertos en España y Europa. ${T.es.hotel}`, concerts],
+    ["/conciertos", "/en/tickets", "en", "Concert Tickets in Spain and Europe 2026 – Tickets + Hotel | FEELOMOVE+", `${concerts.length} upcoming concerts in Spain and Europe. ${T.en.hotel}`, concerts],
+    ["/festivales", "/en/festivals", "es", "Festivales de música en España y Europa 2026 – Entradas + hotel | FEELOMOVE+", `${fests.length} festivales de música en España y Europa. ${T.es.hotel}`, fests],
+    ["/festivales", "/en/festivals", "en", "Music Festivals in Spain and Europe 2026 – Tickets + Hotel | FEELOMOVE+", `${fests.length} music festivals in Spain and Europe. ${T.en.hotel}`, fests],
   ];
   for (const [pathEs, pathEn, lang, title, description, list] of hubs) {
     const body = box(

@@ -165,8 +165,8 @@ const Musica = () => {
   const jsonLd = genres && genres.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": "Géneros Musicales en España",
-    "description": "Eventos por género musical en España",
+    "name": "Géneros Musicales en España y Europa",
+    "description": "Eventos por género musical en España y Europa",
     "numberOfItems": genres.length,
     "itemListElement": genres.slice(0, 20).map((genre: any, index: number) => ({
       "@type": "ListItem",
@@ -212,12 +212,12 @@ const Musica = () => {
         
         {/* H2 for proper heading hierarchy */}
         <h2 className="text-xl md:text-2xl font-semibold text-foreground mt-6 mb-4">
-          Estilos musicales destacados con eventos en España
+          Estilos musicales destacados con eventos en España y Europa
         </h2>
         
         {/* Description */}
         <p className="text-muted-foreground leading-relaxed mb-8" style={{ contentVisibility: 'auto', containIntrinsicSize: '0 40px' }}>
-          Explora eventos por género musical en toda España.
+          Explora eventos por género musical en España y Europa.
         </p>
 
         {/* Search and Filters */}
@@ -314,7 +314,7 @@ const Musica = () => {
                       <div className="relative h-64 overflow-hidden bg-muted">
                         <img 
                           src={genreImages?.[genre.genre_name] || "/placeholder.svg"} 
-                          alt={`Conciertos y festivales de ${genre.genre_name} - ${genre.event_count} eventos en España`} 
+                          alt={`Conciertos y festivales de ${genre.genre_name} - ${genre.event_count} eventos en España y Europa`} 
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" 
                           loading={isPriority ? "eager" : "lazy"}
                           decoding={isPriority ? "sync" : "async"}

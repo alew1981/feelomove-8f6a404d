@@ -66,7 +66,7 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
               className="text-foreground/80 hover:text-foreground transition-colors relative pb-1"
               activeClassName="text-foreground font-semibold nav-link-active"
               onMouseEnter={() => handleMouseEnter('/festivales')}
-              title={t('Ver todos los festivales de música en España')}
+              title={t('Ver todos los festivales de música en España y Europa')}
             >
               {t('Festivales')}
             </NavLink>
@@ -75,7 +75,7 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
               className="text-foreground/80 hover:text-foreground transition-colors relative pb-1"
               activeClassName="text-foreground font-semibold nav-link-active"
               onMouseEnter={() => handleMouseEnter('/conciertos')}
-              title={t('Ver todos los conciertos en España')}
+              title={t('Ver todos los conciertos en España y Europa')}
             >
               {t('Conciertos')}
             </NavLink>
@@ -83,7 +83,7 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
               to={localePath('/artistas')}
               className="text-foreground/80 hover:text-foreground transition-colors relative pb-1"
               activeClassName="text-foreground font-semibold nav-link-active"
-              title={t('Explorar artistas con eventos en España')}
+              title={t('Explorar artistas con eventos en España y Europa')}
             >
               {t('Artistas')}
             </NavLink>
@@ -169,7 +169,7 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
               className="block text-foreground/80 hover:text-foreground transition-colors py-2 border-l-2 border-transparent pl-3"
               activeClassName="text-foreground font-semibold border-l-2 !border-accent"
               onClick={() => setIsMenuOpen(false)}
-              title={t('Ver todos los festivales de música en España')}
+              title={t('Ver todos los festivales de música en España y Europa')}
             >
               {t('Festivales')}
             </NavLink>
@@ -178,7 +178,7 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
               className="block text-foreground/80 hover:text-foreground transition-colors py-2 border-l-2 border-transparent pl-3"
               activeClassName="text-foreground font-semibold border-l-2 !border-accent"
               onClick={() => setIsMenuOpen(false)}
-              title={t('Ver todos los conciertos en España')}
+              title={t('Ver todos los conciertos en España y Europa')}
             >
               {t('Conciertos')}
             </NavLink>
@@ -187,7 +187,7 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
               className="block text-foreground/80 hover:text-foreground transition-colors py-2 border-l-2 border-transparent pl-3"
               activeClassName="text-foreground font-semibold border-l-2 !border-accent"
               onClick={() => setIsMenuOpen(false)}
-              title={t('Explorar artistas con eventos en España')}
+              title={t('Explorar artistas con eventos en España y Europa')}
             >
               {t('Artistas')}
             </NavLink>

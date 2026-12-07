@@ -465,7 +465,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
           {heroImage ? (
             <img
               src={heroImage}
-              alt={`${artistName} - ${locale === 'en' ? 'Concerts and tour in Spain' : 'Conciertos y gira en España'}`}
+              alt={`${artistName} - ${locale === 'en' ? 'Concerts and tour in Spain and Europe' : 'Conciertos y gira en España y Europa'}`}
               className="w-full h-full object-cover"
               loading="eager"
               decoding="sync"
@@ -490,8 +490,8 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
                 events && events.length > 0 && (
                   <p className="text-muted-foreground mt-3 text-lg max-w-2xl line-clamp-2">
                     {locale === 'en'
-                      ? `Discover all concerts by ${artistName} in Spain. We have ${events.length} confirmed events in ${cities.length} different cities.${events[0]?.event_date ? ` The next concert will be on ${new Date(events[0].event_date).toLocaleDateString('en-GB')}.` : ''} Don't miss the chance to see ${artistName} live!`
-                      : `Descubre todos los conciertos de ${artistName} en España. Tenemos ${events.length} eventos confirmados en ${cities.length} ciudades diferentes.${events[0]?.event_date ? ` El próximo concierto será el ${new Date(events[0].event_date).toLocaleDateString('es-ES')}.` : ''} ¡No te pierdas la oportunidad de ver a ${artistName} en directo!`
+                      ? `Discover all concerts by ${artistName} in Spain and Europe. We have ${events.length} confirmed events in ${cities.length} different cities.${events[0]?.event_date ? ` The next concert will be on ${new Date(events[0].event_date).toLocaleDateString('en-GB')}.` : ''} Don't miss the chance to see ${artistName} live!`
+                      : `Descubre todos los conciertos de ${artistName} en España y Europa. Tenemos ${events.length} eventos confirmados en ${cities.length} ciudades diferentes.${events[0]?.event_date ? ` El próximo concierto será el ${new Date(events[0].event_date).toLocaleDateString('es-ES')}.` : ''} ¡No te pierdas la oportunidad de ver a ${artistName} en directo!`
                     }
                   </p>
                 )

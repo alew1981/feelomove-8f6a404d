@@ -490,8 +490,8 @@ const Festivales = () => {
   const jsonLd = allFilteredFestivals.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": "Festivales en España",
-    "description": "Lista de festivales de música disponibles en España",
+    "name": "Festivales en España y Europa",
+    "description": "Lista de festivales de música disponibles en España y Europa",
     "numberOfItems": allFilteredFestivals.length,
     "itemListElement": allFilteredFestivals.slice(0, 20).filter(f => f.festival_start_date && !f.festival_start_date.startsWith('9999')).map((festival, index) => ({
       "@type": "ListItem",
@@ -505,7 +505,7 @@ const Festivales = () => {
         "eventStatus": festival.sold_out ? "https://schema.org/SoldOut" : "https://schema.org/EventScheduled",
         "url": `https://feelomove.com/${locale === 'en' ? 'en/festivals' : 'festivales'}/${festival.event_slug}`,
         "description": locale === 'en'
-          ? `${festival.event_name} music festival in ${festival.venue_city}, Spain. Buy tickets and book nearby hotels.`
+          ? `${festival.event_name} music festival in ${festival.venue_city}. Buy tickets and book nearby hotels.`
           : `Festival de música ${festival.event_name} en ${festival.venue_city}. Compra entradas y reserva hotel cercano.`,
         ...(festival.image_large_url && { "image": [festival.image_large_url] }),
         "location": {
@@ -513,8 +513,7 @@ const Festivales = () => {
           "name": festival.venue_name || festival.venue_city,
           "address": {
             "@type": "PostalAddress",
-            "addressLocality": festival.venue_city,
-            "addressCountry": "ES"
+            "addressLocality": festival.venue_city
           }
         },
         "organizer": {
@@ -542,8 +541,8 @@ const Festivales = () => {
   return (
     <>
       <SEOHead
-        title={locale === 'en' ? "Music Festivals Spain 2026 — Tickets & Hotels" : "Festivales de Música España 2026 — Entradas y Hoteles"}
-        description={locale === 'en' ? "The best music festivals in Spain 2026. Buy tickets and book a hotel near the venue at FEELOMOVE+." : "Los mejores festivales de música en España 2026. Compra entradas y reserva hotel cerca del recinto en FEELOMOVE+."}
+        title={locale === 'en' ? "Music Festivals Spain and Europe 2026 — Tickets & Hotels" : "Festivales de Música España y Europa 2026 — Entradas y Hoteles"}
+        description={locale === 'en' ? "The best music festivals in Spain and Europe 2026. Buy tickets and book a hotel near the venue at FEELOMOVE+." : "Los mejores festivales de música en España y Europa 2026. Compra entradas y reserva hotel cerca del recinto en FEELOMOVE+."}
         canonical={locale === 'en' ? "/en/festivals" : "/festivales"}
         keywords={locale === 'en' ? "festivals spain 2026, music festivals, summer festivals, festivals madrid, festivals barcelona" : "festivales españa 2026, festivales música, festivales verano, festivales madrid, festivales barcelona"}
         pageType="CollectionPage"
@@ -566,7 +565,7 @@ const Festivales = () => {
           {/* Hero Image - hidden on mobile for faster content access */}
           <div className="hidden md:block">
             <PageHero 
-              title={t("Festivales de Música en España")} 
+              title={t("Festivales de Música en España y Europa")} 
               subtitle={t("Entradas + hotel para los mejores festivales")}
               imageUrl={heroImage} 
               priority={true}
@@ -575,7 +574,7 @@ const Festivales = () => {
           
           {/* Mobile Header - compact */}
           <div className="md:hidden mb-3">
-            <h1 className="text-xl font-bold text-foreground">{t("Festivales en España")}</h1>
+            <h1 className="text-xl font-bold text-foreground">{t("Festivales en España y Europa")}</h1>
             <p className="text-sm text-muted-foreground">{totalCount} {t("festivales disponibles")}</p>
           </div>
 
@@ -604,13 +603,13 @@ const Festivales = () => {
           
           {/* Desktop H2 */}
           <h2 className="hidden md:block text-2xl font-semibold text-foreground mt-6 mb-4">
-            {t("Próximos festivales y eventos musicales destacados en España")}
+            {t("Próximos festivales y eventos musicales destacados en España y Europa")}
           </h2>
           
           {/* Description - desktop only */}
           <div className="hidden md:block prose prose-lg max-w-none mb-6" style={{ contentVisibility: 'auto', containIntrinsicSize: '0 80px' }}>
             <p className="text-muted-foreground leading-relaxed">
-              {t("Descubre todos los festivales de música en España. Desde festivales de verano hasta eventos multi-día. Encuentra tu festival perfecto y reserva hotel cerca del recinto.")}
+              {t("Descubre todos los festivales de música en España y Europa. Desde festivales de verano hasta eventos multi-día. Encuentra tu festival perfecto y reserva hotel cerca del recinto.")}
             </p>
           </div>
 

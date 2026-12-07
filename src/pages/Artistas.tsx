@@ -160,8 +160,8 @@ const Artistas = () => {
   const jsonLd = artists && artists.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": locale === 'en' ? "Artists with Events in Spain" : "Artistas con Eventos en España",
-    "description": locale === 'en' ? "Artists and musicians with concerts and festivals in Spain" : "Artistas y músicos con conciertos y festivales en España",
+    "name": locale === 'en' ? "Artists with Events in Spain and Europe" : "Artistas con Eventos en España y Europa",
+    "description": locale === 'en' ? "Artists and musicians with concerts and festivals in Spain and Europe" : "Artistas y músicos con conciertos y festivales en España y Europa",
     "numberOfItems": artists.length,
     "itemListElement": artists.slice(0, 20).map((artist: any, index: number) => ({
       "@type": "ListItem",
@@ -179,8 +179,8 @@ const Artistas = () => {
   return (
     <>
       <SEOHead
-        title={locale === 'en' ? "Artists in Concert Spain 2025 - Tickets" : "Artistas en Concierto España 2025 - Entradas"}
-        description={locale === 'en' ? "Find concerts from your favorite artists in Spain. Tickets for pop, rock, indie, electronic and more genres." : "Encuentra conciertos de tus artistas favoritos en España. Entradas para pop, rock, indie, electrónica y más géneros."}
+        title={locale === 'en' ? "Artists in Concert Spain and Europe 2026 - Tickets" : "Artistas en Concierto España y Europa 2026 - Entradas"}
+        description={locale === 'en' ? "Find concerts from your favorite artists in Spain and Europe. Tickets for pop, rock, indie, electronic and more genres." : "Encuentra conciertos de tus artistas favoritos en España y Europa. Entradas para pop, rock, indie, electrónica y más géneros."}
         canonical={locale === 'en' ? "/en/artists" : "/artistas"}
         keywords="artistas conciertos españa, músicos en directo, artistas festivales 2025"
         pageType="CollectionPage"
@@ -210,13 +210,13 @@ const Artistas = () => {
           />
           
           <h2 className="text-xl md:text-2xl font-semibold text-foreground mt-6 mb-4">
-            {t("Artistas destacados con conciertos y festivales en España")}
+            {t("Artistas destacados con conciertos y festivales en España y Europa")}
           </h2>
           
           <p className="text-muted-foreground text-lg mb-8" style={{ contentVisibility: 'auto', containIntrinsicSize: '0 40px' }}>
             {locale === 'en' 
-              ? `Explore our collection of ${filteredArtists?.length || 0} artists with events in Spain`
-              : `Explora nuestra colección de ${filteredArtists?.length || 0} artistas con eventos en España`}
+              ? `Explore our collection of ${filteredArtists?.length || 0} artists with events in Spain and Europe`
+              : `Explora nuestra colección de ${filteredArtists?.length || 0} artistas con eventos en España y Europa`}
           </p>
         </div>
 
@@ -338,8 +338,8 @@ const Artistas = () => {
                       <div className="relative h-64 overflow-hidden bg-muted">
                         <img
                           src={artist.sample_image_url || artist.sample_image_standard_url || "/placeholder.svg"}
-                          alt={`${artist.attraction_name} - ${artist.event_count} ${t("conciertos en España")}`}
-                          title={`${artist.attraction_name} - ${locale === 'en' ? 'Concerts in Spain' : 'Conciertos en España'}`}
+                          alt={`${artist.attraction_name} - ${artist.event_count} ${t("conciertos en España y Europa")}`}
+                          title={`${artist.attraction_name} - ${locale === 'en' ? 'Concerts in Spain and Europe' : 'Conciertos en España y Europa'}`}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           loading={isPriority ? "eager" : "lazy"}
                           decoding={isPriority ? "sync" : "async"}

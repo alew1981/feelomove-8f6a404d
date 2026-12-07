@@ -12,7 +12,7 @@ const About = () => {
   const faqData = [
     {
       question: t("¿Qué es FEELOMOVE+?"),
-      answer: t("FEELOMOVE+ es una plataforma que te permite descubrir los mejores conciertos y festivales en España, y reservar hoteles cercanos a los eventos en un solo lugar.")
+      answer: t("FEELOMOVE+ es una plataforma que te permite descubrir los mejores conciertos y festivales en España y Europa, y reservar hoteles cercanos a los eventos en un solo lugar.")
     },
     {
       question: t("¿Cómo puedo comprar entradas?"),
@@ -49,8 +49,8 @@ const About = () => {
   return (
     <>
       <SEOHead
-        title={locale === 'en' ? "About Feelomove - Concerts and Hotels Spain" : "Sobre Feelomove - Conciertos y Hoteles España"}
-        description={locale === 'en' ? "Feelomove connects music and accommodation. Buy tickets and book hotels for concerts and festivals in Spain." : "Feelomove conecta música y alojamiento. Compra entradas y reserva hotel para conciertos y festivales en España."}
+        title={locale === 'en' ? "About Feelomove - Concerts and Hotels Spain and Europe" : "Sobre Feelomove - Conciertos y Hoteles España y Europa"}
+        description={locale === 'en' ? "Feelomove connects music and accommodation. Buy tickets and book hotels for concerts and festivals in Spain and Europe." : "Feelomove conecta música y alojamiento. Compra entradas y reserva hotel para conciertos y festivales en España y Europa."}
         canonical="/about"
         keywords="sobre feelomove, quienes somos, conciertos hoteles españa"
         pageType="AboutPage"

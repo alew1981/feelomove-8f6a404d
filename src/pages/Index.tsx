@@ -218,7 +218,7 @@ const Index = () => {
     "@type": "WebSite",
     "name": "FEELOMOVE+",
     "url": "https://feelomove.com",
-    "description": "Descubre los mejores conciertos y festivales en España. Compra entradas y reserva hotel en el mismo lugar.",
+    "description": "Descubre los mejores conciertos y festivales en España y Europa. Compra entradas y reserva hotel en el mismo lugar.",
     "potentialAction": {
       "@type": "SearchAction",
       "target": "https://feelomove.com/conciertos?q={search_term_string}",
@@ -229,8 +229,8 @@ const Index = () => {
   return (
     <>
       <SEOHead
-        title={locale === 'en' ? "Concert Tickets & Music Festivals Spain 2026" : "Entradas Conciertos y Festivales España 2026"}
-        description={locale === 'en' ? "Buy concert and festival tickets in Spain 2026. Madrid, Barcelona, Seville and more. Book your hotel near the venue with FEELOMOVE+." : "Compra entradas para conciertos y festivales en España 2026. Madrid, Barcelona, Sevilla y más. Reserva también tu hotel cerca del recinto en FEELOMOVE+."}
+        title={locale === 'en' ? "Concert Tickets & Music Festivals Spain and Europe 2026" : "Entradas Conciertos y Festivales España y Europa 2026"}
+        description={locale === 'en' ? "Buy concert and festival tickets in Spain and Europe 2026. Madrid, Barcelona, Amsterdam and more. Book your hotel near the venue with FEELOMOVE+." : "Compra entradas para conciertos y festivales en España y Europa 2026. Madrid, Barcelona, Ámsterdam y más. Reserva también tu hotel cerca del recinto en FEELOMOVE+."}
         canonical="https://feelomove.com/"
         keywords={locale === 'en' ? "concert tickets spain, festivals spain 2026, hotels for festivals, music events spain" : "entradas conciertos españa, festivales españa 2026, hoteles para festivales, transporte conciertos, logística eventos musicales"}
         jsonLd={jsonLd}
@@ -275,7 +275,7 @@ const Index = () => {
         <section aria-labelledby="festivals-heading">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h2 id="festivals-heading" className="text-3xl font-bold mb-2">{t('Festivales de Música en España')}</h2>
+              <h2 id="festivals-heading" className="text-3xl font-bold mb-2">{t('Festivales de Música en España y Europa')}</h2>
               <p className="text-muted-foreground">{t('Los mejores festivales con hoteles cerca del recinto')}</p>
             </div>
             <Link to={localePath("/festivales")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los festivales de música')}>
@@ -331,10 +331,10 @@ const Index = () => {
         <section aria-labelledby="concerts-heading">
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h2 id="concerts-heading" className="text-3xl font-bold mb-2">{t('Conciertos en España 2026')}</h2>
+              <h2 id="concerts-heading" className="text-3xl font-bold mb-2">{t('Conciertos en España y Europa 2026')}</h2>
               <p className="text-muted-foreground">{t('Compra entradas para los conciertos más esperados')}</p>
             </div>
-            <Link to={localePath("/conciertos")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los conciertos en España')}>
+            <Link to={localePath("/conciertos")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los conciertos en España y Europa')}>
               {t('Ver todos')} →
             </Link>
           </div>
@@ -424,7 +424,7 @@ const Index = () => {
         {/* Artistas */}
         <section aria-labelledby="artists-heading">
           <div className="flex items-center justify-between mb-8">
-            <h2 id="artists-heading" className="text-3xl font-bold">{t('Artistas en Gira por España')}</h2>
+            <h2 id="artists-heading" className="text-3xl font-bold">{t('Artistas en Gira por España y Europa')}</h2>
             <Link to={localePath("/artistas")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los artistas con conciertos')}>
               {t('Ver todos')} →
             </Link>
@@ -445,7 +445,7 @@ const Index = () => {
                     <div className="relative h-full">
                       <img
                         src={artist.sample_image_url || "/placeholder.svg"}
-                        alt={`${artist.attraction_name} - ${artist.event_count} conciertos en España`}
+                        alt={`${artist.attraction_name} - ${artist.event_count} conciertos en España y Europa`}
                         width={450}
                         height={281}
                         loading="lazy"
@@ -518,7 +518,7 @@ const Index = () => {
         <section className="mt-20 pt-16 pb-8 border-t border-border bg-muted/30" aria-labelledby="seo-content-heading">
           <div className="max-w-4xl mx-auto">
             <h2 id="seo-content-heading" className="text-2xl md:text-3xl font-bold mb-8 text-foreground">
-              {t('La forma más inteligente de vivir la música en España')}
+              {t('La forma más inteligente de vivir la música en España y Europa')}
             </h2>
             <div className="space-y-6 text-base md:text-lg leading-relaxed text-muted-foreground">
               <p>
@@ -529,7 +529,7 @@ const Index = () => {
               </p>
               <p>
                 Entendemos que asistir a un gran evento requiere planificación. Por ello, no solo facilitamos la compra de 
-                <strong className="text-foreground"> entradas para conciertos y festivales</strong> en toda España, sino que 
+                <strong className="text-foreground"> entradas para conciertos y festivales</strong> en España y Europa, sino que 
                 gestionamos el <strong>alojamiento para eventos</strong> de manera estratégica, seleccionando hoteles cercanos 
                 a los recintos para reducir tiempos de desplazamiento.
               </p>
