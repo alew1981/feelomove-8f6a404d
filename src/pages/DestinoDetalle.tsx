@@ -1,5 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
-import { fetchAll } from "@/lib/fetchAll";
+import { useMemo, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
@@ -13,16 +12,16 @@ import EventCardSkeleton from "@/components/EventCardSkeleton";
 import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard";
 
 import { supabase } from "@/integrations/supabase/client";
-import { useInView } from "react-intersection-observer";
+import { useServerEvents, useEventFacets } from "@/hooks/useServerEvents";
+import LoadMore from "@/components/LoadMore";
 import { useAggregationSEO } from "@/hooks/useAggregationSEO";
 import { RelatedLinks } from "@/components/RelatedLinks";
 import { buildDestinationSeoDescription } from "@/lib/seoDescriptions";
 import ListFilters from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
-import { matchesListFilters, monthOptions, sortList, type ListAccessors } from "@/lib/listFilters";
+import { monthOptions } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
 import { DestinationFAQSchema } from "@/components/DestinationFAQSchema";
-import { usePageState } from "@/hooks/usePageState";
 import ShareButton from "@/components/ShareButton";
 
 // Normalize slug by removing accents for DB matching
@@ -77,11 +76,6 @@ const DestinoDetalle = () => {
   
   const filters = useListFilters({ defaultCountry: "all", defaultSort: "date-asc" });
   const f = filters.values;
-  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
-  
-  const { ref: loadMoreRef, inView } = useInView({
-    threshold: 0
-  });
 
   // Fetch city image from lite_tbl_city_mapping
   const { data: cityInfo } = useQuery({
@@ -102,52 +96,33 @@ const DestinoDetalle = () => {
     enabled: !!citySlug,
   });
 
-  // Fetch concerts for this city using venue_city_slug
-  const { data: concerts, isLoading: isLoadingConcerts } = useQuery({
-    queryKey: ["city-concerts", citySlug],
+  // Eventos de la ciudad paginados en el servidor (24 cada vez, filtros y orden en la BD)
+  const base = useMemo(() => ({ citySlug }), [citySlug]);
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useServerEvents(base, f, !!citySlug);
+  const { data: facets } = useEventFacets(base, f.country);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const events: any[] = useMemo(() => (data?.pages || []).flatMap((p) => p.rows), [data]);
+  const loadMore = useCallback(() => { fetchNextPage(); }, [fetchNextPage]);
+  // Total de la ciudad (sin filtros) para el SEO y el noindex
+  const cityTotal = facets?.total ?? 0;
+
+  // Número de festivales de la ciudad (solo el conteo, sin descargar filas)
+  const { data: festivalsCount = 0 } = useQuery({
+    queryKey: ["city-festivals-count", citySlug],
+    staleTime: 15 * 60 * 1000,
     queryFn: async () => {
-      const now = new Date().toISOString();
-      return fetchAll((from, to) =>
-        supabase
-          .from("mv_concerts_cards")
-          .select("*")
-          .eq("venue_city_slug", citySlug)
-          .gte("event_date", now)
-          .order("event_date", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-      );
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { count } = await (supabase as any)
+        .from("mv_list_events")
+        .select("id", { count: "exact", head: true })
+        .eq("venue_city_slug", citySlug)
+        .eq("is_festival", true)
+        .eq("is_service", false)
+        .gte("event_date", new Date().toISOString());
+      return count || 0;
     },
     enabled: !!citySlug,
   });
-
-  // Fetch festivals for this city using venue_city_slug
-  const { data: festivals, isLoading: isLoadingFestivals } = useQuery({
-    queryKey: ["city-festivals", citySlug],
-    queryFn: async () => {
-      const now = new Date().toISOString();
-      return fetchAll((from, to) =>
-        supabase
-          .from("mv_festivals_cards")
-          .select("*")
-          .eq("venue_city_slug", citySlug)
-          .gte("event_date", now)
-          .order("event_date", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-      );
-    },
-    enabled: !!citySlug,
-  });
-
-  const isLoading = isLoadingConcerts || isLoadingFestivals;
-
-  // Combine and dedupe events
-  const events = useMemo(() => {
-    const allEvents = [...(concerts || []), ...(festivals || [])];
-    // Sort by date
-    return allEvents.sort((a, b) => new Date(a.event_date || 0).getTime() - new Date(b.event_date || 0).getTime());
-  }, [concerts, festivals]);
 
   // CRITICAL: Use immediate city name from slug, fallback to fetched data
   const cityName = events[0]?.venue_city || cityNameFromSlug;
@@ -155,73 +130,14 @@ const DestinoDetalle = () => {
   // Get hero image - prefer city image, fallback to first event
   const heroImage = cityInfo?.image || events[0]?.image_large_url || events[0]?.image_standard_url;
 
-  // Extract unique genres and artists for filters
-  const genres = useMemo(() => {
-    if (!events) return [];
-    const genreSet = new Set<string>();
-    events.forEach(event => {
-      if (event.genre) {
-        genreSet.add(event.genre);
-      }
-    });
-    return Array.from(genreSet).sort();
-  }, [events]);
-
-  const artists = useMemo(() => {
-    if (!events) return [];
-    const artistSet = new Set<string>();
-    events.forEach(event => {
-      // For concerts: artist_name, for festivals: main_attraction
-      if ('artist_name' in event && event.artist_name) {
-        artistSet.add(event.artist_name);
-      }
-      if ('main_attraction' in event && event.main_attraction) {
-        artistSet.add(event.main_attraction);
-      }
-    });
-    return Array.from(artistSet).sort();
-  }, [events]);
-
-  // Helper to get artist name from event (works for both concerts and festivals)
-  const getEventArtist = (event: typeof events[0]) => {
-    if ('artist_name' in event && event.artist_name) return event.artist_name;
-    if ('main_attraction' in event && event.main_attraction) return event.main_attraction;
-    return null;
-  };
-
-  const monthOpts = useMemo(() => monthOptions((events || []).map((e: any) => e.event_date), locale), [events, locale]);
-
-  // Filtrar y ordenar (lógica común a todos los listados)
-  const filteredAndSortedEvents = useMemo(() => {
-    if (!events) return [];
-    const accessors: ListAccessors<any> = {
-      text: (e) => [e.name, getEventArtist(e)],
-      genre: (e) => e.genre,
-      artists: (e) => [getEventArtist(e)],
-      date: (e) => e.event_date,
-      price: (e) => e.price_min_incl_fees,
-      soldOut: (e) => e.sold_out,
-    };
-    return sortList(events.filter((e: any) => matchesListFilters(e, f, accessors)), f.sort, accessors);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, f]);
-
-  // Display only the first displayCount events
-  const displayedEvents = useMemo(() => {
-    return filteredAndSortedEvents.slice(0, displayCount);
-  }, [filteredAndSortedEvents, displayCount]);
-
-  // Load more when scrolling to bottom
-  useEffect(() => {
-    if (inView && displayedEvents.length < filteredAndSortedEvents.length) {
-      setDisplayCount(prev => Math.min(prev + 30, filteredAndSortedEvents.length));
-    }
-  }, [inView, displayedEvents.length, filteredAndSortedEvents.length]);
+  // Opciones de filtro de una consulta ligera
+  const genres = facets?.genres ?? [];
+  const artists = facets?.artists ?? [];
+  const monthOpts = useMemo(() => monthOptions(facets?.months ?? [], locale), [facets, locale]);
 
   // SEO content (Súper SEO: conteos + artistas + precio)
   const topArtistsList = artists.slice(0, 6);
-  const concertsCount = concerts?.length || 0;
-  const festivalsCount = festivals?.length || 0;
+  const concertsCount = Math.max(cityTotal - festivalsCount, 0);
   const minPriceEur = (() => {
     const prices = (events || [])
       .map((e: any) => e.price_min_incl_fees)
@@ -231,7 +147,7 @@ const DestinoDetalle = () => {
 
   const seoDescription = buildDestinationSeoDescription({
     cityName,
-    totalEvents: events?.length || 0,
+    totalEvents: cityTotal,
     concertsCount,
     festivalsCount,
     topArtists: topArtistsList,
@@ -298,10 +214,10 @@ const DestinoDetalle = () => {
       "name": locale === 'en' ? `Concerts and Festivals in ${cityName}` : `Conciertos y Festivales en ${cityName}`,
       "description": seoDescription,
       "url": `https://feelomove.com/destinos/${citySlug}`,
-      "numberOfItems": events?.length || 0,
+      "numberOfItems": cityTotal,
       "itemListElement": itemList
     };
-  }, [cityName, citySlug, seoDescription, events, cityInfo]);
+  }, [cityName, citySlug, seoDescription, events, cityInfo, cityTotal]);
 
   // BreadcrumbList JSON-LD
   const breadcrumbJsonLd = {
@@ -331,14 +247,14 @@ const DestinoDetalle = () => {
 
   // CRITICAL: Determine noindex ONLY after data loads AND confirms no events
   // During loading, we index (to prevent Soft 404)
-  const shouldNoIndex = !isLoading && events.length === 0;
+  const shouldNoIndex = !!facets && cityTotal === 0;
 
    return (
     <>
       <DestinationFAQSchema
         citySlug={citySlug}
         cityName={cityName}
-        eventCount={events?.length || 0}
+        eventCount={cityTotal}
         nextEventName={events?.[0]?.name || undefined}
         nextEventDate={events?.[0]?.event_date || undefined}
         locale={locale}
@@ -436,7 +352,7 @@ const DestinoDetalle = () => {
               ))}
             </div>
           </>
-        ) : filteredAndSortedEvents.length === 0 ? (
+        ) : events.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-xl text-muted-foreground mb-4">{t('No se encontraron eventos')}</p>
             <p className="text-muted-foreground">{t('Prueba ajustando los filtros o la búsqueda')}</p>
@@ -445,7 +361,7 @@ const DestinoDetalle = () => {
           <>
             {/* Mobile: Compact List View */}
             <div className="md:hidden space-y-0 -mx-4">
-              {displayedEvents.map((event, index) => (
+              {events.map((event, index) => (
                 <EventListCard 
                   key={event.id} 
                   event={event} 
@@ -456,7 +372,7 @@ const DestinoDetalle = () => {
             
             {/* Desktop: Grid View */}
             <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-6">
-              {displayedEvents.map((event, index) => (
+              {events.map((event, index) => (
                 <div
                   key={event.id}
                   className="animate-fade-in"
@@ -467,16 +383,8 @@ const DestinoDetalle = () => {
               ))}
             </div>
             
-            {/* Infinite Scroll Loader */}
-            {displayedEvents.length < filteredAndSortedEvents.length && (
-              <div ref={loadMoreRef} className="flex justify-center items-center py-12">
-                <div className="flex flex-col items-center gap-3">
-                  <div className="w-12 h-12 border-4 border-accent/30 border-t-accent rounded-full animate-spin" />
-                  <p className="text-sm text-muted-foreground">{t('Cargando más eventos...')}</p>
-                </div>
-              </div>
-            )}
-            
+            <LoadMore hasMore={!!hasNextPage} loading={isFetchingNextPage} onLoadMore={loadMore} />
+
             {/* Related Links for SEO */}
             <RelatedLinks slug={citySlug} type="city" />
           </>

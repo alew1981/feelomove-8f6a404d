@@ -1,5 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
-import { fetchAll } from "@/lib/fetchAll";
+import { useMemo, useCallback } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
@@ -11,17 +10,17 @@ import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
 
 import { supabase } from "@/integrations/supabase/client";
-import { useInView } from "react-intersection-observer";
+import { useServerEvents, useEventFacets } from "@/hooks/useServerEvents";
+import LoadMore from "@/components/LoadMore";
 import { useAggregationSEO } from "@/hooks/useAggregationSEO";
 import { RelatedLinks } from "@/components/RelatedLinks";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
 import { normalizeSearch } from "@/lib/searchUtils";
-import ListFilters, { countCountries } from "@/components/ListFilters";
+import ListFilters from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
-import { countryOfEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
+import { monthOptions } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageState } from "@/hooks/usePageState";
 
 // Keywords that should redirect to /festivales
 const FESTIVAL_GENRE_KEYWORDS = ['festival-de-musica', 'festival de musica', 'festivales'];
@@ -42,11 +41,6 @@ const GeneroDetalle = () => {
   
   const filters = useListFilters({ defaultCountry: "ES", defaultSort: "date-asc" });
   const f = filters.values;
-  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
-  
-  const { ref: loadMoreRef, inView } = useInView({
-    threshold: 0
-  });
 
   // Fetch genre info to get the correct name - search by matching slug pattern
   const { data: genreInfo } = useQuery({
@@ -92,43 +86,14 @@ const GeneroDetalle = () => {
 
   const genreName = genreInfo?.genre_name || genreParam.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
 
-  // Fetch concerts for this genre using genre name
-  const { data: concerts, isLoading: isLoadingConcerts } = useQuery({
-    queryKey: ["genre-concerts", genreName],
-    queryFn: async () => {
-      const now = new Date().toISOString();
-      return fetchAll((from, to) =>
-        supabase
-          .from("mv_concerts_cards")
-          .select("*")
-          .eq("genre", genreName)
-          .gte("event_date", now)
-          .order("event_date", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-      );
-    },
-    enabled: !!genreName,
-  });
-
-  // Fetch festivals for this genre using genre name
-  const { data: festivals, isLoading: isLoadingFestivals } = useQuery({
-    queryKey: ["genre-festivals", genreName],
-    queryFn: async () => {
-      const now = new Date().toISOString();
-      return fetchAll((from, to) =>
-        supabase
-          .from("mv_festivals_cards")
-          .select("*")
-          .eq("genre", genreName)
-          .gte("event_date", now)
-          .order("event_date", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-      );
-    },
-    enabled: !!genreName,
-  });
+  // Eventos del género paginados en el servidor (24 cada vez, filtros y orden en la BD)
+  const base = useMemo(() => ({ genre: genreName }), [genreName]);
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useServerEvents(base, f, !!genreName);
+  const { data: facets } = useEventFacets(base, f.country);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const events: any[] = useMemo(() => (data?.pages || []).flatMap((p) => p.rows), [data]);
+  const total = data?.pages?.[0]?.count ?? events.length;
+  const loadMore = useCallback(() => { fetchNextPage(); }, [fetchNextPage]);
 
   // Fetch top artists for this genre with images
   const { data: topArtists } = useQuery({
@@ -166,74 +131,17 @@ const GeneroDetalle = () => {
     enabled: !!genreName,
   });
 
-  const isLoading = isLoadingConcerts || isLoadingFestivals;
-
-  // Combine events
-  const events = useMemo(() => {
-    const allEvents = [...(concerts || []), ...(festivals || [])];
-    return allEvents.sort((a, b) => new Date(a.event_date || 0).getTime() - new Date(b.event_date || 0).getTime());
-  }, [concerts, festivals]);
-
   // Get hero image from first event
   const heroImage = events[0]?.image_large_url || events[0]?.image_standard_url;
 
-  // Extract unique cities and artists for filters
-  const cities = useMemo(() => {
-    if (!events) return [];
-    const uniqueCities = [...new Set(events.map(e => e.venue_city).filter(Boolean))];
-    return uniqueCities.sort() as string[];
-  }, [events]);
+  const getEventArtist = (event: any) => event?.artist_name || event?.main_attraction || null;
 
-  // Helper to get artist name from event (works for both concerts and festivals)
-  const getEventArtist = (event: typeof events[0]) => {
-    if ('artist_name' in event && event.artist_name) return event.artist_name;
-    if ('main_attraction' in event && event.main_attraction) return event.main_attraction;
-    return null;
-  };
-
-  const artists = useMemo(() => {
-    if (!events) return [];
-    const artistSet = new Set<string>();
-    events.forEach(event => {
-      const artist = getEventArtist(event);
-      if (artist) artistSet.add(artist);
-    });
-    return Array.from(artistSet).sort();
-  }, [events]);
-
-  // País, ciudades y meses para los filtros (las ciudades dependen del país elegido)
-  const countries = useMemo(() => countCountries((events || []).map(countryOfEvent)), [events]);
-  const inCountry = useMemo(() => (events || []).filter((e: any) => f.country === "all" || countryOfEvent(e) === f.country), [events, f.country]);
-  const countryCities = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.venue_city)), [inCountry]);
-  const monthOpts = useMemo(() => monthOptions(inCountry.map((e: any) => e.event_date), locale), [inCountry, locale]);
-
-  // Filtrar y ordenar (lógica común a todos los listados)
-  const filteredAndSortedEvents = useMemo(() => {
-    if (!events) return [];
-    const accessors: ListAccessors<any> = {
-      text: (e) => [e.name, e.venue_city, getEventArtist(e)],
-      country: countryOfEvent,
-      city: (e) => e.venue_city,
-      artists: (e) => [getEventArtist(e)],
-      date: (e) => e.event_date,
-      price: (e) => e.price_min_incl_fees,
-      soldOut: (e) => e.sold_out,
-    };
-    return sortList(events.filter((e: any) => matchesListFilters(e, f, accessors)), f.sort, accessors);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, f]);
-
-  // Display only the first displayCount events
-  const displayedEvents = useMemo(() => {
-    return filteredAndSortedEvents.slice(0, displayCount);
-  }, [filteredAndSortedEvents, displayCount]);
-
-  // Load more when scrolling to bottom
-  useEffect(() => {
-    if (inView && displayedEvents.length < filteredAndSortedEvents.length) {
-      setDisplayCount(prev => Math.min(prev + 30, filteredAndSortedEvents.length));
-    }
-  }, [inView, displayedEvents.length, filteredAndSortedEvents.length]);
+  // Opciones de filtro de una consulta ligera (las de ciudad dependen del país elegido)
+  const countries = facets?.countries ?? [];
+  const countryCities = facets?.cities ?? [];
+  const cities = countryCities;
+  const artists = facets?.artists ?? [];
+  const monthOpts = useMemo(() => monthOptions(facets?.months ?? [], locale), [facets, locale]);
 
   // Calculate min price for SEO
   const minPriceEur = useMemo(() => {
@@ -260,7 +168,7 @@ const GeneroDetalle = () => {
     const parts: string[] = [];
     if (locale === 'en') {
       parts.push(`Discover the best ${genreName} concerts in Spain and Europe.`);
-      const eventCount = events?.length || 0;
+      const eventCount = total || 0;
       if (eventCount > 0) {
         parts.push(`${eventCount} confirmed events${uniqueCitiesCount > 0 ? ` in ${uniqueCitiesCount} cities` : ''}.`);
       }
@@ -273,7 +181,7 @@ const GeneroDetalle = () => {
       parts.push('Buy tickets and book a hotel.');
     } else {
       parts.push(`Descubre los mejores conciertos de ${genreName} en España y Europa.`);
-      const eventCount = events?.length || 0;
+      const eventCount = total || 0;
       if (eventCount > 0) {
         parts.push(`${eventCount} eventos confirmados${uniqueCitiesCount > 0 ? ` en ${uniqueCitiesCount} ciudades` : ''}.`);
       }
@@ -287,7 +195,7 @@ const GeneroDetalle = () => {
     }
     
     return parts.join(' ');
-  }, [genreName, events, uniqueCitiesCount, topArtistsForSeo, minPriceEur, locale]);
+  }, [genreName, total, uniqueCitiesCount, topArtistsForSeo, minPriceEur, locale]);
 
   // Clean genre slug for URLs (no %20)
   const cleanGenreSlug = genreParam.toLowerCase().replace(/\s+/g, '-').replace(/%20/g, '-');
@@ -312,7 +220,7 @@ const GeneroDetalle = () => {
     "name": locale === 'en' ? `${cleanGenreName} Concerts in Spain and Europe` : `Conciertos de ${cleanGenreName} en España y Europa`,
     "description": seoDescription,
     "url": canonicalUrl,
-    "numberOfItems": events?.length || 0,
+    "numberOfItems": total || 0,
     "itemListElement": events?.slice(0, 15).map((event: any, index: number) => ({
       "@type": "ListItem",
       "position": index + 1,
@@ -354,7 +262,7 @@ const GeneroDetalle = () => {
         } : undefined
       }
     }))
-  }), [cleanGenreName, canonicalUrl, seoDescription, events]);
+  }), [cleanGenreName, canonicalUrl, seoDescription, events, total]);
 
   // BreadcrumbList JSON-LD
   const breadcrumbJsonLd = {
@@ -419,7 +327,7 @@ const GeneroDetalle = () => {
         <ListFilters
           state={filters}
           countries={countries}
-          eventCities={inCountry.map((e: any) => e.venue_city)}
+          eventCities={facets?.top_cities}
           cities={countryCities}
           artists={artists}
           months={monthOpts}
@@ -434,7 +342,7 @@ const GeneroDetalle = () => {
               <EventCardSkeleton key={i} />
             ))}
           </div>
-        ) : filteredAndSortedEvents.length === 0 ? (
+        ) : events.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-xl text-muted-foreground mb-4">{t('No se encontraron eventos')}</p>
             <p className="text-muted-foreground">{t('Prueba ajustando los filtros o la búsqueda')}</p>
@@ -442,7 +350,7 @@ const GeneroDetalle = () => {
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {displayedEvents.map((event, index) => (
+              {events.map((event, index) => (
                 <div
                   key={event.id}
                   className="animate-fade-in"
@@ -453,16 +361,8 @@ const GeneroDetalle = () => {
               ))}
             </div>
             
-            {/* Infinite Scroll Loader */}
-            {displayedEvents.length < filteredAndSortedEvents.length && (
-              <div ref={loadMoreRef} className="flex justify-center items-center py-12">
-                <div className="flex flex-col items-center gap-3">
-                  <div className="w-12 h-12 border-4 border-accent/30 border-t-accent rounded-full animate-spin" />
-                  <p className="text-sm text-muted-foreground">{t('Cargando más eventos...')}</p>
-                </div>
-              </div>
-            )}
-            
+            <LoadMore hasMore={!!hasNextPage} loading={isFetchingNextPage} onLoadMore={loadMore} />
+
             {/* Top Artists Section - Visual Cards */}
             {topArtists && topArtists.length > 0 && (
               <div className="mt-12 mb-8">
