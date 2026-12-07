@@ -3,9 +3,12 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { SEOHead } from "@/components/SEOHead";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import { COMPLIANCE } from "@/config/compliance";
+import PoliticaPrivacidadV2 from "./PoliticaPrivacidadV2";
 
 const PoliticaPrivacidad = () => {
   const { locale, localePath } = useTranslation();
+  if (COMPLIANCE.legalPagesEnabled) return <PoliticaPrivacidadV2 />;
   const isEN = locale === 'en';
 
   return (

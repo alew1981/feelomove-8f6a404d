@@ -19,6 +19,9 @@ const ROUTE_SEGMENTS: Record<string, string> = {
   about: 'about',
   'politica-privacidad': 'privacy-policy',
   'terminos-uso': 'terms-of-use',
+  'aviso-legal': 'legal-notice',
+  'politica-cookies': 'cookie-policy',
+  newsletter: 'newsletter',
 };
 
 /** Reverse map: EN → ES */

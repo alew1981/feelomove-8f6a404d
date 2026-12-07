@@ -232,50 +232,6 @@
     <!-- Main app script -->
     <script type="module" src="/src/main.tsx"></script>
     
-    <!-- INTERACTION-TRIGGERED: GTM only loads on first user interaction (scroll/mouse/touch) -->
-    <script>
-      (function() {
-        var gtmLoaded = false;
-        
-        function loadGTM() {
-          if (gtmLoaded) return;
-          gtmLoaded = true;
-          
-          // Remove all listeners immediately
-          ['scroll', 'mousemove', 'touchstart', 'keydown', 'click'].forEach(function(evt) {
-            window.removeEventListener(evt, loadGTM, { passive: true, capture: true });
-          });
-          
-          // Load GTM
-          window.dataLayer = window.dataLayer || [];
-          window.dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
-          
-          var gtmScript = document.createElement('script');
-          gtmScript.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-5VPZ5LH';
-          gtmScript.async = true;
-          document.head.appendChild(gtmScript);
-        }
-        
-        // Add passive listeners for user interaction
-        ['scroll', 'mousemove', 'touchstart', 'keydown', 'click'].forEach(function(evt) {
-          window.addEventListener(evt, loadGTM, { passive: true, capture: true, once: true });
-        });
-
-        // Fallback: load GTM 3s after page load even without interaction,
-        // so visits without scroll/click are also measured in GA4.
-        function scheduleFallback() {
-          setTimeout(function() {
-            if ('requestIdleCallback' in window) { window.requestIdleCallback(loadGTM, { timeout: 2000 }); }
-            else { loadGTM(); }
-          }, 3000);
-        }
-        if (document.readyState === 'complete') { scheduleFallback(); }
-        else { window.addEventListener('load', scheduleFallback, { once: true }); }
-      })();
-    </script>
-    
-    <!-- GTM noscript fallback (hidden, non-blocking) -->
-    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-5VPZ5LH"
-    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- GTM (GA4, Matomo, OpenReplay) se carga desde src/lib/consent.ts: con el banner de cookies activo, solo tras aceptar -->
   </body>
 </html>
