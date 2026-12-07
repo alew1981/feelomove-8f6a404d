@@ -1,6 +1,7 @@
-import ListFilters, { countCountries } from "@/components/ListFilters";
+import ListFilters from "@/components/ListFilters";
 import { fetchAll } from "@/lib/fetchAll";
 import { useListFilters } from "@/hooks/useListFilters";
+import { useCountryCounts } from "@/hooks/useCountryCounts";
 import { countryOfEvent, isVipEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -28,18 +29,22 @@ const Conciertos = () => {
 
   // Fetch conciertos from mv_concerts_cards (includes updated_at and on_sale_date)
   const { data: events, isLoading } = useQuery({
-    queryKey: ["conciertos"],
+    // Solo los eventos del país elegido (no los ~6.000 de golpe): menos carga para la BD y el móvil
+    queryKey: ["conciertos", f.country],
     queryFn: async () => {
       const now = new Date().toISOString();
-      const data = await fetchAll((from, to) =>
-        supabase
+      const data = await fetchAll((from, to) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let q = (supabase as any)
           .from("mv_concerts_cards")
           .select("*")
-          .gte("event_date", now)
+          .gte("event_date", now);
+        if (f.country !== "all") q = q.eq("country_code", f.country);
+        return q
           .order("event_date", { ascending: true })
           .order("id", { ascending: true })
-          .range(from, to)
-      );
+          .range(from, to);
+      });
       
       // Centralized filter: exclude technical/service events
       const excludedKeywords = [
@@ -74,7 +79,7 @@ const Conciertos = () => {
     () => (events || []).filter((e: any) => f.country === "all" || countryOfEvent(e) === f.country),
     [events, f.country],
   );
-  const countries = useMemo(() => countCountries((events || []).map(countryOfEvent)), [events]);
+  const { data: countries = [] } = useCountryCounts(["mv_concerts_cards"]);
   const cities = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.venue_city)), [inCountry]);
   const genres = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.genre)), [inCountry]);
   const artists = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.artist_name)), [inCountry]);

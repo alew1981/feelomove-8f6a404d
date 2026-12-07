@@ -9,8 +9,9 @@ import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
 
 import { useInView } from "react-intersection-observer";
-import ListFilters, { countCountries } from "@/components/ListFilters";
+import ListFilters from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
+import { useCountryCounts } from "@/hooks/useCountryCounts";
 import { countryOfEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
 import { usePageState } from "@/hooks/usePageState";
@@ -24,35 +25,29 @@ const Eventos = () => {
 
   // Fetch concerts
   const { data: concerts, isLoading: isLoadingConcerts } = useQuery({
-    queryKey: ["all-concerts"],
+    queryKey: ["all-concerts", f.country],
     queryFn: async () => {
       const now = new Date().toISOString();
-      return fetchAll((from, to) =>
-        supabase
-          .from("mv_concerts_cards")
-          .select("*")
-          .gte("event_date", now)
-          .order("event_date", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-      );
+      return fetchAll((from, to) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let q = (supabase as any).from("mv_concerts_cards").select("*").gte("event_date", now);
+        if (f.country !== "all") q = q.eq("country_code", f.country);
+        return q.order("event_date", { ascending: true }).order("id", { ascending: true }).range(from, to);
+      });
     }
   });
 
   // Fetch festivals
   const { data: festivals, isLoading: isLoadingFestivals } = useQuery({
-    queryKey: ["all-festivals"],
+    queryKey: ["all-festivals", f.country],
     queryFn: async () => {
       const now = new Date().toISOString();
-      return fetchAll((from, to) =>
-        supabase
-          .from("mv_festivals_cards")
-          .select("*")
-          .gte("event_date", now)
-          .order("event_date", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to)
-      );
+      return fetchAll((from, to) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let q = (supabase as any).from("mv_festivals_cards").select("*").gte("event_date", now);
+        if (f.country !== "all") q = q.eq("country_code", f.country);
+        return q.order("event_date", { ascending: true }).order("id", { ascending: true }).range(from, to);
+      });
     }
   });
 
@@ -92,7 +87,7 @@ const Eventos = () => {
   const getEventArtist = (e: any) => e.artist_name || e.main_attraction || null;
 
   // País, ciudades y meses para los filtros (las ciudades dependen del país elegido)
-  const countries = useMemo(() => countCountries((events || []).map(countryOfEvent)), [events]);
+  const { data: countries = [] } = useCountryCounts(["mv_concerts_cards", "mv_festivals_cards"]);
   const inCountry = useMemo(() => (events || []).filter((e: any) => f.country === "all" || countryOfEvent(e) === f.country), [events, f.country]);
   const countryCities = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.venue_city)), [inCountry]);
   const monthOpts = useMemo(() => monthOptions(inCountry.map((e: any) => e.event_date), locale), [inCountry, locale]);
