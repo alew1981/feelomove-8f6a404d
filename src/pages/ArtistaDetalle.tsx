@@ -11,13 +11,14 @@ import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
 import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useInView } from "react-intersection-observer";
 import { normalizeSearch } from "@/lib/searchUtils";
 import { useAggregationSEO } from "@/hooks/useAggregationSEO";
 import { RelatedLinks } from "@/components/RelatedLinks";
+import ListFilters, { countCountries } from "@/components/ListFilters";
+import { useListFilters } from "@/hooks/useListFilters";
+import { countryOfEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useArtistContent } from "@/hooks/useArtistContent";
 import { useArtistSchema } from "@/hooks/useArtistSchema";
@@ -67,11 +68,8 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
   // Fetch SEO content from materialized view
   const { seoContent } = useAggregationSEO(artistSlug, 'artist', locale);
 
-  const [sortBy, setSortBy] = useState<string>("date-asc");
-  const [filterCity, setFilterCity] = useState<string>("all");
-  const [filterDate, setFilterDate] = useState<string>("all");
-  
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const filters = useListFilters({ defaultCountry: "all", defaultSort: "date-asc" });
+  const f = filters.values;
   const [displayCount, setDisplayCount] = useState<number>(30);
   
   const { ref: loadMoreRef, inView } = useInView({
@@ -265,52 +263,26 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
     });
   }, [events]);
 
-  // Filter and sort events
+  // País, ciudades y meses para los filtros (las ciudades dependen del país elegido)
+  const countries = useMemo(() => countCountries((events || []).map(countryOfEvent)), [events]);
+  const inCountry = useMemo(() => (events || []).filter((e: any) => f.country === "all" || countryOfEvent(e) === f.country), [events, f.country]);
+  const countryCities = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.venue_city)), [inCountry]);
+  const monthOpts = useMemo(() => monthOptions(inCountry.map((e: any) => e.event_date), locale), [inCountry, locale]);
+
+  // Filtrar y ordenar (lógica común a todos los listados)
   const filteredAndSortedEvents = useMemo(() => {
     if (!events) return [];
-    let filtered = [...events];
-
-    // Apply search filter
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(event => 
-        event.name?.toLowerCase().includes(query) ||
-        event.venue_city?.toLowerCase().includes(query)
-      );
-    }
-
-    // Apply city filter
-    if (filterCity !== "all") {
-      filtered = filtered.filter(event => event.venue_city === filterCity);
-    }
-
-      // Apply date filter
-      if (filterDate !== "all") {
-        filtered = filtered.filter(event => {
-          if (!event.event_date) return false;
-          const eventMonth = formatMonthYear(event.event_date);
-          return eventMonth === filterDate;
-      });
-    }
-
-    // Apply sorting
-    switch (sortBy) {
-      case "date-asc":
-        filtered.sort((a, b) => new Date(a.event_date || 0).getTime() - new Date(b.event_date || 0).getTime());
-        break;
-      case "date-desc":
-        filtered.sort((a, b) => new Date(b.event_date || 0).getTime() - new Date(a.event_date || 0).getTime());
-        break;
-      case "price-asc":
-        filtered.sort((a, b) => (a.price_min_incl_fees || 0) - (b.price_min_incl_fees || 0));
-        break;
-      case "price-desc":
-        filtered.sort((a, b) => (b.price_min_incl_fees || 0) - (a.price_min_incl_fees || 0));
-        break;
-    }
-    
-    return filtered;
-  }, [events, searchQuery, filterCity, filterDate, sortBy]);
+    const accessors: ListAccessors<any> = {
+      text: (e) => [e.name, e.venue_city],
+      country: countryOfEvent,
+      city: (e) => e.venue_city,
+      date: (e) => e.event_date,
+      price: (e) => e.price_min_incl_fees,
+      soldOut: (e) => e.sold_out,
+    };
+    return sortList(events.filter((e: any) => matchesListFilters(e, f, accessors)), f.sort, accessors);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, f]);
 
   // Display only the first displayCount events
   const displayedEvents = useMemo(() => {
@@ -524,83 +496,15 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
         
         <div className="container mx-auto px-4 py-6">
 
-        {/* Filters and Search */}
-        <div className="mb-8 space-y-4">
-          {/* Search Bar */}
-          <div className="relative">
-            <svg 
-              className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" 
-              viewBox="0 0 24 24" 
-              fill="none" 
-              stroke="currentColor" 
-              strokeWidth="2" 
-              strokeLinecap="round" 
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <path d="m21 21-4.3-4.3" />
-            </svg>
-            <Input
-              type="text"
-              placeholder={t('Buscar eventos o ciudades...')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-12 border-2 border-border focus:border-[#00FF8F] transition-colors"
-            />
-          </div>
-
-          {/* Filter Row */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="h-11 border-2">
-                  <SelectValue placeholder="Ordenar por" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="date-asc">{t('Fecha (próximos primero)')}</SelectItem>
-                  <SelectItem value="date-desc">{t('Fecha (lejanos primero)')}</SelectItem>
-                  <SelectItem value="price-asc">{t('Precio (menor a mayor)')}</SelectItem>
-                  <SelectItem value="price-desc">{t('Precio (mayor a menor)')}</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={filterDate} onValueChange={setFilterDate}>
-                <SelectTrigger className="h-11 border-2">
-                  <SelectValue placeholder="Todas las fechas" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('Todas las fechas')}</SelectItem>
-                  {availableMonths.map(month => (
-                    <SelectItem key={month} value={month}>{month}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={filterCity} onValueChange={setFilterCity}>
-                <SelectTrigger className="h-11 border-2">
-                  <SelectValue placeholder="Todas las ciudades" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t('Todas las ciudades')}</SelectItem>
-                  {cities.map(city => (
-                    <SelectItem key={city} value={city}>{city}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-            <button
-              onClick={() => {
-                setSortBy("date-asc");
-                setFilterCity("all");
-                setFilterDate("all");
-                setSearchQuery("");
-              }}
-              className="h-11 px-4 border-2 border-border rounded-md hover:border-[#00FF8F] hover:text-[#00FF8F] transition-colors font-semibold"
-            >
-              {t('Limpiar filtros')}
-            </button>
-            </div>
-          </div>
+        <ListFilters
+          state={filters}
+          countries={countries}
+          eventCities={inCountry.map((e: any) => e.venue_city)}
+          cities={countryCities}
+                    months={monthOpts}
+          sortOptions={["date-asc", "date-desc", "price-asc", "price-desc"]}
+          searchPlaceholder={t('Buscar eventos o artistas...')}
+        />
 
           {/* Events Grid */}
           {isLoading ? (
