@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.3.0';
+const TRANSLATIONS_VERSION = '1.4.0';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -41,6 +41,20 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Destinos', 'Destinations'],
   ['Artistas', 'Artists'],
   ['Inspiración', 'Inspiration'],
+  ['Entrada + hotel', 'Ticket + hotel'],
+  ['Entrada desde', 'Ticket from'],
+  ['Pack por persona', 'Package per person'],
+  ['Pack más barato', 'Cheapest package'],
+  ['/ noche', '/ night'],
+  ['Eventos con entradas a la venta y el hotel más barato cerca, con el precio total por persona.', 'Events with tickets on sale and the cheapest hotel nearby, with the total price per person.'],
+  ['hasta', 'up to'],
+  ['planes', 'options'],
+  ['desde', 'from'],
+  ['Precio total de entrada y hotel por persona', 'Total ticket and hotel price per person'],
+  ['Precios orientativos actualizados a diario. El precio final se confirma en Ticketmaster y en la reserva del hotel.', 'Indicative prices updated daily. The final price is confirmed on Ticketmaster and when booking the hotel.'],
+  ['Presupuesto por persona', 'Budget per person'],
+  ['por persona', 'per person'],
+  ['Hotel: 1 noche, habitación para 2', 'Hotel: 1 night, room for 2'],
   ['Hoteles', 'Hotels'],
   ['Buscar', 'Search'],
   ['Favoritos', 'Favorites'],

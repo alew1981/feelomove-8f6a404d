@@ -29,6 +29,8 @@ interface ListFiltersProps {
   /** Interruptor "Con entradas disponibles" (no aplica a listas de ciudades) */
   showAvailable?: boolean;
   searchPlaceholder?: string;
+  /** Textos propios para algunas opciones de orden (p. ej. "Pack más barato") */
+  sortLabels?: Partial<Record<SortKey, string>>;
   className?: string;
 }
 
@@ -48,8 +50,9 @@ const chipClass = (active: boolean) =>
 
 const ListFilters = ({
   state, countries = [], eventCities, cities, genres, artists, months, sortOptions,
-  showVip = false, showAvailable = true, searchPlaceholder, className,
+  showVip = false, showAvailable = true, searchPlaceholder, sortLabels, className,
 }: ListFiltersProps) => {
+  const sortLabel = (k: SortKey) => sortLabels?.[k] ?? SORT_LABELS[k];
   const { t, locale } = useTranslation();
   const { values, set, activeCount, clear } = state;
   const [open, setOpen] = useState(false);
@@ -142,11 +145,11 @@ const ListFilters = ({
     sortOptions && sortOptions.length > 1 ? (
       <Select value={values.sort} onValueChange={(v) => set("sort", v as SortKey)}>
         <SelectTrigger className={triggerClass(false, desktop)} aria-label={t("Ordenar por")}>
-          <span className="truncate text-sm">{t(SORT_LABELS[values.sort])}</span>
+          <span className="truncate text-sm">{t(sortLabel(values.sort))}</span>
         </SelectTrigger>
         <SelectContent>
           {sortOptions.map((s) => (
-            <SelectItem key={s} value={s}>{t(SORT_LABELS[s])}</SelectItem>
+            <SelectItem key={s} value={s}>{t(sortLabel(s))}</SelectItem>
           ))}
         </SelectContent>
       </Select>

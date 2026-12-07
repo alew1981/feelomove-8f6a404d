@@ -15,7 +15,7 @@ const ROUTE_SEGMENTS: Record<string, string> = {
   pais: 'country',
   artistas: 'artists',
   favoritos: 'favorites',
-  inspiration: 'inspiration',
+  'entrada-y-hotel': 'ticket-and-hotel',
   about: 'about',
   'politica-privacidad': 'privacy-policy',
   'terminos-uso': 'terms-of-use',
