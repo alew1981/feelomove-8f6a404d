@@ -20,6 +20,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import ArtistListCard, { ArtistListCardSkeleton } from "@/components/ArtistListCard";
 import MobileFilterPills from "@/components/MobileFilterPills";
 import { useTranslation } from "@/hooks/useTranslation";
+import { usePageState } from "@/hooks/usePageState";
 
 const Artistas = () => {
   const { t, locale, localePath } = useTranslation();
@@ -27,7 +28,7 @@ const Artistas = () => {
   const [filterCity, setFilterCity] = useState<string>("all");
   const [filterGenre, setFilterGenre] = useState<string>("all");
   const [filterMonth, setFilterMonth] = useState<string>("all");
-  const [displayCount, setDisplayCount] = useState<number>(30);
+  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
   const isMobile = useIsMobile();
   
   const { ref: loadMoreRef, inView } = useInView({ threshold: 0 });

@@ -1,5 +1,6 @@
 import { useEffect, lazy, Suspense, useState } from "react";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { BrowserRouter, Routes, Route, useLocation, Navigate, useParams } from "react-router-dom";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { useInstantSEO } from "@/hooks/useInstantSEO";
@@ -89,14 +90,11 @@ const useInteractionDeferred = () => {
 
 // Scroll to top on route change + inject instant SEO + inject event links for crawlers
 const ScrollToTop = () => {
-  const { pathname } = useLocation();
-  
   // CRITICAL: Inject SEO tags instantly from URL before Supabase loads
   useInstantSEO();
   
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [pathname]);
+  // Volver atrás recupera la posición; ir a otra página sube arriba (o al #ancla)
+  useScrollRestoration();
   
   // SEO: Inject dynamic event links into #seo-fallback for crawler discovery
   return <SeoFallbackLinks />;

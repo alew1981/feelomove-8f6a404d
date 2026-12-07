@@ -19,6 +19,7 @@ import { FestivalProductPage } from "@/types/events.types";
 import { EventStatusBanner, getEventStatus } from "@/components/EventStatusBanner";
 import { EventSeo } from "@/components/EventSeo";
 import { useTranslation } from "@/hooks/useTranslation";
+import ShareButton from "@/components/ShareButton";
 
 // Keywords that identify a festival name (case-insensitive)
 const FESTIVAL_KEYWORDS = [
@@ -419,9 +420,16 @@ const FestivalDetalle = () => {
         <Navbar />
         <div className="container mx-auto px-4 py-8 mt-16">
           
-          {/* Breadcrumbs */}
-          <div className="mb-4">
+          {/* Breadcrumbs + compartir */}
+          <div className="mb-4 flex items-center justify-between gap-3">
             <Breadcrumbs />
+            <ShareButton
+              title={festivalData?.name || festivalName}
+              text={`${festivalData?.name || festivalName} · ${t("Entradas y hoteles en feelomove+")}`}
+              contentType="festival"
+              variant="pill"
+              className="ml-auto shrink-0"
+            />
           </div>
           
           {/* Event Status Banner for cancelled or past festivals */}

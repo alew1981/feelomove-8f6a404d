@@ -1,6 +1,7 @@
 import { NavLink } from "./NavLink";
 import { Button } from "./ui/button";
 import { useState, useCallback } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import SearchBar from "./SearchBar";
 import MobileTabBar from "./MobileTabBar";
 import { useFavorites } from "@/hooks/useFavorites";
@@ -25,6 +26,11 @@ const IconSearch = ({ className = "" }: { className?: string }) => (
     <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
   </svg>
 );
+const IconBack = ({ className = "" }: { className?: string }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m15 18-6-6 6-6" />
+  </svg>
+);
 const IconHeart = ({ className = "" }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
@@ -42,6 +48,24 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
   const { favorites } = useFavorites();
   const { prefetch } = usePrefetch();
   const { t, localePath } = useTranslation();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isHome = location.pathname === "/" || location.pathname === "/en" || location.pathname === "/en/";
+
+  // Atrás en móvil: vuelve a la página anterior de la web; si se entró directo (Google, enlace compartido),
+  // sube un nivel (evento → listado, ciudad → destinos)
+  const goBack = useCallback(() => {
+    if (location.key !== "default" && window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    const parts = location.pathname.replace(/\/+$/, "").split("/").filter(Boolean);
+    parts.pop();
+    let parent = "/" + parts.join("/");
+    if (parent === "/pais" || parent === "/en/country") parent = localePath("/destinos");
+    if (parent === "/en") parent = "/en";
+    navigate(parent || "/");
+  }, [location.key, location.pathname, navigate, localePath]);
 
   // Prefetch on hover
   const handleMouseEnter = useCallback((route: string) => {
@@ -53,11 +77,24 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
     <nav className="fixed top-0 left-0 right-0 z-50 bg-white dark:bg-background/80 backdrop-blur-lg border-b border-border">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
+          {/* Logo (+ botón Atrás en móvil fuera de la home) */}
+          <div className="flex items-center gap-1 min-w-0">
+          {!isHome && (
+            <button
+              type="button"
+              onClick={goBack}
+              className="md:hidden -ml-2 inline-flex h-11 w-11 items-center justify-center rounded-full active:bg-muted transition-colors"
+              aria-label={t('Volver')}
+              title={t('Volver')}
+            >
+              <IconBack className="h-6 w-6" />
+            </button>
+          )}
           <NavLink to={localePath('/')} className="flex items-center text-2xl font-bold tracking-tight hover:opacity-80 transition-opacity" title={t('Ir a la página de inicio de FEELOMOVE+')}>
             <span className="text-[#121212] dark:text-white">feelomove</span>
             <span className="text-[#00FF8F]">+</span>
           </NavLink>
+          </div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-6">
@@ -152,9 +189,9 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
           <div className="md:hidden flex items-center gap-2">
             <LanguageSwitcher />
             <button
-              className="transition-transform duration-200 active:scale-90"
+              className="-mr-2 inline-flex h-11 w-11 items-center justify-center transition-transform duration-200 active:scale-90"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              aria-label="Toggle menu"
+              aria-label={t('Menú')}
             >
               {isMenuOpen ? <IconX className="h-6 w-6" /> : <IconMenu className="h-6 w-6" />}
             </button>

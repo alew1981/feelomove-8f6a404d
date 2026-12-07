@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.4.1';
+const TRANSLATIONS_VERSION = '1.5.0';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -36,6 +36,14 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 /** Synchronous fallback for critical UI strings – avoids FOUC on /en/ first render */
 const CRITICAL_TRANSLATIONS = new Map<string, string>([
+  // Navegación y compartir (2026-12-07)
+  ['Volver', 'Back'],
+  ['Menú', 'Menu'],
+  ['Compartir', 'Share'],
+  ['Copiar enlace', 'Copy link'],
+  ['¡Enlace copiado!', 'Link copied!'],
+  ['Email', 'Email'],
+  ['Entradas y hoteles en feelomove+', 'Tickets and hotels on feelomove+'],
   ['Conciertos', 'Concerts'],
   ['Festivales', 'Festivals'],
   ['Destinos', 'Destinations'],

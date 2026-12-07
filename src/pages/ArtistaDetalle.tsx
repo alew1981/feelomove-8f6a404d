@@ -25,6 +25,8 @@ import { useArtistSchema } from "@/hooks/useArtistSchema";
 import ArtistRichContent from "@/components/ArtistRichContent";
 import { Helmet } from "react-helmet-async";
 import ArtistFallbackRedirect from "@/components/ArtistFallbackRedirect";
+import { usePageState } from "@/hooks/usePageState";
+import ShareButton from "@/components/ShareButton";
 
 // Helper to generate slug from name (accent-insensitive)
 const generateSlug = (name: string): string => {
@@ -71,7 +73,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
 
   const filters = useListFilters({ defaultCountry: "all", defaultSort: "date-asc" });
   const f = filters.values;
-  const [displayCount, setDisplayCount] = useState<number>(30);
+  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
   
   const { ref: loadMoreRef, inView } = useInView({
     threshold: 0
@@ -452,6 +454,13 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
           )}
           {/* Gradient Overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+          <div className="absolute top-3 right-3 z-10">
+            <ShareButton
+              title={artistName}
+              text={`${locale === 'en' ? `${artistName} concerts` : `Conciertos de ${artistName}`} · ${t("Entradas y hoteles en feelomove+")}`}
+              contentType="artist"
+            />
+          </div>
           
           {/* Artist Name */}
           <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8">

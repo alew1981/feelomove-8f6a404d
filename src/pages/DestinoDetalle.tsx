@@ -21,6 +21,8 @@ import { useListFilters } from "@/hooks/useListFilters";
 import { matchesListFilters, monthOptions, sortList, type ListAccessors } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
 import { DestinationFAQSchema } from "@/components/DestinationFAQSchema";
+import { usePageState } from "@/hooks/usePageState";
+import ShareButton from "@/components/ShareButton";
 
 // Normalize slug by removing accents for DB matching
 const normalizeSlug = (slug: string): string => {
@@ -74,7 +76,7 @@ const DestinoDetalle = () => {
   
   const filters = useListFilters({ defaultCountry: "all", defaultSort: "date-asc" });
   const f = filters.values;
-  const [displayCount, setDisplayCount] = useState<number>(30);
+  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
   
   const { ref: loadMoreRef, inView } = useInView({
     threshold: 0
@@ -357,7 +359,11 @@ const DestinoDetalle = () => {
           
           {/* CRITICAL: H1 renders IMMEDIATELY with city name from slug */}
           {/* This prevents Google from seeing empty content (Soft 404) */}
-          <PageHero title={locale === 'en' ? cityName : (seoContent?.h1Content || cityName)} imageUrl={heroImage} />
+          <PageHero
+            title={locale === 'en' ? cityName : (seoContent?.h1Content || cityName)}
+            imageUrl={heroImage}
+            actions={<ShareButton title={cityName} text={`${locale === 'en' ? `Concerts in ${cityName}` : `Conciertos en ${cityName}`} · ${t("Entradas y hoteles en feelomove+")}`} contentType="city" />}
+          />
           
           {/* H2 universal (sr-only) para evitar salto de niveles: H1 > H2 > H3 */}
           <h2 className="sr-only">{locale === 'en' ? `Featured events and experiences in ${cityName}` : `Eventos y experiencias destacadas en ${cityName}`}</h2>

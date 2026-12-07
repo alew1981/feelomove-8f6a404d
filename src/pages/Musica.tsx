@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { GenreCardSkeleton } from "@/components/ui/skeleton-loader";
 import { useInView } from "react-intersection-observer";
 import { matchesSearch } from "@/lib/searchUtils";
+import { usePageState } from "@/hooks/usePageState";
 
 const months = [
   { value: "01", label: "Enero" },
@@ -37,7 +38,7 @@ const Musica = () => {
   const [filterArtist, setFilterArtist] = useState<string>("all");
   const [filterCity, setFilterCity] = useState<string>("all");
   const [filterMonth, setFilterMonth] = useState<string>("all");
-  const [displayCount, setDisplayCount] = useState<number>(30);
+  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
   const { ref: loadMoreRef, inView } = useInView({ threshold: 0 });
 
   const { data: genres, isLoading } = useQuery({

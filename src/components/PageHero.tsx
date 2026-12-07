@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getOptimizedHeroImage, generateHeroSrcSet } from "@/lib/imagekitUtils";
 
 interface PageHeroProps {
@@ -7,9 +7,11 @@ interface PageHeroProps {
   imageUrl?: string;
   className?: string;
   priority?: boolean; // LCP optimization
+  /** Botones arriba a la derecha (p. ej. compartir) */
+  actions?: ReactNode;
 }
 
-const PageHero = ({ title, subtitle, imageUrl, className = "", priority = true }: PageHeroProps) => {
+const PageHero = ({ title, subtitle, imageUrl, className = "", priority = true, actions }: PageHeroProps) => {
   // Use a default concert image if none provided
   const defaultImage = "https://s1.ticketm.net/dam/a/512/655083a1-b8c6-45f5-ba9a-f7c3bca2c512_EVENT_DETAIL_PAGE_16_9.jpg";
   const rawImage = imageUrl && imageUrl.trim() !== "" && imageUrl !== "/placeholder.svg" ? imageUrl : defaultImage;
@@ -79,6 +81,7 @@ const PageHero = ({ title, subtitle, imageUrl, className = "", priority = true }
         }}
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+      {actions && <div className="absolute top-3 right-3 z-10 flex items-center gap-2">{actions}</div>}
       <div className="absolute bottom-6 left-6 right-6">
         <h1 className="text-3xl md:text-5xl font-black text-white drop-shadow-lg">
           {title}
