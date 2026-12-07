@@ -17,6 +17,8 @@ const COUNTRY_CODES: Record<string, string> = {
   "sweden": "SE", "suecia": "SE", "se": "SE",
   "finland": "FI", "finlandia": "FI", "fi": "FI",
   "poland": "PL", "polonia": "PL", "pl": "PL",
+  "italy": "IT", "italia": "IT", "it": "IT",
+  "czech republic": "CZ", "czechia": "CZ", "czechrepublic": "CZ", "republica checa": "CZ", "chequia": "CZ", "cz": "CZ",
   "united kingdom": "GB", "reino unido": "GB", "gb": "GB", "uk": "GB",
 };
 
