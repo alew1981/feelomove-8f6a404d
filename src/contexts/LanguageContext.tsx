@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.1.0';
+const TRANSLATIONS_VERSION = '1.2.0';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -156,6 +156,8 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   // Listados móvil (fase 3)
   ['Ver entradas y fechas', 'See tickets and dates'],
   ['Todas', 'All'],
+  ['Todos los países', 'All countries'],
+  ['País', 'Country'],
   // Mobile navigation (fase 2)
   ['Navegación principal', 'Main navigation'],
   // Mobile event page (fase 1)

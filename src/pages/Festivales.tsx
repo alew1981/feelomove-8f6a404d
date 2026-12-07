@@ -1,5 +1,7 @@
-import AvailableToggle, { isEventAvailableForSale } from "@/components/AvailableToggle";
-import CityChips from "@/components/CityChips";
+import { isEventAvailableForSale } from "@/components/AvailableToggle";
+import ListFilters, { countCountries } from "@/components/ListFilters";
+import { useListFilters } from "@/hooks/useListFilters";
+import { countryOfEvent, matchesListFilters, monthOptions, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,11 +9,7 @@ import Navbar from "@/components/Navbar";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Footer from "@/components/Footer";
 import PageHero from "@/components/PageHero";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Search, X, SlidersHorizontal, ChevronDown, ChevronUp } from "lucide-react";
 import { SEOHead } from "@/components/SEOHead";
-import { matchesSearch } from "@/lib/searchUtils";
 import { FestivalCardSkeleton } from "@/components/ui/skeleton-loader";
 import FestivalCard from "@/components/FestivalCard";
 import ParentFestivalCard from "@/components/ParentFestivalCard";
@@ -20,35 +18,6 @@ import { FestivalProductPage } from "@/types/events.types";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/hooks/useTranslation";
 
-const monthsEs = [
-  { value: "01", label: "Enero" },
-  { value: "02", label: "Febrero" },
-  { value: "03", label: "Marzo" },
-  { value: "04", label: "Abril" },
-  { value: "05", label: "Mayo" },
-  { value: "06", label: "Junio" },
-  { value: "07", label: "Julio" },
-  { value: "08", label: "Agosto" },
-  { value: "09", label: "Septiembre" },
-  { value: "10", label: "Octubre" },
-  { value: "11", label: "Noviembre" },
-  { value: "12", label: "Diciembre" },
-];
-
-const monthsEn = [
-  { value: "01", label: "January" },
-  { value: "02", label: "February" },
-  { value: "03", label: "March" },
-  { value: "04", label: "April" },
-  { value: "05", label: "May" },
-  { value: "06", label: "June" },
-  { value: "07", label: "July" },
-  { value: "08", label: "August" },
-  { value: "09", label: "September" },
-  { value: "10", label: "October" },
-  { value: "11", label: "November" },
-  { value: "12", label: "December" },
-];
 
 // Interface for normalized festival event with corrected names
 interface NormalizedFestival extends FestivalProductPage {
@@ -244,15 +213,8 @@ const normalizeFestival = (festival: FestivalProductPage): NormalizedFestival =>
 
 const Festivales = () => {
   const { t, locale } = useTranslation();
-  const months = locale === 'en' ? monthsEn : monthsEs;
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [filterArtist, setFilterArtist] = useState<string>("all");
-  const [filterCity, setFilterCity] = useState<string>("all");
-  const [filterGenre, setFilterGenre] = useState<string>("all");
-  const [filterMonth, setFilterMonth] = useState<string>("all");
-  const [onlyAvailable, setOnlyAvailable] = useState<boolean>(false);
-  const [filterSort, setFilterSort] = useState<string>("recientes");
-  const [showFilters, setShowFilters] = useState<boolean>(false);
+  const filters = useListFilters({ defaultCountry: "ES", defaultSort: "recent" });
+  const f = filters.values;
 
   // Fetch festivals using the new dedicated festivals view
   const { data: festivals, isLoading } = useQuery({
@@ -273,13 +235,13 @@ const Festivales = () => {
     if (!festivals) return { parentFestivals: [] as ParentFestival[], standaloneFestivals: [] as NormalizedFestival[] };
     
     // Filter out past events, transport/service events, and normalize all festivals
-    const validFestivals = festivals.filter(f => {
+    const validFestivals = festivals.filter(fest => {
       // Exclude transport/service events - they are shown within their parent festival
-      if (f.is_transport === true) return false;
+      if (fest.is_transport === true) return false;
       // Solo con entradas disponibles (precio y no agotado)
-      if (onlyAvailable && !isEventAvailableForSale(f as any)) return false;
+      if (f.available && !isEventAvailableForSale(fest as any)) return false;
       
-      const dateStr = f.festival_start_date || f.event_date;
+      const dateStr = fest.festival_start_date || fest.event_date;
       if (!dateStr || dateStr.startsWith('9999')) return true; // Keep TBC dates
       return new Date(dateStr) >= new Date();
     }).map(normalizeFestival);
@@ -386,72 +348,39 @@ const Festivales = () => {
     });
     
     return { parentFestivals, standaloneFestivals: standalone };
-  }, [festivals, onlyAvailable]);
+  }, [festivals, f.available]);
 
-  // Get unique cities and genres for filters
-  const cities = useMemo(() => {
-    if (!festivals) return [];
-    const uniqueCities = [...new Set(festivals.map(f => f.venue_city).filter(Boolean))];
-    return uniqueCities.sort() as string[];
-  }, [festivals]);
-
-  const genres = useMemo(() => {
-    if (!festivals) return [];
-    const uniqueGenres = [...new Set(festivals.map(f => f.primary_subcategory_name).filter(Boolean))];
-    return uniqueGenres.sort() as string[];
-  }, [festivals]);
-
-  // Get unique artists from lineup
-  const artists = useMemo(() => {
-    if (!festivals) return [];
-    const allArtists = festivals.flatMap(f => f.festival_lineup_artists || []);
-    const uniqueArtists = [...new Set(allArtists.filter(Boolean))];
-    return uniqueArtists.sort() as string[];
-  }, [festivals]);
+  // Opciones de filtro (ciudades, géneros y artistas del país elegido)
+  const inCountry = useMemo(
+    () => (festivals || []).filter((x: any) => !x.is_transport && (f.country === "all" || countryOfEvent(x) === f.country)),
+    [festivals, f.country],
+  );
+  const countries = useMemo(() => countCountries((festivals || []).filter((x: any) => !x.is_transport).map(countryOfEvent)), [festivals]);
+  const cities = useMemo(() => uniqueSorted(inCountry.map((x: any) => x.venue_city)), [inCountry]);
+  const genres = useMemo(() => uniqueSorted(inCountry.map((x: any) => x.primary_subcategory_name)), [inCountry]);
+  const artists = useMemo(() => uniqueSorted(inCountry.flatMap((x: any) => x.festival_lineup_artists || x.lineup_artists || [])), [inCountry]);
+  const months = useMemo(() => monthOptions(inCountry.map((x: any) => x.festival_start_date || x.start_date || x.event_date), locale), [inCountry, locale]);
 
   // Filter parent festivals and standalone festivals
   const filteredData = useMemo(() => {
     const { parentFestivals, standaloneFestivals } = groupedFestivals;
     
     // Filter function for individual festivals
-    const matchesFestival = (festival: FestivalProductPage) => {
-      // Search filter
-      if (searchQuery) {
-        const matchesName = matchesSearch(festival.event_name, searchQuery) ||
-          matchesSearch(festival.venue_city, searchQuery) ||
-          matchesSearch(festival.venue_name, searchQuery) ||
-          matchesSearch(festival.secondary_attraction_name || '', searchQuery) ||
-          (festival.festival_lineup_artists || []).some(h => matchesSearch(h, searchQuery));
-        if (!matchesName) return false;
-      }
-      
-      // Artist filter - check lineup
-      if (filterArtist !== "all") {
-        const lineup = festival.festival_lineup_artists || [];
-        if (!lineup.some(a => a === filterArtist)) return false;
-      }
-      
-      // City filter
-      if (filterCity !== "all" && festival.venue_city !== filterCity) return false;
-      
-      // Genre filter
-      if (filterGenre !== "all" && festival.primary_subcategory_name !== filterGenre) return false;
-      
-      // Month filter
-      if (filterMonth !== "all") {
-        if (!festival.festival_start_date) return false;
-        const eventMonth = new Date(festival.festival_start_date).toISOString().slice(5, 7);
-        if (eventMonth !== filterMonth) return false;
-      }
-      
-      return true;
+    const accessors: ListAccessors<any> = {
+      text: (x) => [x.event_name, x.venue_city, x.venue_name, x.secondary_attraction_name, ...(x.festival_lineup_artists || [])],
+      country: countryOfEvent,
+      city: (x) => x.venue_city,
+      genre: (x) => x.primary_subcategory_name,
+      artists: (x) => x.festival_lineup_artists || [],
+      date: (x) => x.festival_start_date || x.event_date,
     };
-    
+    const matchesFestival = (festival: FestivalProductPage) => matchesListFilters(festival, { ...f, available: false }, accessors);
+
     // Filter standalone festivals
-    let filteredStandalone = standaloneFestivals.filter(matchesFestival);
+    const filteredStandalone = standaloneFestivals.filter(matchesFestival);
     
     // Filter parent festivals (keep if any child matches)
-    let filteredParents = parentFestivals.filter(parent => 
+    const filteredParents = parentFestivals.filter(parent => 
       parent.events.some(matchesFestival)
     ).map(parent => ({
       ...parent,
@@ -459,7 +388,7 @@ const Festivales = () => {
     }));
     
     // Sort
-    if (filterSort === "recientes") {
+    if (f.sort === "recent") {
       // Sort by event_id descending as proxy for recently added (higher IDs = newer)
       filteredStandalone.sort((a, b) => String(b.event_id).localeCompare(String(a.event_id)));
       filteredParents.sort((a, b) => {
@@ -477,7 +406,7 @@ const Festivales = () => {
     }
     
     return { parentFestivals: filteredParents, standaloneFestivals: filteredStandalone };
-  }, [groupedFestivals, searchQuery, filterArtist, filterCity, filterGenre, filterMonth, filterSort]);
+  }, [groupedFestivals, f]);
 
   // Get hero image from first festival
   const heroImage = festivals?.[0]?.image_large_url || "/placeholder.svg";
@@ -578,29 +507,6 @@ const Festivales = () => {
             <p className="text-sm text-muted-foreground">{totalCount} {t("festivales disponibles")}</p>
           </div>
 
-          {/* Mobile Search Bar - Above Filters */}
-          <div className="md:hidden mb-3">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder={t("Buscar artista, festival...")}
-
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10 pr-10 h-11 text-sm bg-card border border-border rounded-xl focus-visible:ring-2 focus-visible:ring-accent focus-visible:border-accent"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-full bg-muted hover:bg-muted-foreground/20 transition-colors"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          </div>
-          
           {/* Desktop H2 */}
           <h2 className="hidden md:block text-2xl font-semibold text-foreground mt-6 mb-4">
             {t("Próximos festivales y eventos musicales destacados en España y Europa")}
@@ -613,175 +519,17 @@ const Festivales = () => {
             </p>
           </div>
 
-          {/* Filtro rápido: solo con entradas disponibles (móvil y escritorio) */}
-          <div className="mb-4">
-            <AvailableToggle checked={onlyAvailable} onChange={setOnlyAvailable} />
-          </div>
-
-          {/* Móvil: atajos de ciudad a un toque */}
-          <CityChips
-            className="md:hidden mb-3"
-            eventCities={(festivals || []).map((e: any) => e.venue_city)}
-            value={filterCity}
-            onChange={setFilterCity}
+          <ListFilters
+            state={filters}
+            countries={countries}
+            eventCities={inCountry.map((x: any) => x.venue_city)}
+            cities={cities}
+            genres={genres}
+            artists={artists}
+            months={months}
+            sortOptions={["recent", "date-asc"]}
+            searchPlaceholder={t("Buscar artista, festival...")}
           />
-
-          {/* Mobile Filters - Collapsible */}
-          <div className="md:hidden mb-4">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center justify-between w-full px-4 h-11 bg-card border border-border rounded-lg text-sm font-medium"
-            >
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="h-4 w-4" />
-                <span>{t("Filtros")}</span>
-                {(filterArtist !== "all" || filterCity !== "all") && (
-                  <span className="bg-accent text-accent-foreground text-xs px-2 py-0.5 rounded-full">
-                    {[filterArtist !== "all", filterCity !== "all"].filter(Boolean).length}
-                  </span>
-                )}
-              </div>
-              {showFilters ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </button>
-            
-            {showFilters && (
-              <div className="mt-2 p-3 bg-card border border-border rounded-lg space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <Select value={filterArtist} onValueChange={setFilterArtist}>
-                    <SelectTrigger className="h-11 text-sm">
-                      <span className="truncate">{filterArtist === "all" ? t("Artista") : filterArtist}</span>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60">
-                      <SelectItem value="all">{t("Todos los artistas")}</SelectItem>
-                      {artists.map(artist => (
-                        <SelectItem key={artist} value={artist}>{artist}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  <Select value={filterCity} onValueChange={setFilterCity}>
-                    <SelectTrigger className="h-11 text-sm">
-                      <span className="truncate">{filterCity === "all" ? t("Ciudad") : filterCity}</span>
-                    </SelectTrigger>
-                    <SelectContent className="max-h-60">
-                      <SelectItem value="all">{t("Todas las ciudades")}</SelectItem>
-                      {cities.map(city => (
-                        <SelectItem key={city} value={city}>{city}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {(filterArtist !== "all" || filterCity !== "all") && (
-                  <button
-                    onClick={() => {
-                      setFilterArtist("all");
-                      setFilterCity("all");
-                      setShowFilters(false);
-                    }}
-                    className="text-sm text-destructive hover:underline w-full text-center h-11"
-                  >
-                    {t("Limpiar filtros")}
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Desktop Search and Filters */}
-          <div className="hidden md:block space-y-3 mb-6">
-            {/* Search Bar */}
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder={t("Buscar festivales...")}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-12 pr-12 h-12 text-base bg-card border-2 border-border rounded-lg focus-visible:ring-2 focus-visible:ring-accent focus-visible:border-accent"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 h-6 w-6 flex items-center justify-center rounded-full bg-muted hover:bg-muted-foreground/20 transition-colors"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-
-            {/* Filters Row */}
-            <div className="grid grid-cols-5 gap-2">
-              <Select value={filterSort} onValueChange={setFilterSort}>
-                <SelectTrigger className={`h-10 px-3 rounded-lg border-2 transition-all ${filterSort !== "proximos" ? "border-accent bg-accent/10 text-accent" : "border-border bg-card hover:border-muted-foreground/50"}`}>
-                  <span className="truncate text-sm">{filterSort === "proximos" ? t("Próximos") : t("Recientes")}</span>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="proximos">{t("Próximos")}</SelectItem>
-                  <SelectItem value="recientes">{t("Añadidos recientemente")}</SelectItem>
-                </SelectContent>
-              </Select>
-
-              <Select value={filterCity} onValueChange={setFilterCity}>
-                <SelectTrigger className={`h-10 px-3 rounded-lg border-2 transition-all ${filterCity !== "all" ? "border-accent bg-accent/10 text-accent" : "border-border bg-card hover:border-muted-foreground/50"}`}>
-                  <span className="truncate text-sm">{filterCity === "all" ? t("Ciudad") : filterCity}</span>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("Todas las ciudades")}</SelectItem>
-                  {cities.map(city => (
-                    <SelectItem key={city} value={city}>{city}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={filterGenre} onValueChange={setFilterGenre}>
-                <SelectTrigger className={`h-10 px-3 rounded-lg border-2 transition-all ${filterGenre !== "all" ? "border-accent bg-accent/10 text-accent" : "border-border bg-card hover:border-muted-foreground/50"}`}>
-                  <span className="truncate text-sm">{filterGenre === "all" ? t("Género") : filterGenre}</span>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("Todos los géneros")}</SelectItem>
-                  {genres.map(genre => (
-                    <SelectItem key={genre} value={genre}>{genre}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-
-              <Select value={filterMonth} onValueChange={setFilterMonth}>
-                <SelectTrigger className={`h-10 px-3 rounded-lg border-2 transition-all ${filterMonth !== "all" ? "border-accent bg-accent/10 text-accent" : "border-border bg-card hover:border-muted-foreground/50"}`}>
-                  <span className="truncate text-sm">{filterMonth === "all" ? t("Mes") : months.find(m => m.value === filterMonth)?.label}</span>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("Todos los meses")}</SelectItem>
-                  {months.map((month) => (
-                    <SelectItem key={month.value} value={month.value}>{month.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {(filterCity !== "all" || filterGenre !== "all" || filterMonth !== "all" || filterSort !== "proximos") && (
-              <div className="flex justify-end">
-                <button
-                  onClick={() => {
-                    setFilterCity("all");
-                    setFilterGenre("all");
-                    setFilterMonth("all");
-                    setFilterSort("proximos");
-                  }}
-                  className="text-sm text-muted-foreground hover:text-destructive transition-colors underline"
-                >
-                  {t("Limpiar filtros")}
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Results count */}
-          {!isLoading && (
-            <p className="text-sm text-muted-foreground mb-4">
-              {totalCount} {totalCount === 1 ? t('festival encontrado') : t('festivales encontrados')}
-            </p>
-          )}
 
           {/* Festival Cards - Mobile List / Desktop Grid */}
           {isLoading ? (

@@ -11,14 +11,14 @@ import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
 import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useInView } from "react-intersection-observer";
 import { useAggregationSEO } from "@/hooks/useAggregationSEO";
 import { RelatedLinks } from "@/components/RelatedLinks";
 import { buildDestinationSeoDescription } from "@/lib/seoDescriptions";
+import ListFilters from "@/components/ListFilters";
+import { useListFilters } from "@/hooks/useListFilters";
+import { matchesListFilters, monthOptions, sortList, type ListAccessors } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
 import { DestinationFAQSchema } from "@/components/DestinationFAQSchema";
 
@@ -72,11 +72,8 @@ const DestinoDetalle = () => {
   // Fetch SEO content from materialized view
   const { seoContent } = useAggregationSEO(citySlug, 'city', locale);
   
-  const [sortBy, setSortBy] = useState<string>("date-asc");
-  const [filterGenre, setFilterGenre] = useState<string>("all");
-  const [filterArtist, setFilterArtist] = useState<string>("all");
-  
-  const [searchQuery, setSearchQuery] = useState<string>("");
+  const filters = useListFilters({ defaultCountry: "all", defaultSort: "date-asc" });
+  const f = filters.values;
   const [displayCount, setDisplayCount] = useState<number>(30);
   
   const { ref: loadMoreRef, inView } = useInView({
@@ -185,49 +182,22 @@ const DestinoDetalle = () => {
     return null;
   };
 
-  // Filter and sort events
+  const monthOpts = useMemo(() => monthOptions((events || []).map((e: any) => e.event_date), locale), [events, locale]);
+
+  // Filtrar y ordenar (lógica común a todos los listados)
   const filteredAndSortedEvents = useMemo(() => {
     if (!events) return [];
-    let filtered = [...events];
-
-    // Apply search filter
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(event => {
-        const nameMatch = event.name?.toLowerCase().includes(query);
-        const artistMatch = getEventArtist(event)?.toLowerCase().includes(query);
-        return nameMatch || artistMatch;
-      });
-    }
-
-    // Apply genre filter
-    if (filterGenre !== "all") {
-      filtered = filtered.filter(event => event.genre === filterGenre);
-    }
-
-    // Apply artist filter
-    if (filterArtist !== "all") {
-      filtered = filtered.filter(event => getEventArtist(event) === filterArtist);
-    }
-
-    // Apply sorting
-    switch (sortBy) {
-      case "date-asc":
-        filtered.sort((a, b) => new Date(a.event_date || 0).getTime() - new Date(b.event_date || 0).getTime());
-        break;
-      case "date-desc":
-        filtered.sort((a, b) => new Date(b.event_date || 0).getTime() - new Date(a.event_date || 0).getTime());
-        break;
-      case "price-asc":
-        filtered.sort((a, b) => (a.price_min_incl_fees || 0) - (b.price_min_incl_fees || 0));
-        break;
-      case "price-desc":
-        filtered.sort((a, b) => (b.price_min_incl_fees || 0) - (a.price_min_incl_fees || 0));
-        break;
-    }
-    
-    return filtered;
-  }, [events, searchQuery, filterGenre, filterArtist, sortBy]);
+    const accessors: ListAccessors<any> = {
+      text: (e) => [e.name, getEventArtist(e)],
+      genre: (e) => e.genre,
+      artists: (e) => [getEventArtist(e)],
+      date: (e) => e.event_date,
+      price: (e) => e.price_min_incl_fees,
+      soldOut: (e) => e.sold_out,
+    };
+    return sortList(events.filter((e: any) => matchesListFilters(e, f, accessors)), f.sort, accessors);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, f]);
 
   // Display only the first displayCount events
   const displayedEvents = useMemo(() => {
@@ -430,71 +400,14 @@ const DestinoDetalle = () => {
               : (seoContent?.metaKeywords || [`conciertos ${cityName}`, `festivales ${cityName}`, `eventos ${cityName}`, ...artists.slice(0, 3).map(a => `${a} ${cityName}`)])}
           />
 
-        {/* Filters and Search */}
-        <div className="mb-8 space-y-4">
-          {/* Search Bar */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder={t('Buscar eventos o artistas...')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-12 border-2 border-border focus:border-[#00FF8F] transition-colors"
-            />
-          </div>
-
-          {/* Filter Row */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger className="h-11 border-2">
-                <SelectValue placeholder={t("Ordenar por")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="date-asc">{t('Fecha (próximos primero)')}</SelectItem>
-                <SelectItem value="date-desc">{t('Fecha (lejanos primero)')}</SelectItem>
-                <SelectItem value="price-asc">{t('Precio (menor a mayor)')}</SelectItem>
-                <SelectItem value="price-desc">{t('Precio (mayor a menor)')}</SelectItem>
-              </SelectContent>
-            </Select>
-
-            <Select value={filterGenre} onValueChange={setFilterGenre}>
-              <SelectTrigger className="h-11 border-2">
-                <SelectValue placeholder={t("Todos los géneros")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('Todos los géneros')}</SelectItem>
-                {genres.map(genre => (
-                  <SelectItem key={genre} value={genre}>{genre}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select value={filterArtist} onValueChange={setFilterArtist}>
-              <SelectTrigger className="h-11 border-2">
-                <SelectValue placeholder={t("Todos los artistas")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('Todos los artistas')}</SelectItem>
-                {artists.map(artist => (
-                  <SelectItem key={artist} value={artist}>{artist}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <button
-              onClick={() => {
-                setSortBy("date-asc");
-                setFilterGenre("all");
-                setFilterArtist("all");
-                setSearchQuery("");
-              }}
-              className="h-11 px-4 border-2 border-border rounded-md hover:border-[#00FF8F] hover:text-[#00FF8F] transition-colors font-semibold"
-            >
-              {t('Limpiar filtros')}
-            </button>
-          </div>
-        </div>
+        <ListFilters
+          state={filters}
+          genres={genres}
+          artists={artists}
+          months={monthOpts}
+          sortOptions={["date-asc", "date-desc", "price-asc", "price-desc"]}
+          searchPlaceholder={t('Buscar eventos o artistas...')}
+        />
 
         {/* Events Grid */}
         {isLoading ? (
