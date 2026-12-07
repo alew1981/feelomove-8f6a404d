@@ -14,6 +14,7 @@ import { getEventUrl } from "@/lib/eventUtils";
 import { getOptimizedCardImage } from "@/lib/imagekitUtils";
 import { supabase } from "@/integrations/supabase/client";
 import { track } from "@/lib/track";
+import { formatEur, perPersonPrice } from "@/lib/packPricing";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/hooks/useTranslation";
 
@@ -55,7 +56,7 @@ const km = (lat1?: number, lon1?: number, lat2?: number, lon2?: number) => {
   return 2 * R * Math.asin(Math.sqrt(a));
 };
 
-const eur = (n: number) => `${Math.round(n)} €`;
+const eur = formatEur;
 
 /**
  * Entrada + hotel: eventos con entradas disponibles y el hotel más barato real (LiteAPI),
@@ -100,7 +101,7 @@ const EntradaHotel = () => {
             ticket, hotelName: h.hotel_name, hotelStars: h.hotel_stars, hotelPrice,
             hotelKm: km(e.venue_latitude, e.venue_longitude, h.hotel_latitude, h.hotel_longitude),
             hotelsCount: Number(h.hotels_with_price || 1),
-            perPerson: ticket + hotelPrice / 2,
+            perPerson: perPersonPrice(ticket, hotelPrice),
           }];
         });
       return [...build(conc.data, false), ...build(fest.data, true)];
@@ -246,6 +247,7 @@ const EntradaHotel = () => {
                         <div className="p-3 md:p-4 border-l border-border bg-accent/10">
                           <p className="text-xs text-muted-foreground">{t("Pack por persona")}</p>
                           <p className="text-lg font-black text-foreground">{eur(p.perPerson)}</p>
+                          <p className="text-xs text-muted-foreground">{t("entrada + ½ habitación")}</p>
                         </div>
                       </div>
 
