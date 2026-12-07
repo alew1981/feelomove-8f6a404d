@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, X, SlidersHorizontal, ChevronDown, ChevronUp, Crown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -58,6 +58,13 @@ const ListFilters = ({
   const [open, setOpen] = useState(false);
 
   const showCountries = countries.length > 1;
+
+  // Si el país elegido (de la URL o recordado en el navegador) no tiene eventos
+  // en esta página, se muestran todos en vez de una lista en blanco sin chip marcado.
+  useEffect(() => {
+    if (countries.length === 0 || values.country === "all") return;
+    if (!countries.some((c) => c.code === values.country)) set("country", "all", false);
+  }, [countries, values.country, set]);
 
   const search = (desktop: boolean) => (
     <div className="relative">

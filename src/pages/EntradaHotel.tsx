@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { fetchAll } from "@/lib/fetchAll";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
@@ -81,13 +82,21 @@ const EntradaHotel = () => {
     staleTime: 10 * 60 * 1000,
     queryFn: async (): Promise<Pack[]> => {
       const now = new Date().toISOString();
-      const [conc, fest, hotels] = await Promise.all([
-        db.from("mv_concerts_cards").select(EVENT_COLS).gte("event_date", now).eq("has_real_availability", true),
-        db.from("mv_festivals_cards").select(EVENT_COLS).gte("event_date", now).eq("has_real_availability", true),
-        db.from("v_event_cheapest_hotel").select("event_id, hotel_name, hotel_stars, hotel_latitude, hotel_longitude, hotel_price, hotels_with_price"),
+      const cards = (table: string) =>
+        fetchAll((from, to) =>
+          db.from(table).select(EVENT_COLS).gte("event_date", now).eq("has_real_availability", true)
+            .order("event_date", { ascending: true }).order("id", { ascending: true }).range(from, to),
+        );
+      const [concRows, festRows, hotelRows] = await Promise.all([
+        cards("mv_concerts_cards"),
+        cards("mv_festivals_cards"),
+        fetchAll((from, to) =>
+          db.from("v_event_cheapest_hotel")
+            .select("event_id, hotel_name, hotel_stars, hotel_latitude, hotel_longitude, hotel_price, hotels_with_price")
+            .order("event_id", { ascending: true }).range(from, to),
+        ),
       ]);
-      if (conc.error) throw conc.error;
-      const hotelBy = new Map<string, any>((hotels.data || []).map((h: any) => [String(h.event_id), h]));
+      const hotelBy = new Map<string, any>(hotelRows.map((h: any) => [String(h.event_id), h]));
       const build = (rows: any[], isFestival: boolean): Pack[] =>
         (rows || []).flatMap((e: any) => {
           const h = hotelBy.get(String(e.id));
@@ -105,7 +114,7 @@ const EntradaHotel = () => {
             perPerson: perPersonPrice(ticket, hotelPrice),
           }];
         });
-      return [...build(conc.data, false), ...build(fest.data, true)];
+      return [...build(concRows, false), ...build(festRows, true)];
     },
   });
 
