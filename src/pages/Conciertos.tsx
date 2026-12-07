@@ -1,11 +1,9 @@
 import ListFilters from "@/components/ListFilters";
-import { fetchAll } from "@/lib/fetchAll";
 import { useListFilters } from "@/hooks/useListFilters";
-import { useCountryCounts } from "@/hooks/useCountryCounts";
-import { countryOfEvent, isVipEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
-import { useState, useMemo, useEffect, useRef } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { monthOptions } from "@/lib/listFilters";
+import { useMemo, useCallback } from "react";
+import { useServerEvents, useEventFacets } from "@/hooks/useServerEvents";
+import LoadMore from "@/components/LoadMore";
 import Navbar from "@/components/Navbar";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import Footer from "@/components/Footer";
@@ -14,118 +12,33 @@ import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
 import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard";
 
-import { useInView } from "react-intersection-observer";
 import { SEOHead } from "@/components/SEOHead";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageState } from "@/hooks/usePageState";
 
 const Conciertos = () => {
   const { t, locale } = useTranslation();
   const filters = useListFilters({ defaultCountry: "ES", defaultSort: "recent" });
   const f = filters.values;
-  const [displayCount, setDisplayCount] = usePageState<number>("displayCount", 30);
-
-  const { ref: loadMoreRef, inView } = useInView({ threshold: 0 });
-
-  // Fetch conciertos from mv_concerts_cards (includes updated_at and on_sale_date)
-  const { data: events, isLoading } = useQuery({
-    // Solo los eventos del país elegido (no los ~6.000 de golpe): menos carga para la BD y el móvil
-    queryKey: ["conciertos", f.country],
-    queryFn: async () => {
-      const now = new Date().toISOString();
-      const data = await fetchAll((from, to) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let q = (supabase as any)
-          .from("mv_concerts_cards")
-          .select("*")
-          .gte("event_date", now);
-        if (f.country !== "all") q = q.eq("country_code", f.country);
-        return q
-          .order("event_date", { ascending: true })
-          .order("id", { ascending: true })
-          .range(from, to);
-      });
-      
-      // Centralized filter: exclude technical/service events
-      const excludedKeywords = [
-        "parking", "ticketless", "upgrade", "voucher", "shuttle", "transfer",
-        "transporte", "servicio de autobus", "plaza de parking", "hotel package",
-        "paquetes vip", "vip packages", "vip package", "autobus", "bus +", "+ bus"
-      ];
-      const normalizeText = (text: string) => 
-        text?.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") || "";
-      
-      const filtered = (data || []).filter(event => {
-        const name = normalizeText(event.name || "");
-        const artist = normalizeText(event.artist_name || "");
-        const combined = `${name} ${artist}`;
-        return !excludedKeywords.some(kw => combined.includes(kw));
-      });
-
-      // Sort by created_at DESC (most recently created/added first)
-      return filtered.sort((a, b) => {
-        const dateA = (a as any).created_at ? new Date((a as any).created_at).getTime() : 0;
-        const dateB = (b as any).created_at ? new Date((b as any).created_at).getTime() : 0;
-        return dateB - dateA;
-      });
-    }
-  });
+  // Conciertos paginados en el servidor: 24 cada vez, con filtros, búsqueda y orden en la BD
+  const base = useMemo(() => ({ festival: false }), []);
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useServerEvents(base, f);
+  const { data: facets } = useEventFacets(base, f.country);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const events: any[] = useMemo(() => (data?.pages || []).flatMap((p) => p.rows), [data]);
+  const total = data?.pages?.[0]?.count ?? events.length;
+  const loadMore = useCallback(() => { fetchNextPage(); }, [fetchNextPage]);
 
   // Get first event image for hero
   const heroImage = events?.[0]?.image_large_url || events?.[0]?.image_standard_url;
 
-  // Opciones de filtro (las de ciudad dependen del país elegido)
-  const inCountry = useMemo(
-    () => (events || []).filter((e: any) => f.country === "all" || countryOfEvent(e) === f.country),
-    [events, f.country],
-  );
-  const { data: countries = [] } = useCountryCounts(["mv_concerts_cards"]);
-  const cities = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.venue_city)), [inCountry]);
-  const genres = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.genre)), [inCountry]);
-  const artists = useMemo(() => uniqueSorted(inCountry.map((e: any) => e.artist_name)), [inCountry]);
-  const monthYearOptions = useMemo(() => monthOptions(inCountry.map((e: any) => e.event_date), locale), [inCountry, locale]);
-
-  const accessors: ListAccessors<any> = {
-    text: (e) => [e.name, e.venue_city, e.artist_name],
-    country: countryOfEvent,
-    city: (e) => e.venue_city,
-    genre: (e) => e.genre,
-    artists: (e) => [e.artist_name],
-    date: (e) => e.event_date,
-    price: (e) => e.price_min_incl_fees,
-    soldOut: (e) => e.sold_out,
-    vip: isVipEvent,
-    created: (e) => (e.created_at ? new Date(e.created_at).getTime() : 0),
-  };
-
-  // Filtrar y ordenar (el orden por defecto, "Añadidos recientemente", es el de la consulta)
-  const filteredAndSortedEvents = useMemo(() => {
-    if (!events) return [];
-    const filtered = events.filter((e: any) => matchesListFilters(e, f, accessors));
-    return f.sort === "recent" ? filtered : sortList(filtered, f.sort, accessors);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, f]);
-
-  // Al cambiar filtros, volver a mostrar desde el principio
-  // (no en la primera carga, para conservar "Ver más" al volver atrás)
-  const firstFilters = useRef(true);
-  useEffect(() => {
-    if (firstFilters.current) { firstFilters.current = false; return; }
-    setDisplayCount(30);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f]);
-
-  // Display only the first displayCount events
-  const displayedEvents = useMemo(() => {
-    return filteredAndSortedEvents.slice(0, displayCount);
-  }, [filteredAndSortedEvents, displayCount]);
-
-  // Load more when scrolling to bottom
-  useEffect(() => {
-    if (inView && displayedEvents.length < filteredAndSortedEvents.length) {
-      setDisplayCount(prev => Math.min(prev + 30, filteredAndSortedEvents.length));
-    }
-  }, [inView, displayedEvents.length, filteredAndSortedEvents.length]);
+  // Opciones de filtro (de una consulta ligera; las de ciudad dependen del país elegido)
+  const countries = facets?.countries ?? [];
+  const cities = facets?.cities ?? [];
+  const genres = facets?.genres ?? [];
+  const artists = facets?.artists ?? [];
+  const monthYearOptions = useMemo(() => monthOptions(facets?.months ?? [], locale), [facets, locale]);
+  const filteredAndSortedEvents = events;
+  const displayedEvents = events;
 
   // Generate JSON-LD for concerts list (ItemList with complete Event objects for Google)
   const jsonLd = events && events.length > 0 ? {
@@ -134,7 +47,7 @@ const Conciertos = () => {
     "name": locale === 'en' ? "Concerts in Spain and Europe 2026" : "Conciertos en España y Europa 2026",
     "description": locale === 'en' ? "List of concerts and music events in Spain and Europe. Buy tickets and book hotels." : "Listado de conciertos y eventos musicales en España y Europa. Compra entradas y reserva hotel.",
     "url": "https://feelomove.com/conciertos",
-    "numberOfItems": events.length,
+    "numberOfItems": total,
     "itemListElement": events.slice(0, 20).filter(e => e.event_date && !e.event_date.startsWith('9999')).map((event, index) => ({
       "@type": "ListItem",
       "position": index + 1,
@@ -217,7 +130,7 @@ const Conciertos = () => {
           {/* Mobile Header - compact */}
           <div className="md:hidden mb-3">
             <h1 className="text-xl font-bold text-foreground">{t("Conciertos en España y Europa")}</h1>
-            <p className="text-sm text-muted-foreground">{filteredAndSortedEvents.length} {t("conciertos disponibles")}</p>
+            <p className="text-sm text-muted-foreground">{total} {t("conciertos disponibles")}</p>
           </div>
 
           {/* Desktop H2 */}
@@ -235,7 +148,7 @@ const Conciertos = () => {
           <ListFilters
             state={filters}
             countries={countries}
-            eventCities={inCountry.map((e: any) => e.venue_city)}
+            eventCities={facets?.top_cities}
             cities={cities}
             genres={genres}
             artists={artists}
@@ -282,15 +195,7 @@ const Conciertos = () => {
                 ))}
               </div>
               
-              {/* Infinite Scroll Loader */}
-              {displayedEvents.length < filteredAndSortedEvents.length && (
-                <div ref={loadMoreRef} className="flex justify-center items-center py-12">
-                  <div className="flex flex-col items-center gap-3">
-                    <div className="w-12 h-12 border-4 border-accent/30 border-t-accent rounded-full animate-spin" />
-                    <p className="text-sm text-muted-foreground">{t("Cargando más conciertos...")}</p>
-                  </div>
-                </div>
-              )}
+              <LoadMore hasMore={!!hasNextPage} loading={isFetchingNextPage} onLoadMore={loadMore} />
             </>
           )}
         </div>

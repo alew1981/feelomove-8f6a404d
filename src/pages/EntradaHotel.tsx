@@ -1,30 +1,21 @@
-import { useMemo, useState } from "react";
-import { fetchAll } from "@/lib/fetchAll";
+import { useCallback, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { SEOHead } from "@/components/SEOHead";
-import ListFilters, { countCountries } from "@/components/ListFilters";
+import ListFilters from "@/components/ListFilters";
+import LoadMore from "@/components/LoadMore";
+import { useServerEvents, useEventFacets, useCheapestPack } from "@/hooks/useServerEvents";
 import { useListFilters } from "@/hooks/useListFilters";
-import {
-  countryOfEvent, isVipEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors,
-} from "@/lib/listFilters";
+import { monthOptions } from "@/lib/listFilters";
 import { getEventUrl } from "@/lib/eventUtils";
 import { getOptimizedCardImage } from "@/lib/imagekitUtils";
-import { supabase } from "@/integrations/supabase/client";
 import { track } from "@/lib/track";
 import { formatEur, perPersonPrice } from "@/lib/packPricing";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/hooks/useTranslation";
-import { usePageState } from "@/hooks/usePageState";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any; // vistas fuera de los tipos generados
-
-const EVENT_COLS =
-  "id, slug, name, artist_name, venue_city, venue_name, venue_latitude, venue_longitude, event_date, image_standard_url, price_min_incl_fees, url, genre, country_code, sold_out, has_real_availability, badges";
 
 interface Pack {
   id: string;
@@ -49,7 +40,6 @@ interface Pack {
 }
 
 const BUDGETS = [75, 100, 150, 200];
-const PAGE = 30;
 
 const km = (lat1?: number, lon1?: number, lat2?: number, lon2?: number) => {
   if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
@@ -75,71 +65,38 @@ const EntradaHotel = () => {
     if (b && b !== budget) next.set("presupuesto", String(b)); else next.delete("presupuesto");
     setParams(next, { replace: true });
   };
-  const [shown, setShown] = usePageState<number>("shown", PAGE);
+  // Packs paginados en el servidor (mv_list_packs): 24 cada vez, filtros y orden en la BD
+  const base = useMemo(() => ({ packs: true, budget: budget || undefined }), [budget]);
+  const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useServerEvents(base, { ...f, available: false });
+  const { data: facets } = useEventFacets(base, f.country);
+  const { data: cheapest = null } = useCheapestPack(base, f);
+  const loadMore = useCallback(() => { fetchNextPage(); }, [fetchNextPage]);
 
-  const { data: packs = [], isLoading } = useQuery({
-    queryKey: ["entrada-hotel"],
-    staleTime: 10 * 60 * 1000,
-    queryFn: async (): Promise<Pack[]> => {
-      const now = new Date().toISOString();
-      const cards = (table: string) =>
-        fetchAll((from, to) =>
-          db.from(table).select(EVENT_COLS).gte("event_date", now).eq("has_real_availability", true)
-            .order("event_date", { ascending: true }).order("id", { ascending: true }).range(from, to),
-        );
-      const [concRows, festRows, hotelRows] = await Promise.all([
-        cards("mv_concerts_cards"),
-        cards("mv_festivals_cards"),
-        fetchAll((from, to) =>
-          db.from("v_event_cheapest_hotel")
-            .select("event_id, hotel_name, hotel_stars, hotel_latitude, hotel_longitude, hotel_price, hotels_with_price")
-            .order("event_id", { ascending: true }).range(from, to),
-        ),
-      ]);
-      const hotelBy = new Map<string, any>(hotelRows.map((h: any) => [String(h.event_id), h]));
-      const build = (rows: any[], isFestival: boolean): Pack[] =>
-        (rows || []).flatMap((e: any) => {
-          const h = hotelBy.get(String(e.id));
-          const ticket = Number(e.price_min_incl_fees || 0);
-          const hotelPrice = Number(h?.hotel_price || 0);
-          // Sin paquetes VIP/premium: su precio de entrada distorsiona el pack
-          if (!h || ticket <= 0 || hotelPrice <= 0 || e.sold_out === true || isVipEvent(e) || /premium|package|paquete/i.test(e.name || "")) return [];
-          return [{
-            id: String(e.id), slug: e.slug, name: e.name, artist: e.artist_name || e.name,
-            city: e.venue_city, venue: e.venue_name, date: e.event_date, image: e.image_standard_url,
-            url: e.url, genre: e.genre, country: countryOfEvent(e), isFestival,
-            ticket, hotelName: h.hotel_name, hotelStars: h.hotel_stars, hotelPrice,
-            hotelKm: km(e.venue_latitude, e.venue_longitude, h.hotel_latitude, h.hotel_longitude),
-            hotelsCount: Number(h.hotels_with_price || 1),
-            perPerson: perPersonPrice(ticket, hotelPrice),
-          }];
-        });
-      return [...build(concRows, false), ...build(festRows, true)];
-    },
-  });
+  const list: Pack[] = useMemo(
+    () =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (data?.pages || []).flatMap((p) => p.rows).map((e: any) => {
+        const ticket = Number(e.price_min_incl_fees || 0);
+        const hotelPrice = Number(e.hotel_price || 0);
+        return {
+          id: String(e.id), slug: e.slug, name: e.name, artist: e.artist_name || e.name,
+          city: e.venue_city, venue: e.venue_name, date: e.event_date, image: e.image_standard_url,
+          url: e.url, genre: e.genre, country: e.country_code, isFestival: !!e.is_festival,
+          ticket, hotelName: e.hotel_name, hotelStars: e.hotel_stars, hotelPrice,
+          hotelKm: km(e.venue_latitude, e.venue_longitude, e.hotel_latitude, e.hotel_longitude),
+          hotelsCount: Number(e.hotels_with_price || 1),
+          perPerson: e.per_person != null ? Number(e.per_person) : perPersonPrice(ticket, hotelPrice),
+        };
+      }),
+    [data],
+  );
+  const total = data?.pages?.[0]?.count ?? list.length;
 
-  const accessors: ListAccessors<Pack> = {
-    text: (p) => [p.name, p.artist, p.city, p.venue],
-    country: (p) => p.country,
-    city: (p) => p.city,
-    genre: (p) => p.genre,
-    date: (p) => p.date,
-    price: (p) => p.perPerson,
-  };
+  const countries = facets?.countries ?? [];
+  const cities = facets?.cities ?? [];
+  const genres = facets?.genres ?? [];
+  const months = useMemo(() => monthOptions(facets?.months ?? [], locale), [facets, locale]);
 
-  const countries = useMemo(() => countCountries(packs.map((p) => p.country)), [packs]);
-  const inCountry = useMemo(() => packs.filter((p) => f.country === "all" || p.country === f.country), [packs, f.country]);
-  const cities = useMemo(() => uniqueSorted(inCountry.map((p) => p.city)), [inCountry]);
-  const genres = useMemo(() => uniqueSorted(inCountry.map((p) => p.genre)), [inCountry]);
-  const months = useMemo(() => monthOptions(inCountry.map((p) => p.date), locale), [inCountry, locale]);
-
-  const list = useMemo(() => {
-    const filtered = packs.filter((p) => matchesListFilters(p, { ...f, available: false }, accessors) && (!budget || p.perPerson <= budget));
-    return sortList(filtered, f.sort, accessors);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [packs, f, budget]);
-
-  const cheapest = list.length ? Math.min(...list.map((p) => p.perPerson)) : null;
   const dateFmt = (d: string) =>
     new Date(d).toLocaleDateString(locale === "en" ? "en-GB" : "es-ES", { weekday: "short", day: "numeric", month: "short" });
 
@@ -176,7 +133,7 @@ const EntradaHotel = () => {
           <ListFilters
             state={filters}
             countries={countries}
-            eventCities={inCountry.map((p) => p.city)}
+            eventCities={facets?.top_cities}
             cities={cities}
             genres={genres}
             months={months}
@@ -207,7 +164,7 @@ const EntradaHotel = () => {
 
           {!isLoading && (
             <p className="text-sm text-muted-foreground mb-3">
-              <strong className="text-foreground">{list.length}</strong> {t("planes")}
+              <strong className="text-foreground">{total}</strong> {t("planes")}
               {cheapest != null && <> · {t("desde")} <strong className="text-foreground">{eur(cheapest)}</strong> {t("por persona")}</>}
               {" · "}{t("Hotel: 1 noche, habitación para 2")}
             </p>
@@ -222,7 +179,7 @@ const EntradaHotel = () => {
             </div>
           ) : (
             <ul className="space-y-3">
-              {list.slice(0, shown).map((p, i) => {
+              {list.map((p, i) => {
                 const eventPath = localePath(getEventUrl(p.slug, p.isFestival));
                 return (
                   <li key={p.id} className="rounded-xl border border-border bg-card overflow-hidden">
@@ -287,13 +244,7 @@ const EntradaHotel = () => {
             </ul>
           )}
 
-          {list.length > shown && (
-            <div className="flex justify-center mt-6">
-              <button type="button" onClick={() => setShown((s) => s + PAGE)} className={`${ticketBtn} border border-border bg-card hover:bg-muted px-6`}>
-                {t("Ver más")} ({list.length - shown})
-              </button>
-            </div>
-          )}
+          <LoadMore hasMore={!!hasNextPage} loading={isFetchingNextPage} onLoadMore={loadMore} />
 
           <p className="text-xs text-muted-foreground mt-6">
             {t("Precios orientativos actualizados a diario. El precio final se confirma en Ticketmaster y en la reserva del hotel.")}
