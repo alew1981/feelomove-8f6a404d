@@ -102,7 +102,14 @@ export function matchesListFilters<T>(item: T, f: ListFilterValues, a: ListAcces
   if (f.genre !== "all" && a.genre && a.genre(item) !== f.genre) return false;
   if (f.artist !== "all" && a.artists && !a.artists(item).includes(f.artist)) return false;
   if (f.month !== "all" && a.date && monthKey(a.date(item)) !== f.month) return false;
-  if (f.available && a.price && !(Number(a.price(item) || 0) > 0 && (a.soldOut ? a.soldOut(item) !== true : true))) return false;
+  if (f.available) {
+    // Dato real de Ticketmaster si la vista lo trae; si no, precio > 0 y no agotado
+    const real = (item as { has_real_availability?: boolean | null } | null)?.has_real_availability;
+    const soldOut = a.soldOut ? a.soldOut(item) === true : false;
+    if (soldOut) return false;
+    if (typeof real === "boolean") { if (!real) return false; }
+    else if (a.price && !(Number(a.price(item) || 0) > 0)) return false;
+  }
   if (f.vip && a.vip && !a.vip(item)) return false;
   return true;
 }

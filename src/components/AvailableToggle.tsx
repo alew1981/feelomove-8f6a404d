@@ -3,8 +3,13 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { cn } from "@/lib/utils";
 
 /** Interruptor "Con entradas disponibles": solo eventos con precio y no agotados. */
-export const isEventAvailableForSale = (e: { price_min_incl_fees?: number | null; sold_out?: boolean | null }) =>
-  Number(e.price_min_incl_fees || 0) > 0 && e.sold_out !== true;
+/**
+ * ¿Quedan entradas a la venta? Si la vista trae has_real_availability (dato de Ticketmaster
+ * por nivel de precio), manda ese dato; si no, se usa precio > 0 y no agotado.
+ */
+export const isEventAvailableForSale = (e: { price_min_incl_fees?: number | null; sold_out?: boolean | null; has_real_availability?: boolean | null }) =>
+  e.sold_out !== true &&
+  (typeof e.has_real_availability === "boolean" ? e.has_real_availability : Number(e.price_min_incl_fees || 0) > 0);
 
 const AvailableToggle = ({ checked, onChange, className }: { checked: boolean; onChange: (v: boolean) => void; className?: string }) => {
   const { t } = useTranslation();
