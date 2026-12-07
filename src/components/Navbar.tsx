@@ -88,13 +88,13 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
               {t('Artistas')}
             </NavLink>
             <NavLink
-              to={localePath('/inspiration')}
+              to={localePath('/entrada-y-hotel')}
               className="text-foreground/80 hover:text-foreground transition-colors relative pb-1"
               activeClassName="text-foreground font-semibold nav-link-active"
-              onMouseEnter={() => handleMouseEnter('/inspiration')}
-              title={t('Ofertas de conciertos con hotel incluido')}
+              onMouseEnter={() => handleMouseEnter('/entrada-y-hotel')}
+              title={t('Precio total de entrada y hotel por persona')}
             >
-              {t('Inspiración')}
+              {t('Entrada + hotel')}
             </NavLink>
             <NavLink
               to={localePath('/destinos')}
@@ -192,13 +192,13 @@ const Navbar = ({ hideMobileTabBar = false }: NavbarProps = {}) => {
               {t('Artistas')}
             </NavLink>
             <NavLink
-              to={localePath('/inspiration')}
+              to={localePath('/entrada-y-hotel')}
               className="block text-foreground/80 hover:text-foreground transition-colors py-2 border-l-2 border-transparent pl-3"
               activeClassName="text-foreground font-semibold border-l-2 !border-accent"
               onClick={() => setIsMenuOpen(false)}
-              title={t('Ofertas de conciertos con hotel incluido')}
+              title={t('Precio total de entrada y hotel por persona')}
             >
-              {t('Inspiración')}
+              {t('Entrada + hotel')}
             </NavLink>
             <NavLink
               to={localePath('/destinos')}
