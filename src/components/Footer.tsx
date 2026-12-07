@@ -1,6 +1,8 @@
 import { NavLink } from "./NavLink";
 import { useTranslation } from "@/hooks/useTranslation";
 import FooterNewsletter from "./FooterNewsletter";
+import { COMPLIANCE } from "@/config/compliance";
+import { openCookiePreferences } from "@/lib/consent";
 
 // === INLINE SVG ICONS (replaces lucide-react for bundle optimization) ===
 const IconInstagram = ({ className = "" }: { className?: string }) => (
@@ -175,10 +177,12 @@ const Footer = () => {
           </div>
         </nav>
 
-        {/* Newsletter subscription */}
-        <div className="mb-12 pb-8 border-b border-border">
-          <FooterNewsletter />
-        </div>
+        {/* Newsletter subscription (desactivada hasta tener los datos del titular) */}
+        {COMPLIANCE.newsletterEnabled && (
+          <div className="mb-12 pb-8 border-b border-border">
+            <FooterNewsletter />
+          </div>
+        )}
         
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-12">
           {/* Brand */}
@@ -260,6 +264,27 @@ const Footer = () => {
                   {t('Política de Privacidad')}
                 </NavLink>
               </li>
+              {COMPLIANCE.legalPagesEnabled && (
+                <>
+                  <li>
+                    <NavLink to={localePath('/aviso-legal')} className="hover:text-foreground transition-colors">
+                      {locale === 'en' ? 'Legal Notice' : 'Aviso Legal'}
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to={localePath('/politica-cookies')} className="hover:text-foreground transition-colors">
+                      {locale === 'en' ? 'Cookie Policy' : 'Política de Cookies'}
+                    </NavLink>
+                  </li>
+                </>
+              )}
+              {COMPLIANCE.cookieBannerEnabled && (
+                <li>
+                  <button type="button" onClick={openCookiePreferences} className="hover:text-foreground transition-colors text-left">
+                    {locale === 'en' ? 'Cookie settings' : 'Configurar cookies'}
+                  </button>
+                </li>
+              )}
             </ul>
           </nav>
         </div>

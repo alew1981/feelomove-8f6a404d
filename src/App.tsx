@@ -6,6 +6,7 @@ import { useInstantSEO } from "@/hooks/useInstantSEO";
 import SeoFallbackLinks from "@/components/SeoFallbackLinks";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
+import { COMPLIANCE } from "@/config/compliance";
 
 // Lazy load Radix-heavy UI components to reduce initial JS execution time
 // These are not critical for first paint
@@ -35,6 +36,10 @@ const Favoritos = lazy(() => import("./pages/Favoritos"));
 const EntradaHotel = lazy(() => import("./pages/EntradaHotel"));
 const PoliticaPrivacidad = lazy(() => import("./pages/PoliticaPrivacidad"));
 const TerminosUso = lazy(() => import("./pages/TerminosUso"));
+const AvisoLegal = lazy(() => import("./pages/AvisoLegal"));
+const PoliticaCookies = lazy(() => import("./pages/PoliticaCookies"));
+const Newsletter = lazy(() => import("./pages/Newsletter"));
+const CookieBanner = lazy(() => import("@/components/CookieBanner"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 // Lazy load redirect components (legacy URL support only)
@@ -272,6 +277,9 @@ const App = () => (
                 <Route path="/inspiration" element={<Navigate to="/entrada-y-hotel" replace />} />
                 <Route path="/politica-privacidad" element={<PoliticaPrivacidad />} />
                 <Route path="/terminos-uso" element={<TerminosUso />} />
+                {COMPLIANCE.legalPagesEnabled && <Route path="/aviso-legal" element={<AvisoLegal />} />}
+                {COMPLIANCE.legalPagesEnabled && <Route path="/politica-cookies" element={<PoliticaCookies />} />}
+                <Route path="/newsletter" element={<Newsletter />} />
 
                 {/* EN routes - same components, locale detected from URL */}
                 <Route path="/en" element={<Index />} />
@@ -289,6 +297,9 @@ const App = () => (
                 <Route path="/en/about" element={<About />} />
                 <Route path="/en/privacy-policy" element={<PoliticaPrivacidad />} />
                 <Route path="/en/terms-of-use" element={<TerminosUso />} />
+                {COMPLIANCE.legalPagesEnabled && <Route path="/en/legal-notice" element={<AvisoLegal />} />}
+                {COMPLIANCE.legalPagesEnabled && <Route path="/en/cookie-policy" element={<PoliticaCookies />} />}
+                <Route path="/en/newsletter" element={<Newsletter />} />
                 
                 {/* Legacy singular routes - redirect to plural for SEO */}
                 <Route path="/concierto" element={<RedirectToConciertos />} />
@@ -305,7 +316,7 @@ const App = () => (
                 
                 {/* Legacy WordPress URLs - redirect to appropriate pages */}
                 <Route path="/privacidad" element={<Navigate to="/politica-privacidad" replace />} />
-                <Route path="/cookies" element={<Navigate to="/politica-privacidad" replace />} />
+                <Route path="/cookies" element={<Navigate to={COMPLIANCE.legalPagesEnabled ? "/politica-cookies" : "/politica-privacidad"} replace />} />
                 <Route path="/cart" element={<RedirectToConciertos />} />
                 <Route path="/cart/" element={<RedirectToConciertos />} />
                 <Route path="/wp-login.php" element={<RedirectToHome />} />
@@ -324,6 +335,7 @@ const App = () => (
                 <Route path="*" element={<NotFound />} />
               </Routes>
             </PageWrapper>
+            {COMPLIANCE.cookieBannerEnabled && <CookieBanner />}
            </Suspense>
         </LanguageProvider>
         </BrowserRouter>

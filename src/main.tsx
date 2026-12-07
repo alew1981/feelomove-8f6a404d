@@ -6,6 +6,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { CartProvider } from "./contexts/CartContext";
 import App from "./App.tsx";
 import "./index.css";
+import { initAnalytics } from "./lib/consent";
 
 // Configure QueryClient with optimized defaults for performance
 const queryClient = new QueryClient({
@@ -32,6 +33,9 @@ createRoot(document.getElementById("root")!).render(
     </HelmetProvider>
   </StrictMode>
 );
+
+// Analítica (GTM) según el consentimiento de cookies
+initAnalytics();
 
 // DEFER non-critical operations until after initial render
 // This improves LCP by not blocking the main thread during initial paint
