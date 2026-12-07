@@ -26,6 +26,8 @@ interface ListFiltersProps {
   months?: { value: string; label: string }[];
   sortOptions?: SortKey[];
   showVip?: boolean;
+  /** Interruptor "Con entradas disponibles" (no aplica a listas de ciudades) */
+  showAvailable?: boolean;
   searchPlaceholder?: string;
   className?: string;
 }
@@ -46,7 +48,7 @@ const chipClass = (active: boolean) =>
 
 const ListFilters = ({
   state, countries = [], eventCities, cities, genres, artists, months, sortOptions,
-  showVip = false, searchPlaceholder, className,
+  showVip = false, showAvailable = true, searchPlaceholder, className,
 }: ListFiltersProps) => {
   const { t, locale } = useTranslation();
   const { values, set, activeCount, clear } = state;
@@ -168,7 +170,7 @@ const ListFilters = ({
         {search(false)}
         {countryChips}
         {eventCities && <CityChips eventCities={eventCities} value={values.city} onChange={(c) => set("city", c)} />}
-        <AvailableToggle checked={values.available} onChange={(v) => set("available", v)} className="h-11 w-full justify-between" />
+        {showAvailable && <AvailableToggle checked={values.available} onChange={(v) => set("available", v)} className="h-11 w-full justify-between" />}
         {mobileSelects.length > 0 && (
           <button
             type="button"
@@ -202,8 +204,8 @@ const ListFilters = ({
         {search(true)}
         <div className="flex flex-wrap items-center gap-2">
           {countryChips}
-          {showCountries && <span className="w-px h-6 bg-border mx-1" aria-hidden="true" />}
-          <AvailableToggle checked={values.available} onChange={(v) => set("available", v)} />
+          {showCountries && showAvailable && <span className="w-px h-6 bg-border mx-1" aria-hidden="true" />}
+          {showAvailable && <AvailableToggle checked={values.available} onChange={(v) => set("available", v)} />}
           {vipChip}
         </div>
         {desktopSelects.length > 0 && (

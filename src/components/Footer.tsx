@@ -156,6 +156,16 @@ const Footer = () => {
                   </NavLink>
                 </li>
                 <li>
+                  <NavLink to={localePath('/pais/espana')} className="text-muted-foreground hover:text-foreground transition-colors">
+                    {t('Conciertos en España')}
+                  </NavLink>
+                </li>
+                <li>
+                  <NavLink to={localePath('/pais/paises-bajos')} className="text-muted-foreground hover:text-foreground transition-colors">
+                    {t('Conciertos en Países Bajos')}
+                  </NavLink>
+                </li>
+                <li>
                   <NavLink to="/musica" className="text-muted-foreground hover:text-foreground transition-colors">
                     {t('Géneros Musicales')}
                   </NavLink>

@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.2.0';
+const TRANSLATIONS_VERSION = '1.3.0';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -157,6 +157,14 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Ver entradas y fechas', 'See tickets and dates'],
   ['Todas', 'All'],
   ['Todos los países', 'All countries'],
+  ['Conciertos en Países Bajos', 'Concerts in the Netherlands'],
+  ['Conciertos en España', 'Concerts in Spain'],
+  ['Ver todas', 'See all'],
+  ['Ver país', 'See country'],
+  ['Ver todos los conciertos', 'See all concerts'],
+  ['Ciudades', 'Cities'],
+  ['Ver festivales', 'See festivals'],
+  ['Otros países', 'Other countries'],
   ['País', 'Country'],
   // Mobile navigation (fase 2)
   ['Navegación principal', 'Main navigation'],
