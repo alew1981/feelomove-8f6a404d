@@ -76,6 +76,16 @@ const PaisDetalle = () => {
     },
   });
 
+  // Países con destinos publicados (aparecen solos cuando se publica un mercado nuevo)
+  const { data: liveCountries = [] } = useQuery({
+    queryKey: ["countries-with-destinations"],
+    staleTime: CACHE_TTL.destinations,
+    queryFn: async () => {
+      const { data } = await db.from("mv_destinations_cards").select("country_code");
+      return Array.from(new Set((data || []).map((r: any) => r.country_code).filter(Boolean))) as string[];
+    },
+  });
+
   const stats = useMemo(() => {
     const list = cities || [];
     const concerts = list.reduce((s, c) => s + (c.concerts_count || 0), 0);
@@ -90,7 +100,7 @@ const PaisDetalle = () => {
 
   if (!valid) return <Navigate to={localePath("/destinos")} replace />;
 
-  const otherCountries = Object.keys(COUNTRY_NAMES).filter((c) => c !== code && (c === "ES" || c === "NL"));
+  const otherCountries = Object.keys(COUNTRY_NAMES).filter((c) => c !== code && liveCountries.includes(c));
   const heroImage = cities?.[0]?.sample_image_url || cities?.[0]?.sample_image_standard_url;
   const title = locale === "en" ? `Concerts in ${name}: tickets and hotels` : `Conciertos en ${name}: entradas y hotel`;
   const description =

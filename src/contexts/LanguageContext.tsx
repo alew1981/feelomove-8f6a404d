@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.5.0';
+const TRANSLATIONS_VERSION = '1.5.1';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -37,6 +37,10 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 /** Synchronous fallback for critical UI strings – avoids FOUC on /en/ first render */
 const CRITICAL_TRANSLATIONS = new Map<string, string>([
   // Navegación y compartir (2026-12-07)
+  ['Polonia', 'Poland'],
+  ['Suecia', 'Sweden'],
+  ['Italia', 'Italy'],
+  ['República Checa', 'Czech Republic'],
   ['Volver', 'Back'],
   ['Menú', 'Menu'],
   ['Compartir', 'Share'],
