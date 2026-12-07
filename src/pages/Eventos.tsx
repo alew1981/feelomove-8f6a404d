@@ -164,7 +164,7 @@ const Eventos = () => {
           </div>
           <div className="prose prose-lg max-w-none mb-12">
             <p className="text-muted-foreground leading-relaxed">
-              {t('Descubre todos los festivales y conciertos en España. Compra tus entradas y reserva tu hotel en el mismo lugar. Encuentra eventos de todos los géneros y ciudades.')}
+              {t('Descubre todos los festivales y conciertos en España y Europa. Compra tus entradas y reserva tu hotel en el mismo lugar. Encuentra eventos de todos los géneros y ciudades.')}
             </p>
           </div>
         </div>

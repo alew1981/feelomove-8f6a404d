@@ -141,7 +141,7 @@ export const useInstantSEO = () => {
     // Detect EN locale from path
     const isEN = cleanPath.startsWith('/en/') || cleanPath === '/en';
     
-    let title = 'FEELOMOVE+ | Entradas Conciertos y Festivales España';
+    let title = 'FEELOMOVE+ | Entradas Conciertos y Festivales España y Europa';
     
     // EN routes: strip /en/ prefix then match
     const effectivePath = isEN ? cleanPath.replace(/^\/en\/?/, '/') : cleanPath;

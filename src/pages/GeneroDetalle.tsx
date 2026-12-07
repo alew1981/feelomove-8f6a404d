@@ -279,7 +279,7 @@ const GeneroDetalle = () => {
   const seoDescription = useMemo(() => {
     const parts: string[] = [];
     if (locale === 'en') {
-      parts.push(`Discover the best ${genreName} concerts in Spain.`);
+      parts.push(`Discover the best ${genreName} concerts in Spain and Europe.`);
       const eventCount = events?.length || 0;
       if (eventCount > 0) {
         parts.push(`${eventCount} confirmed events${uniqueCitiesCount > 0 ? ` in ${uniqueCitiesCount} cities` : ''}.`);
@@ -292,7 +292,7 @@ const GeneroDetalle = () => {
       }
       parts.push('Buy tickets and book a hotel.');
     } else {
-      parts.push(`Descubre los mejores conciertos de ${genreName} en España.`);
+      parts.push(`Descubre los mejores conciertos de ${genreName} en España y Europa.`);
       const eventCount = events?.length || 0;
       if (eventCount > 0) {
         parts.push(`${eventCount} eventos confirmados${uniqueCitiesCount > 0 ? ` en ${uniqueCitiesCount} ciudades` : ''}.`);
@@ -323,13 +323,13 @@ const GeneroDetalle = () => {
 
   // Clean title (no %20)
   const cleanGenreName = genreName.replace(/%20/g, ' ');
-  const pageTitle = locale === 'en' ? `${cleanGenreName} Concerts in Spain 2025` : `Conciertos de ${cleanGenreName} en España 2025`;
+  const pageTitle = locale === 'en' ? `${cleanGenreName} Concerts in Spain and Europe 2026` : `Conciertos de ${cleanGenreName} en España y Europa 2026`;
 
   // Generate JSON-LD structured data for genre (ItemList with complete Event objects for Google)
   const jsonLdData = useMemo(() => ({
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": locale === 'en' ? `${cleanGenreName} Concerts in Spain` : `Conciertos de ${cleanGenreName} en España`,
+    "name": locale === 'en' ? `${cleanGenreName} Concerts in Spain and Europe` : `Conciertos de ${cleanGenreName} en España y Europa`,
     "description": seoDescription,
     "url": canonicalUrl,
     "numberOfItems": events?.length || 0,
@@ -352,9 +352,7 @@ const GeneroDetalle = () => {
           "address": {
             "@type": "PostalAddress",
             "streetAddress": event.venue_name || "Recinto del evento",
-            "addressLocality": event.venue_city,
-            "addressRegion": "España",
-            "addressCountry": "ES"
+            "addressLocality": event.venue_city
           }
         },
         "organizer": {

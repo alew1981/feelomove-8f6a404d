@@ -242,7 +242,7 @@ const Hero = () => {
             src={getHeroImage(1200, 70)}
             srcSet={`${getHeroImage(800, 70)} 800w, ${getHeroImage(1200, 70)} 1200w, ${getHeroImage(1600, 65)} 1600w`}
             sizes="100vw"
-            alt="Conciertos y festivales en España - FEELOMOVE+"
+            alt="Conciertos y festivales en España y Europa - FEELOMOVE+"
             className="hero-image w-full h-full object-cover"
             loading="eager"
             decoding="sync"
@@ -258,7 +258,7 @@ const Hero = () => {
       <div className="container mx-auto px-4 z-10 text-center pt-24 pb-6 md:pt-32 md:pb-20">
         <div className="animate-fade-in">
           <h1 className="text-[32px] leading-tight md:text-6xl lg:text-7xl font-extrabold mb-3 md:mb-6 text-white tracking-tight">
-            {t('Entradas para Conciertos y Festivales en España')}
+            {t('Entradas para Conciertos y Festivales en España y Europa')}
             <br />
             <span className="text-accent">{t('+ Hotel. Todo Resuelto.')}</span>
           </h1>

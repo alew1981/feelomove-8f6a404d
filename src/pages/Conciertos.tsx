@@ -220,8 +220,8 @@ const Conciertos = () => {
   const jsonLd = events && events.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": locale === 'en' ? "Concerts in Spain 2026" : "Conciertos en España 2026",
-    "description": locale === 'en' ? "List of concerts and music events in Spain. Buy tickets and book hotels." : "Listado de conciertos y eventos musicales en España. Compra entradas y reserva hotel.",
+    "name": locale === 'en' ? "Concerts in Spain and Europe 2026" : "Conciertos en España y Europa 2026",
+    "description": locale === 'en' ? "List of concerts and music events in Spain and Europe. Buy tickets and book hotels." : "Listado de conciertos y eventos musicales en España y Europa. Compra entradas y reserva hotel.",
     "url": "https://feelomove.com/conciertos",
     "numberOfItems": events.length,
     "itemListElement": events.slice(0, 20).filter(e => e.event_date && !e.event_date.startsWith('9999')).map((event, index) => ({
@@ -245,9 +245,7 @@ const Conciertos = () => {
           "address": {
             "@type": "PostalAddress",
             "streetAddress": event.venue_name || "",
-            "addressLocality": event.venue_city,
-            "addressRegion": locale === 'en' ? "Spain" : "España",
-            "addressCountry": "ES"
+            "addressLocality": event.venue_city
           }
         },
         "organizer": {
@@ -274,8 +272,8 @@ const Conciertos = () => {
   return (
     <>
       <SEOHead
-        title={locale === 'en' ? "Concerts in Spain 2026 — Official Tickets" : "Conciertos en España 2026 — Entradas Oficiales"}
-        description={locale === 'en' ? "All concerts in Spain 2026. Tickets for Madrid, Barcelona, Seville, Valencia and more. Book tickets + hotel at FEELOMOVE+." : "Todos los conciertos en España 2026. Entradas para Madrid, Barcelona, Sevilla, Valencia y más. Reserva entrada + hotel en FEELOMOVE+."}
+        title={locale === 'en' ? "Concerts in Spain and Europe 2026 — Tickets & Hotels" : "Conciertos en España y Europa 2026 — Entradas y Hotel"}
+        description={locale === 'en' ? "All concerts in Spain and Europe 2026. Tickets for Madrid, Barcelona, Amsterdam, Valencia and more. Book tickets + hotel at FEELOMOVE+." : "Todos los conciertos en España y Europa 2026. Entradas para Madrid, Barcelona, Ámsterdam, Valencia y más. Reserva entrada + hotel en FEELOMOVE+."}
         canonical={locale === 'en' ? "/en/tickets" : "/conciertos"}
         keywords={locale === 'en' ? "concerts spain 2026, concert tickets madrid, concerts barcelona, rock pop indie" : "conciertos españa 2026, entradas conciertos madrid, conciertos barcelona, rock pop indie"}
         pageType="CollectionPage"
@@ -298,7 +296,7 @@ const Conciertos = () => {
           {/* Hero Image - hidden on mobile for faster content access */}
           <div className="hidden md:block">
             <PageHero 
-              title={t("Conciertos en España")} 
+              title={t("Conciertos en España y Europa")} 
               subtitle={t("Entradas y hoteles para los mejores conciertos")}
               imageUrl={heroImage} 
               priority={true}
@@ -307,7 +305,7 @@ const Conciertos = () => {
           
           {/* Mobile Header - compact */}
           <div className="md:hidden mb-3">
-            <h1 className="text-xl font-bold text-foreground">{t("Conciertos en España")}</h1>
+            <h1 className="text-xl font-bold text-foreground">{t("Conciertos en España y Europa")}</h1>
             <p className="text-sm text-muted-foreground">{filteredAndSortedEvents.length} {t("conciertos disponibles")}</p>
           </div>
 
@@ -335,13 +333,13 @@ const Conciertos = () => {
           
           {/* Desktop H2 */}
           <h2 className="hidden md:block text-2xl font-semibold text-foreground mt-6 mb-4">
-            {t("Próximos eventos y conciertos destacados en España")}
+            {t("Próximos eventos y conciertos destacados en España y Europa")}
           </h2>
           
           {/* Description - desktop only */}
           <div className="hidden md:block prose prose-lg max-w-none mb-6" style={{ contentVisibility: 'auto', containIntrinsicSize: '0 80px' }}>
             <p className="text-muted-foreground leading-relaxed">
-              {t("Descubre todos los conciertos en España. Desde rock y pop hasta indie y electrónica. Encuentra tu concierto perfecto y reserva hotel en la misma ciudad.")}
+              {t("Descubre todos los conciertos en España y Europa. Desde rock y pop hasta indie y electrónica. Encuentra tu concierto perfecto y reserva hotel en la misma ciudad.")}
             </p>
           </div>
 

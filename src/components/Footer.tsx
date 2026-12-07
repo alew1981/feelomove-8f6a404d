@@ -187,12 +187,12 @@ const Footer = () => {
             <span className="font-semibold mb-4 block">{t('Explorar')}</span>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>
-                <NavLink to={localePath('/conciertos')} className="hover:text-foreground transition-colors" title={t('Ver todos los conciertos en España')}>
+                <NavLink to={localePath('/conciertos')} className="hover:text-foreground transition-colors" title={t('Ver todos los conciertos en España y Europa')}>
                   {t('Conciertos')}
                 </NavLink>
               </li>
               <li>
-                <NavLink to={localePath('/festivales')} className="hover:text-foreground transition-colors" title={t('Descubre festivales de música en España')}>
+                <NavLink to={localePath('/festivales')} className="hover:text-foreground transition-colors" title={t('Descubre festivales de música en España y Europa')}>
                   {t('Festivales')}
                 </NavLink>
               </li>
@@ -202,7 +202,7 @@ const Footer = () => {
                 </NavLink>
               </li>
               <li>
-                <NavLink to={localePath('/artistas')} className="hover:text-foreground transition-colors" title={t('Ver artistas con conciertos en España')}>
+                <NavLink to={localePath('/artistas')} className="hover:text-foreground transition-colors" title={t('Ver artistas con conciertos en España y Europa')}>
                   {t('Artistas')}
                 </NavLink>
               </li>

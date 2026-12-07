@@ -1,6 +1,7 @@
 import { useMemo, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { EventStatusType } from "./EventStatusBanner";
+import { countryCode } from "@/utils/country";
 
 interface EventLocation {
   name: string;
@@ -260,7 +261,7 @@ export const EventSeo = ({
         '@type': 'PostalAddress',
         streetAddress: escapeJsonLdString(location.streetAddress) || locationName,
         addressLocality: locationCity,
-        addressRegion: locationCity, // Use city as region for Spain
+        addressRegion: locationCity,
         postalCode: location.postalCode || undefined,
         addressCountry: location.country || 'ES',
       },
@@ -566,7 +567,7 @@ export const createEventSeoProps = (eventData: {
       streetAddress: eventData.venue_address || undefined,
       city: venueCity,
       postalCode: eventData.venue_postal_code || undefined,
-      country: 'ES',
+      country: countryCode((eventData as any).venue_country),
       latitude: eventData.venue_latitude || undefined,
       longitude: eventData.venue_longitude || undefined,
       url: eventData.venue_url || undefined,
@@ -575,7 +576,7 @@ export const createEventSeoProps = (eventData: {
     offers: {
       lowPrice: eventData.price_min_incl_fees || 0,
       highPrice: eventData.price_max_incl_fees || undefined,
-      currency: 'EUR',
+      currency: (eventData as any).currency || 'EUR',
       url: options.url,
       availability,
       validFrom: eventData.on_sale_date || undefined,

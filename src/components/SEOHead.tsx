@@ -185,7 +185,7 @@ const organizationSchema = {
     "width": 512,
     "height": 512
   },
-  "description": "Plataforma líder para reservar entradas de conciertos, festivales y hoteles en España. Gestión integral de movilidad y alojamiento para eventos musicales.",
+  "description": "Plataforma líder para reservar entradas de conciertos, festivales y hoteles en España y Europa. Gestión integral de movilidad y alojamiento para eventos musicales.",
   "sameAs": [
     "https://www.instagram.com/feelomove/",
     "https://x.com/feelomove",

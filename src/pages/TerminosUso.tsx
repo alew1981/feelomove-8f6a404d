@@ -39,7 +39,7 @@ const TerminosUso = () => {
 
                   <section>
                     <h2 className="text-xl font-semibold text-foreground">1. About FEELOMOVE+</h2>
-                    <p>FEELOMOVE+ is a concert and festival information platform that helps users discover live music events in Spain and find nearby accommodation. We are an <strong>information aggregator</strong> — we do not sell tickets or accommodation directly.</p>
+                    <p>FEELOMOVE+ is a concert and festival information platform that helps users discover live music events in Spain and Europe and find nearby accommodation. We are an <strong>information aggregator</strong> — we do not sell tickets or accommodation directly.</p>
                   </section>
 
                   <section>
@@ -106,7 +106,7 @@ const TerminosUso = () => {
 
                   <section>
                     <h2 className="text-xl font-semibold text-foreground">1. Sobre FEELOMOVE+</h2>
-                    <p>FEELOMOVE+ es una plataforma de información sobre conciertos y festivales que ayuda a los usuarios a descubrir eventos de música en vivo en España y encontrar alojamiento cercano. Somos un <strong>agregador de información</strong> — no vendemos entradas ni alojamiento directamente.</p>
+                    <p>FEELOMOVE+ es una plataforma de información sobre conciertos y festivales que ayuda a los usuarios a descubrir eventos de música en vivo en España y Europa y encontrar alojamiento cercano. Somos un <strong>agregador de información</strong> — no vendemos entradas ni alojamiento directamente.</p>
                   </section>
 
                   <section>

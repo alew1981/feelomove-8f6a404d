@@ -84,21 +84,20 @@ const DestinoDetalle = () => {
   });
 
   // Fetch city image from lite_tbl_city_mapping
-  const { data: cityImage } = useQuery({
-    queryKey: ["city-image", citySlug],
+  const { data: cityInfo } = useQuery({
+    queryKey: ["city-info", citySlug],
     queryFn: async () => {
       const { data } = await supabase
         .from("lite_tbl_city_mapping")
-        .select("ticketmaster_city, imagen_ciudad")
-        .not("imagen_ciudad", "is", null);
+        .select("ticketmaster_city, imagen_ciudad, country_code");
       
       if (!data) return null;
       
       // Find the city that matches the slug
-      const match = data.find(c => 
+      const match = (data as any[]).find(c => 
         c.ticketmaster_city?.toLowerCase().replace(/\s+/g, '-') === citySlug.toLowerCase()
       );
-      return match?.imagen_ciudad || null;
+      return match ? { image: match.imagen_ciudad || null, country: match.country_code || "ES" } : null;
     },
     enabled: !!citySlug,
   });
@@ -150,7 +149,7 @@ const DestinoDetalle = () => {
   const cityName = events[0]?.venue_city || cityNameFromSlug;
   
   // Get hero image - prefer city image, fallback to first event
-  const heroImage = cityImage || events[0]?.image_large_url || events[0]?.image_standard_url;
+  const heroImage = cityInfo?.image || events[0]?.image_large_url || events[0]?.image_standard_url;
 
   // Extract unique genres and artists for filters
   const genres = useMemo(() => {
@@ -292,8 +291,7 @@ const DestinoDetalle = () => {
               "@type": "PostalAddress",
               "streetAddress": event.venue_name || "Recinto del evento",
               "addressLocality": cityName,
-              "addressRegion": "España",
-              "addressCountry": "ES"
+              "addressCountry": cityInfo?.country || "ES"
             }
           },
           "organizer": {
@@ -326,7 +324,7 @@ const DestinoDetalle = () => {
       "numberOfItems": events?.length || 0,
       "itemListElement": itemList
     };
-  }, [cityName, citySlug, seoDescription, events]);
+  }, [cityName, citySlug, seoDescription, events, cityInfo]);
 
   // BreadcrumbList JSON-LD
   const breadcrumbJsonLd = {
