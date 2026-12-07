@@ -1,4 +1,5 @@
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import { packSummary, formatEur } from "@/lib/packPricing";
 import { useState, useEffect, useMemo, useRef, lazy, Suspense, memo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -286,7 +287,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toggleFavorite, isFavorite } = useFavorites();
-  const { cart, addTickets, addHotel, removeTicket, removeHotel, getTotalPrice, getTotalTickets, clearCart } = useCart();
+  const { cart, addTickets, addHotel, removeTicket, removeHotel, getTotalTickets, clearCart } = useCart();
 
   // Ref for stable cart access in handlers
   const cartRef = useRef(cart);
@@ -987,8 +988,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
   const isEventInCart = cart?.event_id === eventDetails.event_id;
   const totalPersons = getTotalTickets();
-  const totalPrice = getTotalPrice();
-  const pricePerPerson = totalPersons > 0 ? totalPrice / totalPersons : 0;
+  // Cálculo único del pack (igual que en la página Entrada + hotel)
+  const pack = packSummary(cart?.tickets || [], cart?.hotel?.total_price || 0);
+  const totalPrice = pack.total;
+  const pricePerPerson = pack.perPerson;
 
   // URL de imagen optimizada para og:image (1200x630 para social sharing)
   // Usando ImageKit CDN en lugar de weserv.nl
@@ -2043,12 +2046,13 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       <div className="pt-4 border-t-2 space-y-3">
                         <div className="text-center">
                           <p className="text-sm text-muted-foreground mb-1">{t('Total por persona')}</p>
-                          <span className="text-3xl font-black text-foreground">€{pricePerPerson.toFixed(2)}</span>
+                          <span className="text-3xl font-black text-foreground">{formatEur(pricePerPerson)}</span>
+                          {cart.hotel && <p className="text-xs text-muted-foreground mt-1">{t('Entrada + mitad de la habitación doble')}</p>}
                         </div>
 
                         <div className="flex items-center justify-between pt-2">
-                          <span className="text-sm text-muted-foreground">Total ({totalPersons} {t('personas')})</span>
-                          <span className="text-base font-bold text-accent">€{totalPrice.toFixed(2)}</span>
+                          <span className="text-sm text-muted-foreground">{t('Total')} ({totalPersons} {totalPersons === 1 ? t('entrada') : t('entradas')}{cart.hotel ? ` + ${t('hotel')}` : ''})</span>
+                          <span className="text-base font-bold text-accent">{formatEur(totalPrice)}</span>
                         </div>
                       </div>
                     </>

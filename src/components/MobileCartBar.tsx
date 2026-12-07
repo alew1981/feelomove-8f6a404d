@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { packSummary } from "@/lib/packPricing";
 import { ShoppingCart, ChevronUp, ChevronDown, Trash2, Check, Building2, Ticket, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
@@ -18,17 +19,19 @@ interface MobileCartBarProps {
 const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPrice }: MobileCartBarProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const { t } = useTranslation();
-  const { cart, removeTicket, removeHotel, getTotalPrice, getTotalTickets } = useCart();
+  const { cart, removeTicket, removeHotel, getTotalTickets } = useCart();
 
   // Only show cart if it belongs to the current event
   const isCurrentEventCart = cart && eventId && cart.event_id === eventId;
   
   const totalTickets = getTotalTickets();
-  const totalPrice = getTotalPrice();
+  // Cálculo único del pack (igual que en la ficha y en Entrada + hotel)
+  const pack = packSummary(cart?.tickets || [], cart?.hotel?.total_price || 0);
+  const totalPrice = pack.total;
   const hasHotel = !!cart?.hotel;
   const hasTickets = totalTickets > 0;
   const hasItems = hasTickets || hasHotel;
-  const pricePerPerson = totalTickets > 0 ? totalPrice / totalTickets : (hasHotel ? totalPrice : 0);
+  const pricePerPerson = pack.perPerson;
 
   const scrollToHotels = () => {
     track("view_hotels", { placement: "sticky_mobile", event_id: eventId });
@@ -231,7 +234,7 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
                   )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground text-sm">
-                      {t('Total')}{hasTickets ? ` (${totalTickets} ${t('personas')})` : ''}
+                      {t('Total')}{hasTickets ? ` (${totalTickets} ${totalTickets === 1 ? t('entrada') : t('entradas')}${hasHotel ? ` + ${t('hotel')}` : ''})` : ''}
                     </span>
                     <span className="font-black text-accent text-lg">€{totalPrice.toFixed(2)}</span>
                   </div>
