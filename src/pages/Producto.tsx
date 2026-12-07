@@ -13,6 +13,7 @@ import Navbar from "@/components/Navbar";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import TrustBenefits from "@/components/TrustBenefits";
 import ProductoSkeleton from "@/components/ProductoSkeleton";
+import ArtistFallbackRedirect from "@/components/ArtistFallbackRedirect";
 import CollapsibleBadges from "@/components/CollapsibleBadges";
 import { EventStatusBanner, getEventStatus } from "@/components/EventStatusBanner";
 import { EventSeo, createEventSeoProps } from "@/components/EventSeo";
@@ -811,7 +812,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
       : 'Esta página no existe o el evento ya no está disponible.';
 
     return (
-      <>
+      <ArtistFallbackRedirect slug={routeSlug || ""} locale={locale}>
         <SEOHead
           title={locale === 'en' ? 'Event not found' : 'Evento no encontrado'}
           description={notFoundMsg}
@@ -833,7 +834,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
             <Footer />
           </Suspense>
         </div>
-      </>
+      </ArtistFallbackRedirect>
     );
   }
 

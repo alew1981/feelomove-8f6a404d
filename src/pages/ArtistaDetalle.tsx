@@ -24,6 +24,7 @@ import { useArtistContent } from "@/hooks/useArtistContent";
 import { useArtistSchema } from "@/hooks/useArtistSchema";
 import ArtistRichContent from "@/components/ArtistRichContent";
 import { Helmet } from "react-helmet-async";
+import ArtistFallbackRedirect from "@/components/ArtistFallbackRedirect";
 
 // Helper to generate slug from name (accent-insensitive)
 const generateSlug = (name: string): string => {
@@ -373,7 +374,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
       : 'Este artista no tiene conciertos disponibles actualmente.';
 
     return (
-      <>
+      <ArtistFallbackRedirect slug={rawSlug || ""} locale={locale}>
         <SEOHead
           title={locale === 'en' ? 'Artist not found' : 'Artista no encontrado'}
           description={notFoundMsg}
@@ -393,7 +394,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
           </main>
           <Footer />
         </div>
-      </>
+      </ArtistFallbackRedirect>
     );
   }
 
