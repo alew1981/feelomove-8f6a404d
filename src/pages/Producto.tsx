@@ -1,4 +1,6 @@
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import { nuiteeHotelUrl } from "@/lib/hotelDeeplink";
+import { track } from "@/lib/track";
 import { packSummary, formatEur } from "@/lib/packPricing";
 import { useState, useEffect, useMemo, useRef, lazy, Suspense, memo } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -991,12 +993,26 @@ const Producto = ({ slugProp }: ProductoProps) => {
       total_price: pricePerNight * nights,
       image: hotel.hotel_main_photo || hotel.hotel_thumbnail || "/placeholder.svg",
       description: hotel.hotel_description || "Hotel confortable cerca del venue",
-      checkin_date: (eventDetails as any).package_checkin || formatDateISO(eventDate),
+      // Fechas reales de la tarifa (lite_tbl_event_hotel_prices); si faltan, noche del evento
+      checkin_date: hotel.checkin_date || (eventDetails as any).package_checkin || formatDateISO(eventDate),
       checkout_date:
+        hotel.checkout_date ||
         (eventDetails as any).package_checkout ||
         formatDateISO(new Date(eventDate.getTime() + nights * 24 * 60 * 60 * 1000)),
     });
   };
+
+  // Enlace directo a la ficha del hotel elegido en Nuitee (antes usaba destination_deeplink,
+  // una columna que no existe en las vistas: el botón "Reservar hotel" no llevaba a ningún sitio)
+  const cartHotelUrl =
+    cart?.hotel && cart.event_id === eventDetails.event_id
+      ? nuiteeHotelUrl({
+          hotelId: cart.hotel.hotel_id,
+          checkin: cart.hotel.checkin_date,
+          checkout: cart.hotel.checkout_date,
+          locale,
+        })
+      : undefined;
 
   const isEventInCart = cart?.event_id === eventDetails.event_id;
   const totalPersons = getTotalTickets();
@@ -2070,9 +2086,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
                             asChild
                           >
                             <a
-                              href={(eventDetails as any).destination_deeplink || "#"}
+                              href={cartHotelUrl || "#"}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={() => track("click_hotel", { placement: "desktop_cart", event_id: eventDetails.event_id, hotel_name: cart.hotel?.hotel_name, hotel_price: cart.hotel?.total_price })}
                             >
                               {t('Reservar Hotel')}
                             </a>
@@ -2157,7 +2174,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
             <MobileCartBar
               eventId={eventDetails.event_id || undefined}
               eventUrl={(eventDetails as any).event_url}
-              hotelUrl={(eventDetails as any).destination_deeplink}
+              hotelUrl={cartHotelUrl}
               eventName={eventDetails.event_name || undefined}
               canBuy={isEventAvailable && !isUnavailable && !!(eventDetails as any).event_url}
               minPrice={minPrice}
