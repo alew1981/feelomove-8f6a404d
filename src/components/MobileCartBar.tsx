@@ -155,28 +155,28 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
           {!isExpanded && (
             <div className="bg-foreground px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-1 grid gap-2 grid-cols-2">
               {hasTickets && eventUrl ? (
-                <Button asChild className="h-12 bg-accent text-accent-foreground hover:bg-accent/90 font-bold text-sm">
+                <Button asChild className="h-12 bg-accent text-accent-foreground hover:bg-accent/90 font-bold text-[13px] px-2 whitespace-nowrap">
                   <a href={eventUrl} target="_blank" rel="noopener noreferrer" onClick={() => track("click_ticket", { placement: "mobile_cart_collapsed", event_id: eventId })}>
-                    <Ticket className="h-4 w-4 mr-1" />
+                    <Ticket className="h-4 w-4 mr-1 shrink-0 hidden min-[400px]:inline" />
                     {t('Reservar Entradas')}
                   </a>
                 </Button>
               ) : (
-                <Button type="button" onClick={() => document.getElementById("tickets-section")?.scrollIntoView({ behavior: "smooth", block: "start" })} variant="outline" className="h-12 border-2 border-background bg-transparent text-background hover:bg-background hover:text-foreground font-bold text-sm">
-                  <Ticket className="h-4 w-4 mr-1" />
+                <Button type="button" onClick={() => document.getElementById("tickets-section")?.scrollIntoView({ behavior: "smooth", block: "start" })} variant="outline" className="h-12 border-2 border-background bg-transparent text-background hover:bg-background hover:text-foreground font-bold text-[13px] px-2 whitespace-nowrap">
+                  <Ticket className="h-4 w-4 mr-1 shrink-0 hidden min-[400px]:inline" />
                   {t('Añadir entradas')}
                 </Button>
               )}
               {hasHotel && hotelUrl ? (
-                <Button asChild className={cn("h-12 font-bold text-sm", hasTickets ? "border-2 border-accent bg-transparent text-accent hover:bg-accent hover:text-accent-foreground" : "bg-accent text-accent-foreground hover:bg-accent/90")}>
+                <Button asChild className={cn("h-12 font-bold text-[13px] px-2 whitespace-nowrap", hasTickets ? "border-2 border-accent bg-transparent text-accent hover:bg-accent hover:text-accent-foreground" : "bg-accent text-accent-foreground hover:bg-accent/90")}>
                   <a href={hotelUrl} target="_blank" rel="noopener noreferrer" onClick={() => track("click_hotel", { placement: "mobile_cart_collapsed", event_id: eventId, hotel_name: cart.hotel?.hotel_name, hotel_price: cart.hotel?.total_price })}>
-                    <Building2 className="h-4 w-4 mr-1" />
+                    <Building2 className="h-4 w-4 mr-1 shrink-0 hidden min-[400px]:inline" />
                     {t('Reservar Hotel')}
                   </a>
                 </Button>
               ) : (
-                <Button type="button" onClick={scrollToHotels} variant="outline" className="h-12 border-2 border-background bg-transparent text-background hover:bg-background hover:text-foreground font-bold text-sm">
-                  <Building2 className="h-4 w-4 mr-1" />
+                <Button type="button" onClick={scrollToHotels} variant="outline" className="h-12 border-2 border-background bg-transparent text-background hover:bg-background hover:text-foreground font-bold text-[13px] px-2 whitespace-nowrap">
+                  <Building2 className="h-4 w-4 mr-1 shrink-0 hidden min-[400px]:inline" />
                   {t('Añadir hotel')}
                 </Button>
               )}
