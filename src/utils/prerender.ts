@@ -56,6 +56,8 @@ const esc = (s: string) =>
 
 const slugify = (s: string) =>
   s
+    // ł/ø/ß/đ/æ/œ/þ: NFD no las descompone y la BD sí (unaccent)
+    .replace(/[łŁøØßđĐæÆœŒþÞ]/g, (c) => ({ ł: "l", Ł: "l", ø: "o", Ø: "o", ß: "ss", đ: "d", Đ: "d", æ: "ae", Æ: "ae", œ: "oe", Œ: "oe", þ: "th", Þ: "th" } as Record<string, string>)[c] || c)
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
