@@ -464,7 +464,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
       const t = T[lang];
       const title =
         lang === "es"
-          ? `Conciertos y festivales en ${c.city_name} ${new Date().getFullYear()} – Entradas + hotel`
+          ? `Conciertos y festivales en ${c.city_name} ${(() => { const ys = [...new Set(list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100))].sort(); return ys.length > 1 ? `${ys[0]}-${ys[ys.length - 1]}` : String(ys[0] ?? new Date().getFullYear()); })()} – Entradas + hotel`
           : `Concerts & Festivals in ${c.city_name} – Tickets + Hotel`;
       const description =
         lang === "es"
@@ -476,6 +476,9 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/destinations" : "/destinos"}">${t.destinations}</a></nav>` +
           `<h1>${lang === "es" ? `Conciertos y festivales en ${esc(c.city_name)}` : `Concerts and festivals in ${esc(c.city_name)}`}</h1>` +
           `<p>${esc(description)}</p>` +
+          `<p>${esc(lang === "es"
+            ? `Compra tus entradas para conciertos y festivales en ${c.city_name} y reserva hotel cerca del recinto en el mismo sitio, para disfrutar de la noche sin preocuparte por la vuelta.`
+            : `Buy tickets for concerts and festivals in ${c.city_name} and book a hotel near the venue in the same place, so you can enjoy the night without worrying about getting home.`)}</p>` +
           `<h2>${t.upcoming}</h2>` +
           eventList(list, lang, 150),
       );

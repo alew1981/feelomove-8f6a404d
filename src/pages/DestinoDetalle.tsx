@@ -310,12 +310,12 @@ const DestinoDetalle = () => {
           {/* This prevents Soft 404 by providing substantial text content */}
            <div className="mb-6 p-5 bg-muted/30 rounded-xl border border-border/50">
             <h2 className="text-lg font-semibold text-foreground mb-2">
-              {t('Conciertos y Festivales en')} {cityName}
+              {locale === 'en' ? `Concerts and festivals in ${cityName}` : `Conciertos y festivales en ${cityName}`}
             </h2>
             <p className="text-muted-foreground leading-relaxed mb-3">
               {locale === 'en' 
-                ? <>Find tickets for upcoming <strong>concerts and festivals in {cityName}</strong> and add a hotel near the venue to make a trip of it.</>
-                : <>Encuentra entradas para los próximos <strong>conciertos y festivales en {cityName}</strong> y añade un hotel cerca del recinto para tu escapada.</>
+                ? <>Buy tickets for <strong>concerts and festivals in {cityName}</strong> and book a hotel near the venue in the same place, so you can enjoy the night without worrying about getting home.</>
+                : <>Compra tus entradas para <strong>conciertos y festivales en {cityName}</strong> y reserva hotel cerca del recinto en el mismo sitio, para disfrutar de la noche sin preocuparte por la vuelta.</>
               }
             </p>
             <p className="text-muted-foreground leading-relaxed">
