@@ -412,6 +412,23 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
         pageType="ItemPage"
         preloadImage={heroImage}
       />
+      {/* FAQPage desde la ficha si la vista de schema aún no la trae (fichas nuevas hasta el refresco) */}
+      {!(isEnglish ? artistSchema?.faq_schema_en : artistSchema?.faq_schema_es) &&
+        ((isEnglish ? artistContent?.faq_en : artistContent?.faq_es) || []).length > 0 && (
+          <Helmet>
+            <script type="application/ld+json">
+              {JSON.stringify({
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                mainEntity: ((isEnglish ? artistContent?.faq_en : artistContent?.faq_es) || []).map((f) => ({
+                  "@type": "Question",
+                  name: f.q,
+                  acceptedAnswer: { "@type": "Answer", text: f.a },
+                })),
+              })}
+            </script>
+          </Helmet>
+        )}
       {artistSchema && (
         <Helmet>
           {artistSchema.music_group_schema && (

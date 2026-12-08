@@ -1,3 +1,4 @@
+import { SEASON } from "@/lib/season";
 import { isEventAvailableForSale } from "@/components/AvailableToggle";
 import ListFilters, { countCountries } from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
@@ -470,10 +471,10 @@ const Festivales = () => {
   return (
     <>
       <SEOHead
-        title={locale === 'en' ? "Music Festivals Spain and Europe 2026 — Tickets & Hotels" : "Festivales de Música España y Europa 2026 — Entradas y Hoteles"}
-        description={locale === 'en' ? "The best music festivals in Spain and Europe 2026. Buy tickets and book a hotel near the venue at FEELOMOVE+." : "Los mejores festivales de música en España y Europa 2026. Compra entradas y reserva hotel cerca del recinto en FEELOMOVE+."}
+        title={locale === 'en' ? `Music Festivals Spain and Europe ${SEASON} — Tickets & Hotels` : `Festivales de Música España y Europa ${SEASON} — Entradas y Hoteles`}
+        description={locale === 'en' ? `The best music festivals in Spain and Europe ${SEASON}. Buy tickets and book a hotel near the venue at FEELOMOVE+.` : `Los mejores festivales de música en España y Europa ${SEASON}. Compra entradas y reserva hotel cerca del recinto en FEELOMOVE+.`}
         canonical={locale === 'en' ? "/en/festivals" : "/festivales"}
-        keywords={locale === 'en' ? "festivals spain 2026, music festivals, summer festivals, festivals madrid, festivals barcelona" : "festivales españa 2026, festivales música, festivales verano, festivales madrid, festivales barcelona"}
+        keywords={locale === 'en' ? `festivals spain ${SEASON}, music festivals, summer festivals, festivals madrid, festivals barcelona` : `festivales españa ${SEASON}, festivales música, festivales verano, festivales madrid, festivales barcelona`}
         pageType="CollectionPage"
         jsonLd={jsonLd || undefined}
         breadcrumbs={[
