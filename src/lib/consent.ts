@@ -45,9 +45,36 @@ export function getConsent(): ConsentState | null {
   }
 }
 
+/**
+ * Tráfico interno (Alex y equipo): con ?fm_interno=1 en cualquier URL, este navegador queda
+ * marcado y no carga GTM (ni GA4, Matomo ni OpenReplay), aunque cambie la IP.
+ * ?fm_interno=0 quita la marca. Se guarda en localStorage y en una cookie de 2 años.
+ */
+const INTERNAL_KEY = 'fm_interno';
+export function isInternalVisitor(): boolean {
+  try {
+    const p = new URLSearchParams(location.search).get(INTERNAL_KEY);
+    if (p === '1') {
+      localStorage.setItem(INTERNAL_KEY, '1');
+      document.cookie = `${INTERNAL_KEY}=1; max-age=${60 * 60 * 24 * 730}; path=/; SameSite=Lax`;
+    } else if (p === '0') {
+      localStorage.removeItem(INTERNAL_KEY);
+      document.cookie = `${INTERNAL_KEY}=; max-age=0; path=/`;
+    }
+    return localStorage.getItem(INTERNAL_KEY) === '1' || /(?:^|;\s*)fm_interno=1/.test(document.cookie);
+  } catch {
+    return false;
+  }
+}
+
 let gtmLoaded = false;
 function loadGTM() {
   if (gtmLoaded) return;
+  if (isInternalVisitor()) {
+    gtmLoaded = true;
+    console.info('[Feelomove] Tráfico interno: analítica desactivada en este navegador (?fm_interno=0 para reactivarla).');
+    return;
+  }
   gtmLoaded = true;
   dl().push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
   const s = document.createElement('script');
@@ -93,6 +120,8 @@ export function openCookiePreferences() {
 /** Se llama una vez al arrancar la app */
 export function initAnalytics() {
   if (typeof window === 'undefined') return;
+  // Marca/desmarca tráfico interno al llegar con ?fm_interno=1|0
+  isInternalVisitor();
 
   if (!COMPLIANCE.cookieBannerEnabled) {
     // Comportamiento anterior (sin banner): carga en la primera interacción o a los 3 s
