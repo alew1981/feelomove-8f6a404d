@@ -25,6 +25,8 @@ interface UseEventHotelsOptions {
   venueLatitude?: number | null;
   venueLongitude?: number | null;
   enabled?: boolean;
+  /** Fecha del evento (YYYY-MM-DD, hora de Madrid): descarta tarifas de una fecha antigua del evento */
+  eventDay?: string | null;
 }
 
 /**
@@ -36,10 +38,11 @@ export function useEventHotels({
   eventId, 
   venueLatitude, 
   venueLongitude, 
-  enabled = true 
+  enabled = true,
+  eventDay = null,
 }: UseEventHotelsOptions) {
   return useQuery({
-    queryKey: ["event-hotels", eventId],
+    queryKey: ["event-hotels", eventId, eventDay],
     queryFn: async (): Promise<HotelData[]> => {
       if (!eventId) return [];
 
@@ -66,6 +69,13 @@ export function useEventHotels({
       }
 
       if (!hotelPrices || hotelPrices.length === 0) return [];
+
+      // Si el evento cambió de fecha pueden quedar tarifas de la fecha vieja: el botón "Reservar"
+      // llevaría a reservar otro día. Se quedan solo las del día del evento (si hay alguna).
+      if (eventDay) {
+        const sameDay = hotelPrices.filter((p) => String(p.checkin_date || "").slice(0, 10) === eventDay);
+        if (sameDay.length > 0) hotelPrices.splice(0, hotelPrices.length, ...sameDay);
+      }
 
       // Get unique hotel IDs
       const hotelIds = [...new Set(hotelPrices.map(p => p.hotel_id))];

@@ -465,6 +465,9 @@ const Producto = ({ slugProp }: ProductoProps) => {
     venueLatitude: eventDetails?.venue_latitude ? Number(eventDetails.venue_latitude) : null,
     venueLongitude: eventDetails?.venue_longitude ? Number(eventDetails.venue_longitude) : null,
     enabled: !!eventDetails?.event_id,
+    eventDay: eventDetails?.event_date
+      ? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date(eventDetails.event_date))
+      : null,
   });
 
   const isFestivalDisplay = location.pathname.startsWith("/festival/");
