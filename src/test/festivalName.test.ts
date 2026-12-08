@@ -19,3 +19,18 @@ describe("cleanFestivalName con tramo de fecha", () => {
     ["Before Festival | 2-day pass, 19-20.06.2027", "Before Festival"],
   ])("%s → %s", (a, b) => expect(cleanFestivalName(a)).toBe(b));
 });
+
+describe("cleanFestivalName días de la semana", () => {
+  it("quita el día suelto del final", () => {
+    expect(cleanFestivalName("Baudet'Stival 2027 | Thursday")).toBe("Baudet'Stival 2027");
+    expect(cleanFestivalName("Baudet'Stival 2027 | Sunday")).toBe("Baudet'Stival 2027");
+  });
+});
+
+describe("cleanFestivalName fechas escritas", () => {
+  it("quita '9 juli 2027' y '5 - 7 augusti 2027'", () => {
+    expect(cleanFestivalName("Åmåls Bluesfest 9 juli 2027")).toBe("Åmåls Bluesfest");
+    expect(cleanFestivalName("Skogsröjet Festival 5 - 7 augusti 2027")).toBe("Skogsröjet Festival");
+    expect(cleanFestivalName("Young Euro Classic 2027")).toBe("Young Euro Classic 2027");
+  });
+});

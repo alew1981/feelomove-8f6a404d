@@ -135,8 +135,15 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
   
   // For multi-day festivals, show day range
   const startDay = startDate ? formatDay(startDate) : '--';
-  const endDay = endDate && endDate.getTime() !== startDate?.getTime() ? formatDay(endDate) : null;
-  const monthName = startDate ? formatMonth(startDate).toUpperCase() : '';
+  const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const endDay = endDate && startDate && !sameDay(endDate, startDate) ? formatDay(endDate) : null;
+  // Si el festival cruza de mes (1 jul - 14 ago) se ven los dos meses: "JUL-AGO"
+  const crossesMonth = Boolean(endDay && endDate && startDate && (endDate.getMonth() !== startDate.getMonth() || endDate.getFullYear() !== startDate.getFullYear()));
+  const monthName = startDate
+    ? (crossesMonth && endDate
+        ? `${formatMonth(startDate)}-${formatMonth(endDate)}`
+        : formatMonth(startDate)).toUpperCase()
+    : '';
   const year = startDate ? formatYear(startDate) : ''; // Full year (2026)
 
   // Check sold out status
@@ -198,12 +205,15 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
           "text-center"
         )}>
           <span className={cn(
-            "font-black text-background leading-none",
-            endDay ? "text-lg" : "text-2xl"
+            "font-black text-background leading-none whitespace-nowrap",
+            endDay ? (`${startDay}-${endDay}`.length >= 5 ? "text-[15px] tracking-tight" : "text-lg") : "text-2xl"
           )}>
             {endDay ? `${startDay}-${endDay}` : startDay}
           </span>
-          <span className="text-xs font-bold text-background/90 uppercase tracking-wider leading-none mt-1">
+          <span className={cn(
+            "font-bold text-background/90 uppercase leading-none mt-1 whitespace-nowrap",
+            crossesMonth ? "text-[10px] tracking-tight" : "text-xs tracking-wider"
+          )}>
             {monthName}
           </span>
           <span className="text-xs font-medium text-background/70 leading-none mt-0.5">

@@ -134,7 +134,9 @@ const normalizeFestival = (festival: FestivalProductPage): NormalizedFestival =>
   
   const primaryIsFestival = containsFestivalKeyword(primaryName);
   const secondaryIsFestival = containsFestivalKeyword(secondaryName);
-  const venueIsFestival = containsFestivalKeyword(venueName);
+  // "Site du festival" o "Festivalpark Werchter" son recintos genéricos, no el nombre del festival
+  const genericVenue = /^(site du festival|festival ?(park|grounds?|site|terrein|gelände|gelaende)\b|festivalpark\b)/iu.test(venueName.trim());
+  const venueIsFestival = !genericVenue && containsFestivalKeyword(venueName);
   const eventIsFestival = containsFestivalKeyword(eventName);
   
   // Case 1: Secondary is festival, Primary is artist (INVERTED DATA)
@@ -155,7 +157,10 @@ const normalizeFestival = (festival: FestivalProductPage): NormalizedFestival =>
     // El tramo del nombre (separado por " - ", " – ", " | ") que contiene la palabra clave es el festival
     // ("Matinée Easter Weekend - Pervert" → festival "Matinée Easter Weekend", artista "Pervert")
     const segments = cleanFestivalName(eventName).split(/\s+[-–—|]\s+/).map((x) => x.trim()).filter(Boolean);
-    const festSeg = segments.find((x) => containsFestivalKeyword(x));
+    // Si el primer tramo lleva el año ("Pinkpop 2027 | GROUP TICKETS WEEKEND"), el festival es ese tramo
+    const kwSeg = segments.find((x) => containsFestivalKeyword(x));
+    const kwSegIsTicketType = Boolean(kwSeg && kwSeg !== segments[0] && /ticket|camping|parking|pass|group|abono|bus\b/iu.test(kwSeg));
+    const festSeg = kwSegIsTicketType && /\b20\d\d\b/.test(segments[0] || "") ? segments[0] : kwSeg;
     if (festSeg) {
       festival_nombre = festSeg;
       const rest = segments.filter((x) => x !== festSeg).join(" - ");
@@ -426,6 +431,24 @@ const Festivales = () => {
     return { parentFestivals: filteredParents, standaloneFestivals: filteredStandalone };
   }, [groupedFestivals, f]);
 
+  // Grupos y festivales sueltos en UNA sola lista ordenada (antes salían primero todos los grupos)
+  const mergedItems = useMemo(() => {
+    const idNum = (id: string) => (/^\d+$/.test(String(id)) ? Number(id) : 0);
+    const items = [
+      ...filteredData.parentFestivals.map((p) => ({
+        kind: "parent" as const, key: `p-${p.festival_nombre}-${p.venue_city}`, item: p,
+        t: timeOf(p.min_start_date), id: Math.max(...p.events.map((e) => idNum(e.event_id))),
+      })),
+      ...filteredData.standaloneFestivals.map((x) => ({
+        kind: "single" as const, key: `s-${x.event_id}`, item: x,
+        t: timeOf(startOf(x)), id: idNum(x.event_id),
+      })),
+    ];
+    if (f.sort === "recent") items.sort((a, b) => b.id - a.id || a.t - b.t);
+    else items.sort((a, b) => a.t - b.t);
+    return items;
+  }, [filteredData, f.sort]);
+
   // Get hero image from first festival
   const heroImage = festivals?.[0]?.image_large_url || "/placeholder.svg";
 
@@ -574,44 +597,24 @@ const Festivales = () => {
             <>
               {/* Mobile: Compact List View */}
               <div className="md:hidden -mx-4">
-                {/* Parent Festivals */}
-                {filteredData.parentFestivals.map((parent, index) => (
-                  <FestivalListCard 
-                    key={parent.primary_attraction_id} 
-                    festival={parent}
+                {mergedItems.map((it, index) => (
+                  <FestivalListCard
+                    key={it.key}
+                    festival={it.item as any}
                     priority={index < 6}
-                  />
-                ))}
-
-                {/* Standalone Festivals */}
-                {filteredData.standaloneFestivals.map((festival, index) => (
-                  <FestivalListCard 
-                    key={festival.event_id} 
-                    festival={festival}
-                    priority={filteredData.parentFestivals.length + index < 6}
                   />
                 ))}
               </div>
 
               {/* Desktop: Grid View */}
               <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {/* Parent Festivals - first 4 get priority loading for LCP */}
-                {filteredData.parentFestivals.map((parent, index) => (
-                  <ParentFestivalCard 
-                    key={parent.primary_attraction_id} 
-                    festival={parent}
-                    priority={index < 4}
-                  />
-                ))}
-
-                {/* Standalone Festivals - priority based on position */}
-                {filteredData.standaloneFestivals.map((festival, index) => (
-                  <FestivalCard 
-                    key={festival.event_id} 
-                    festival={festival}
-                    priority={filteredData.parentFestivals.length + index < 4}
-                  />
-                ))}
+                {mergedItems.map((it, index) =>
+                  it.kind === "parent" ? (
+                    <ParentFestivalCard key={it.key} festival={it.item} priority={index < 4} />
+                  ) : (
+                    <FestivalCard key={it.key} festival={it.item} priority={index < 4} />
+                  )
+                )}
               </div>
             </>
           )}
