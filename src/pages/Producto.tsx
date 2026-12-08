@@ -920,7 +920,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
   const minHotelPrice = hotels.length > 0
     ? Math.min(...hotels.map((h: any) => h.selling_price || h.min_price || Infinity))
     : null;
-  const minHotelPriceStr = minHotelPrice && minHotelPrice < Infinity ? `${Math.round(minHotelPrice)}€` : null;
+  const minHotelPriceStr = minHotelPrice && minHotelPrice < Infinity ? formatEur(minHotelPrice, locale) : null;
 
   // Badge "A la venta" (on_sale_date futura) - se muestra en el hero
   const onSaleDateStr = (eventDetails as any).on_sale_date as string | null | undefined;
@@ -1410,7 +1410,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   >
                     <span className="text-xs font-bold uppercase text-muted-foreground">{t('Entradas desde')}</span>
                     <span className="text-xl font-black text-foreground">
-                      {Number(minPrice) > 0 && isEventAvailable && !isUnavailable ? `${Number(minPrice).toFixed(2).replace('.', locale === 'en' ? '.' : ',')} €` : '—'}
+                      {Number(minPrice) > 0 && isEventAvailable && !isUnavailable ? formatEur(Number(minPrice), locale) : '—'}
                     </span>
                   </a>
                   <a
@@ -1418,7 +1418,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
                     className="rounded-xl bg-muted px-3 py-2.5 flex flex-col"
                   >
                     <span className="text-xs font-bold uppercase text-muted-foreground">{t('Hotel desde')}</span>
-                    <span className="text-xl font-black text-foreground">{minHotelPriceStr ? minHotelPriceStr.replace('€', ' €') : '—'}</span>
+                    <span className="text-xl font-black text-foreground">{minHotelPrice && minHotelPrice < Infinity ? formatEur(minHotelPrice, locale) : '—'}</span>
+                    {minHotelPrice && minHotelPrice < Infinity ? <span className="text-xs text-muted-foreground">{t('noche · hab. doble')}</span> : null}
                   </a>
                 </div>
               )}
@@ -2026,10 +2027,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
                           <div className="text-right">
                             <div className="text-lg font-bold">
-                              €{((ticketItem.price + ticketItem.fees) * ticketItem.quantity).toFixed(2)}
+                              {formatEur((ticketItem.price + ticketItem.fees) * ticketItem.quantity, locale)}
                             </div>
                             <p className="text-xs text-muted-foreground">
-                              €{ticketItem.price.toFixed(2)} + €{ticketItem.fees.toFixed(2)} {t('gastos')}
+                              {formatEur(ticketItem.price, locale)} + {formatEur(ticketItem.fees, locale)} {t('gastos')}
                             </p>
                           </div>
                         </div>
@@ -2040,7 +2041,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                         className="w-full h-10 text-sm bg-accent text-accent-foreground hover:bg-accent/90"
                         asChild
                       >
-                        <a href={(eventDetails as any).event_url || "#"} target="_blank" rel="noopener noreferrer">
+                        <a href={(eventDetails as any).event_url || "#"} target="_blank" rel="noopener noreferrer" onClick={() => track("click_ticket", { placement: "desktop_cart", event_id: eventDetails.event_id })}>
                           {t('Reservar Entradas')}
                         </a>
                       </Button>
@@ -2077,7 +2078,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                               <p>{cart.hotel.nights} {t('noches')} · 2 {t('huéspedes')}</p>
                             </div>
                             <div className="text-right">
-                              <div className="text-lg font-bold">€{cart.hotel.total_price.toFixed(2)}</div>
+                              <div className="text-lg font-bold">{formatEur(cart.hotel.total_price, locale)}</div>
                             </div>
                           </div>
 
@@ -2100,13 +2101,13 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       <div className="pt-4 border-t-2 space-y-3">
                         <div className="text-center">
                           <p className="text-sm text-muted-foreground mb-1">{t('Total por persona')}</p>
-                          <span className="text-3xl font-black text-foreground">{formatEur(pricePerPerson)}</span>
-                          {cart.hotel && <p className="text-xs text-muted-foreground mt-1">{t('Entrada + mitad de la habitación doble')}</p>}
+                          <span className="text-3xl font-black text-foreground">{formatEur(pricePerPerson, locale)}</span>
+                          {cart.hotel && <p className="text-xs text-muted-foreground mt-1">({t('entradas + habitación')}) ÷ {totalPersons} {totalPersons === 1 ? t('entrada') : t('entradas')}</p>}
                         </div>
 
                         <div className="flex items-center justify-between pt-2">
                           <span className="text-sm text-muted-foreground">{t('Total')} ({totalPersons} {totalPersons === 1 ? t('entrada') : t('entradas')}{cart.hotel ? ` + ${t('hotel')}` : ''})</span>
-                          <span className="text-base font-bold text-accent">{formatEur(totalPrice)}</span>
+                          <span className="text-base font-bold text-accent">{formatEur(totalPrice, locale)}</span>
                         </div>
                       </div>
                     </>

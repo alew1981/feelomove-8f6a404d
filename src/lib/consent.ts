@@ -48,6 +48,8 @@ export function getConsent(): ConsentState | null {
 let gtmLoaded = false;
 function loadGTM() {
   if (gtmLoaded) return;
+  // Navegadores automatizados (bots, headless): no cargar analítica para no ensuciar GA4
+  if (typeof navigator !== 'undefined' && (navigator as Navigator & { webdriver?: boolean }).webdriver) return;
   gtmLoaded = true;
   dl().push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
   const s = document.createElement('script');

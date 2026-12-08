@@ -48,7 +48,6 @@ const km = (lat1?: number, lon1?: number, lat2?: number, lon2?: number) => {
   return 2 * R * Math.asin(Math.sqrt(a));
 };
 
-const eur = formatEur;
 
 /**
  * Entrada + hotel: eventos con entradas disponibles y el hotel más barato real (LiteAPI),
@@ -56,6 +55,7 @@ const eur = formatEur;
  */
 const EntradaHotel = () => {
   const { t, locale, localePath } = useTranslation();
+  const eur = (n: number) => formatEur(n, locale);
   const filters = useListFilters({ defaultCountry: "ES", defaultSort: "price-asc" });
   const f = filters.values;
   const [params, setParams] = useSearchParams();
@@ -214,7 +214,7 @@ const EntradaHotel = () => {
                         <div className="p-3 md:p-4 border-l border-border bg-accent/10">
                           <p className="text-xs text-muted-foreground">{t("Pack por persona")}</p>
                           <p className="text-lg font-black text-foreground">{eur(p.perPerson)}</p>
-                          <p className="text-xs text-muted-foreground">{t("entrada + ½ habitación")}</p>
+                          <p className="text-xs text-muted-foreground">{t("(2 entradas + habitación) ÷ 2")}</p>
                         </div>
                       </div>
 

@@ -78,7 +78,7 @@ const HotelMapTabs = ({
   stay22Accommodations = null,
   stay22Activities = null,
 }: HotelMapTabsProps) => {
-  const [sortBy, setSortBy] = useState<string>("distance-asc");
+  const [sortBy, setSortBy] = useState<string>("price-asc");
   const [starFilter, setStarFilter] = useState<number | null>(null);
 
   const isMobile = useIsMobile();
@@ -124,6 +124,18 @@ const HotelMapTabs = ({
     }
     return filtered;
   }, [hotels, sortBy, starFilter]);
+
+  // Etiquetas "Más barato" y "Más cerca" (una de cada, sobre todos los hoteles)
+  const { cheapestId, closestId } = useMemo(() => {
+    const priced = hotels.filter((h) => (h.selling_price || h.price || 0) > 0);
+    const cheapest = priced.reduce<typeof hotels[number] | null>((m, h) => (!m || (h.selling_price || h.price) < (m.selling_price || m.price) ? h : m), null);
+    const located = hotels.filter((h) => (h.distance_km || 0) > 0);
+    const closest = located.reduce<typeof hotels[number] | null>((m, h) => (!m || h.distance_km < m.distance_km ? h : m), null);
+    return {
+      cheapestId: cheapest?.hotel_id ?? null,
+      closestId: closest && closest.hotel_id !== cheapest?.hotel_id ? closest.hotel_id : null,
+    };
+  }, [hotels]);
 
   // Get available star ratings from hotels
   const availableStars = useMemo(() => {
@@ -390,6 +402,7 @@ const HotelMapTabs = ({
                         showTicketHint={ticketsSelected}
                         isAdded={selectedHotelId === hotel.hotel_id}
                         index={index}
+                        badge={hotel.hotel_id === cheapestId ? "cheapest" : hotel.hotel_id === closestId ? "closest" : null}
                       />
                       </div>
                     ))}
