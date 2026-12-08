@@ -1,3 +1,5 @@
+import { foldSpecialChars } from './slugFold';
+
 /**
  * Normalize text for search - removes accents, converts to lowercase
  * and handles special characters for accent-insensitive matching
@@ -5,7 +7,7 @@
 export const normalizeSearch = (text: string): string => {
   if (!text) return '';
   
-  return text
+  return foldSpecialChars(text)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '') // Remove diacritics

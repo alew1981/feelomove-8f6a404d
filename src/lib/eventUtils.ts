@@ -1,3 +1,4 @@
+import { foldSpecialChars } from "./slugFold";
 /**
  * Spanish month names for URL slugs
  */
@@ -10,7 +11,7 @@ const SPANISH_MONTHS = [
  * Normalizes text to create URL-friendly slugs
  */
 const normalizeToSlug = (text: string): string => {
-  return text
+  return foldSpecialChars(text)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '') // Remove accents
