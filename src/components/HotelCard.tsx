@@ -1,4 +1,6 @@
 import { track } from "@/lib/track";
+import { nuiteeHotelUrl } from "@/lib/hotelDeeplink";
+import { formatEur } from "@/lib/packPricing";
 import { useState, memo } from "react";
 import { Button } from "@/components/ui/button";
 import { MapPin, Check, Loader2 } from "lucide-react";
@@ -29,6 +31,7 @@ interface HotelCardProps {
   eventName?: string;
   showTicketHint?: boolean;
   isAdded?: boolean;
+  badge?: "cheapest" | "closest" | null;
   priority?: boolean;
 }
 
@@ -77,9 +80,18 @@ const HotelCard = ({
   showTicketHint = false,
   isAdded = false,
   priority = false,
+  badge = null,
 }: HotelCardProps) => {
   const { t, locale } = useTranslation();
   const [showFullDescription, setShowFullDescription] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const h = hotel as any;
+  const bookUrl = nuiteeHotelUrl({
+    hotelId: hotel.hotel_id,
+    checkin: h.checkin_date || checkinDate,
+    checkout: h.checkout_date || checkoutDate,
+    locale,
+  });
   const [isLoading, setIsLoading] = useState(false);
 
   // Get rating text based on score
@@ -134,6 +146,11 @@ const HotelCard = ({
     <div
       className={`rounded-lg shadow-lg bg-card overflow-visible relative w-full transition-all ${isAdded ? "ring-2 ring-accent" : ""}`}
     >
+      {badge && (
+        <span className="absolute top-2 left-2 z-20 px-2 py-1 rounded-full text-xs font-bold uppercase bg-foreground text-background">
+          {badge === "cheapest" ? t("Más barato") : t("Más cerca")}
+        </span>
+      )}
       {isAdded && (
         <div className="absolute -top-2 -right-2 z-20 bg-accent text-accent-foreground rounded-full p-1">
           <Check className="h-4 w-4" />
@@ -220,7 +237,7 @@ const HotelCard = ({
       <div className="bg-muted p-3 sm:p-4 flex justify-end">
         <div className="text-right flex flex-col items-end w-full">
           <span className="text-2xl sm:text-3xl font-bold text-foreground block mb-0.5">
-            €{pricePerNight.toFixed(0)}
+            {formatEur(pricePerNight, locale)}
           </span>
           <span className="text-xs text-muted-foreground block leading-tight">
             {t("1 habitación x 1 noche impuestos incluidos")}
@@ -228,9 +245,22 @@ const HotelCard = ({
           {showTicketHint && (
             <span className="text-xs text-accent font-medium block mt-0.5">{t("+ entradas seleccionadas")}</span>
           )}
+          <div className="mt-2 grid grid-cols-2 gap-2 w-full">
+          {bookUrl && (
+            <Button asChild variant="outline" className="h-11 font-bold text-sm border-2">
+              <a
+                href={bookUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track("click_hotel", { placement: "hotel_card", hotel_name: hotel.hotel_name, hotel_price: pricePerNight })}
+              >
+                {t("Reservar")}
+              </a>
+            </Button>
+          )}
           <Button
             size="sm"
-            className={`mt-2 font-bold text-sm px-3 py-1.5 rounded transition-all ${
+            className={`h-11 font-bold text-sm px-3 rounded transition-all ${bookUrl ? "" : "col-span-2"} ${
               isAdded
                 ? "bg-accent/20 text-accent border-2 border-accent cursor-default"
                 : "bg-accent text-accent-foreground hover:bg-accent/90"
@@ -249,6 +279,7 @@ const HotelCard = ({
               t("Añadir al pack")
             )}
           </Button>
+          </div>
         </div>
       </div>
     </div>

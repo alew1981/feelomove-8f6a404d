@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.5.1';
+const TRANSLATIONS_VERSION = '1.6.0';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -58,8 +58,14 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Pack por persona', 'Package per person'],
   ['Pack más barato', 'Cheapest package'],
   ['/ noche', '/ night'],
-  ['entrada + ½ habitación', 'ticket + ½ room'],
-  ['Entrada + mitad de la habitación doble', 'Ticket + half of the double room'],
+  ['(2 entradas + habitación) ÷ 2', '(2 tickets + room) ÷ 2'],
+  ['entradas + habitación', 'tickets + room'],
+  ['noche · hab. doble', 'night · double room'],
+  ['Añadir entradas', 'Add tickets'],
+  ['Reservar', 'Book'],
+  ['Más barato', 'Cheapest'],
+  ['Más cerca', 'Closest'],
+  ['Eliges aquí y pagas en Ticketmaster', 'Choose here, pay on Ticketmaster'],
   ['entrada', 'ticket'],
   ['entradas', 'tickets'],
   ['hotel', 'hotel'],

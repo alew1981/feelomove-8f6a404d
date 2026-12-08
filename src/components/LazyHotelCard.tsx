@@ -27,6 +27,7 @@ interface LazyHotelCardProps {
   showTicketHint?: boolean;
   isAdded?: boolean;
   index: number;
+  badge?: "cheapest" | "closest" | null;
 }
 
 /**
@@ -43,6 +44,7 @@ const LazyHotelCard = memo(({
   showTicketHint = false,
   isAdded = false,
   index,
+  badge = null,
 }: LazyHotelCardProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // First 3 cards render immediately - no lazy loading needed
@@ -81,6 +83,7 @@ const LazyHotelCard = memo(({
         eventName={eventName}
         showTicketHint={showTicketHint}
         isAdded={isAdded}
+        badge={badge}
         priority={true}
       />
     );
@@ -97,6 +100,7 @@ const LazyHotelCard = memo(({
           eventName={eventName}
           showTicketHint={showTicketHint}
           isAdded={isAdded}
+        badge={badge}
           priority={false}
         />
       ) : (
