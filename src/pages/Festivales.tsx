@@ -1,3 +1,4 @@
+import { cleanFestivalName } from "@/lib/festivalName";
 import { isEventAvailableForSale } from "@/components/AvailableToggle";
 import ListFilters, { countCountries } from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
@@ -111,6 +112,14 @@ const extractArtistFromEventName = (eventName: string, festivalName: string): st
   return eventName;
 };
 
+/** Fecha de inicio real (la vista trae start_date / event_date; festival_start_date puede no venir) */
+const startOf = (x: { festival_start_date?: string | null; start_date?: string | null; event_date?: string | null }) =>
+  x.festival_start_date || x.start_date || x.event_date || "9999-12-31";
+const timeOf = (d: string) => {
+  const t = new Date(d).getTime();
+  return Number.isFinite(t) ? t : Number.MAX_SAFE_INTEGER;
+};
+
 // Normalize festival data: apply forced re-mapping logic
 const normalizeFestival = (festival: FestivalProductPage): NormalizedFestival => {
   const primaryName = festival.primary_attraction_name || '';
@@ -143,9 +152,19 @@ const normalizeFestival = (festival: FestivalProductPage): NormalizedFestival =>
   // Case 3: Event name contains festival but primary is artist
   // e.g., event_name="Lola Índigo - Concert Music Festival", primary="Lola Indigo"
   else if (eventIsFestival && !primaryIsFestival) {
+    // El tramo del nombre (separado por " - ", " – ", " | ") que contiene la palabra clave es el festival
+    // ("Matinée Easter Weekend - Pervert" → festival "Matinée Easter Weekend", artista "Pervert")
+    const segments = cleanFestivalName(eventName).split(/\s+[-–—|]\s+/).map((x) => x.trim()).filter(Boolean);
+    const festSeg = segments.find((x) => containsFestivalKeyword(x));
+    if (festSeg) {
+      festival_nombre = festSeg;
+      const rest = segments.filter((x) => x !== festSeg).join(" - ");
+      artista_nombre = primaryName || rest || null;
+    }
     // Extract festival from event_name
     const eventLower = eventName.toLowerCase();
     for (const keyword of FESTIVAL_KEYWORDS) {
+      if (festival_nombre) break;
       if (eventLower.includes(keyword.toLowerCase())) {
         // Find the full festival name in event_name
         const keywordIndex = eventLower.indexOf(keyword.toLowerCase());
@@ -203,6 +222,8 @@ const normalizeFestival = (festival: FestivalProductPage): NormalizedFestival =>
     tipo_producto = 'ENTRADA DE DÍA';
   }
   
+  festival_nombre = cleanFestivalName(festival_nombre);
+
   return {
     ...festival,
     festival_nombre,
@@ -213,7 +234,7 @@ const normalizeFestival = (festival: FestivalProductPage): NormalizedFestival =>
 
 const Festivales = () => {
   const { t, locale } = useTranslation();
-  const filters = useListFilters({ defaultCountry: "ES", defaultSort: "recent" });
+  const filters = useListFilters({ defaultCountry: "ES", defaultSort: "date-asc" });
   const f = filters.values;
 
   // Fetch festivals using the new dedicated festivals view
@@ -241,7 +262,7 @@ const Festivales = () => {
       // Solo con entradas disponibles (precio y no agotado)
       if (f.available && !isEventAvailableForSale(fest as any)) return false;
       
-      const dateStr = fest.festival_start_date || fest.event_date;
+      const dateStr = startOf(fest as any);
       if (!dateStr || dateStr.startsWith('9999')) return true; // Keep TBC dates
       return new Date(dateStr) >= new Date();
     }).map(normalizeFestival);
@@ -293,22 +314,22 @@ const Festivales = () => {
         
         // Find min/max dates, excluding placeholder dates
         const validDates = events.filter(e => {
-          const d = e.festival_start_date || e.event_date;
+          const d = startOf(e as any);
           return d && !d.startsWith('9999');
         });
         
         const minDate = validDates.length > 0 
           ? validDates.reduce((min, e) => {
-              const d = e.festival_start_date || e.event_date || '';
+              const d = startOf(e as any);
               return d < min ? d : min;
-            }, validDates[0].festival_start_date || validDates[0].event_date || '')
+            }, startOf(validDates[0] as any))
           : '9999-12-31';
           
         const maxDate = validDates.length > 0
           ? validDates.reduce((max, e) => {
-              const d = e.festival_end_date || e.event_date || '';
+              const d = e.festival_end_date || (e as any).end_date || e.event_date || '';
               return d > max ? d : max;
-            }, validDates[0].festival_end_date || validDates[0].event_date || '')
+            }, validDates[0].festival_end_date || (validDates[0] as any).end_date || validDates[0].event_date || '')
           : '9999-12-31';
         
         // Count unique artists across all events
@@ -372,7 +393,7 @@ const Festivales = () => {
       city: (x) => x.venue_city,
       genre: (x) => x.primary_subcategory_name,
       artists: (x) => x.festival_lineup_artists || [],
-      date: (x) => x.festival_start_date || x.event_date,
+      date: (x) => startOf(x),
     };
     const matchesFestival = (festival: FestivalProductPage) => matchesListFilters(festival, { ...f, available: false }, accessors);
 
@@ -389,20 +410,17 @@ const Festivales = () => {
     
     // Sort
     if (f.sort === "recent") {
-      // Sort by event_id descending as proxy for recently added (higher IDs = newer)
-      filteredStandalone.sort((a, b) => String(b.event_id).localeCompare(String(a.event_id)));
+      // Recién añadidos: event_id numérico mayor primero; a igualdad, por fecha
+      const idNum = (id: string) => (/^\d+$/.test(String(id)) ? Number(id) : 0);
+      filteredStandalone.sort((a, b) => idNum(b.event_id) - idNum(a.event_id) || timeOf(startOf(a)) - timeOf(startOf(b)));
       filteredParents.sort((a, b) => {
-        const aMaxId = Math.max(...a.events.map(e => parseInt(e.event_id) || 0));
-        const bMaxId = Math.max(...b.events.map(e => parseInt(e.event_id) || 0));
-        return bMaxId - aMaxId;
+        const aMaxId = Math.max(...a.events.map(e => idNum(e.event_id)));
+        const bMaxId = Math.max(...b.events.map(e => idNum(e.event_id)));
+        return bMaxId - aMaxId || timeOf(a.min_start_date) - timeOf(b.min_start_date);
       });
     } else {
-      filteredStandalone.sort((a, b) => 
-        new Date(a.festival_start_date).getTime() - new Date(b.festival_start_date).getTime()
-      );
-      filteredParents.sort((a, b) => 
-        new Date(a.min_start_date).getTime() - new Date(b.min_start_date).getTime()
-      );
+      filteredStandalone.sort((a, b) => timeOf(startOf(a)) - timeOf(startOf(b)));
+      filteredParents.sort((a, b) => timeOf(a.min_start_date) - timeOf(b.min_start_date));
     }
     
     return { parentFestivals: filteredParents, standaloneFestivals: filteredStandalone };
@@ -422,14 +440,14 @@ const Festivales = () => {
     "name": "Festivales en España y Europa",
     "description": "Lista de festivales de música disponibles en España y Europa",
     "numberOfItems": allFilteredFestivals.length,
-    "itemListElement": allFilteredFestivals.slice(0, 20).filter(f => f.festival_start_date && !f.festival_start_date.startsWith('9999')).map((festival, index) => ({
+    "itemListElement": allFilteredFestivals.slice(0, 20).filter(f => !startOf(f).startsWith('9999')).map((festival, index) => ({
       "@type": "ListItem",
       "position": index + 1,
       "item": {
         "@type": "Festival",
         "name": festival.event_name,
-        "startDate": festival.festival_start_date,
-        "endDate": festival.festival_end_date || festival.festival_start_date,
+        "startDate": startOf(festival),
+        "endDate": festival.festival_end_date || (festival as any).end_date || startOf(festival),
         "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
         "eventStatus": festival.sold_out ? "https://schema.org/SoldOut" : "https://schema.org/EventScheduled",
         "url": `https://feelomove.com/${locale === 'en' ? 'en/festivals' : 'festivales'}/${festival.event_slug}`,
