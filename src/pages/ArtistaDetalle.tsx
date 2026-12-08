@@ -351,28 +351,8 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
       return;
     }
     
-    // Single event → FORCE immediate redirect to event detail
-    // This is critical for SEO: Google must not index this intermediate page
-    if (events.length === 1) {
-      const singleEvent = events[0] as any;
-      const eventSlug = singleEvent.slug || singleEvent.canonical_slug;
-      if (eventSlug) {
-        setIsRedirecting(true);
-        
-        // Determine if festival or concert - use plural routes as canonical
-        const isFestival = singleEvent.main_attraction || singleEvent.artist_count > 1;
-        const esPath = isFestival 
-          ? `/festivales/${eventSlug}` 
-          : `/conciertos/${eventSlug}`;
-        const targetPath = localePath(esPath);
-        
-        console.log(`[SEO] Immediate redirect: ${artistSlug} → ${targetPath}`);
-        
-        // window.location.replace executes synchronously and prevents further rendering
-        window.location.replace(targetPath);
-        return;
-      }
-    }
+    // Con un solo evento también se muestra la página del artista (Alex, 2026-12-08):
+    // antes se redirigía a la ficha del evento y el enlace al artista parecía roto.
   }, [events, isLoading, artistSlug, isRedirecting]);
 
   // Load more when scrolling to bottom
