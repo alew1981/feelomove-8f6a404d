@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../integrations/supabase/types';
 import { writeFileSync, existsSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
+import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf } from '../lib/cityMonth';
 
 interface SitemapUrl {
   loc: string;
@@ -25,6 +26,24 @@ const generateUrlXml = (url: SitemapUrl): string => {
   return urlXml;
 };
 
+// PostgREST devuelve como mucho 1.000 filas por petición: hay que paginar (antes el sitemap
+// se quedaba en 1.000 de ~6.000 conciertos y 1.000 de ~2.500 artistas).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function fetchAll(build: (from: number, to: number) => PromiseLike<{ data: any[] | null; error: any }>, max = 50000): Promise<any[]> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const out: any[] = [];
+  for (let from = 0; from < max; from += 1000) {
+    const { data, error } = await build(from, from + 999);
+    // Un fallo de la BD no debe romper el build (antes se ignoraba igual): se sigue con lo descargado
+    if (error) { console.warn('⚠️ Sitemap: consulta fallida', error.message || error); break; }
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+const isVipSlug = (slug: string) => /(^|-)(paquetes-vip|vip)(-|$)/.test(slug);
+
 const wrapInUrlset = (urlsXml: string): string => {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -45,15 +64,17 @@ export const generateSitemap = async (): Promise<string> => {
   // 1. CONCERTS (ES + EN)
   // ========================================
   console.log('Generating concert sitemaps...');
-  const { data: concerts } = await supabase
-    .from("tm_tbl_events")
-    .select("slug, event_date")
-    .eq("event_type", "concert")
-    .eq("cancelled", false)
+  // Mismos eventos que el prerender: mv_events_meta_tags indexables, sin VIP ni los que tienen otra canónica
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+const metaRows = await fetchAll((a, b) => (supabase as any)
+    .from("mv_events_meta_tags")
+    .select("slug, event_type, event_date, canonical_url")
+    .eq("noindex", false)
     .gte("event_date", new Date().toISOString())
-    .not("slug", "like", "%-paquetes-vip%")
-    .not("slug", "like", "%-vip%")
-    .order("event_date", { ascending: true });
+    .order("slug", { ascending: true })
+    .range(a, b));
+  const indexable = metaRows.filter((r) => r.slug && !isVipSlug(r.slug) && (!r.canonical_url || String(r.canonical_url).endsWith(`/${r.slug}`)));
+  const concerts = indexable.filter((r) => r.event_type === "concert");
 
   const concertUrlsEs: SitemapUrl[] = [];
   const concertUrlsEn: SitemapUrl[] = [];
@@ -90,19 +111,12 @@ export const generateSitemap = async (): Promise<string> => {
     });
   }
 
-  const { data: festivalEvents } = await supabase
-    .from("tm_tbl_events")
-    .select("slug, event_date")
-    .eq("event_type", "festival")
-    .eq("cancelled", false)
-    .gte("event_date", new Date().toISOString())
-    .not("slug", "like", "%-paquetes-vip%")
-    .not("slug", "like", "%-vip%")
-    .order("event_date", { ascending: true });
+  const festivalEvents = indexable.filter((r) => r.event_type === "festival");
 
   if (festivalEvents) {
+    const seenFest = new Set(festivalUrlsEs.map((u) => u.loc));
     festivalEvents.forEach((event) => {
-      if (event.slug) {
+      if (event.slug && !seenFest.has(`${baseUrl}/festivales/${event.slug}`)) {
         const eventDate = event.event_date ? new Date(event.event_date).toISOString().split('T')[0] : today;
         festivalUrlsEs.push({ loc: `${baseUrl}/festivales/${event.slug}`, lastmod: eventDate, changefreq: 'daily', priority: 0.8 });
         festivalUrlsEn.push({ loc: `${baseUrl}/en/festivals/${event.slug}`, lastmod: eventDate, changefreq: 'daily', priority: 0.8 });
@@ -115,10 +129,13 @@ export const generateSitemap = async (): Promise<string> => {
   // 3. ARTISTS (ES + EN)
   // ========================================
   console.log('Generating artist sitemaps...');
-  const { data: artists } = await supabase
+  // Solo artistas con fechas futuras (el prerender solo genera esos)
+  const artists = await fetchAll((a, b) => supabase
     .from("mv_attractions")
     .select("attraction_slug")
-    .order("attraction_slug", { ascending: true });
+    .gte("next_event_date", new Date().toISOString().split('T')[0])
+    .order("attraction_slug", { ascending: true })
+    .range(a, b));
 
   const artistUrlsEs: SitemapUrl[] = [];
   const artistUrlsEn: SitemapUrl[] = [];
@@ -136,10 +153,11 @@ export const generateSitemap = async (): Promise<string> => {
   // 4. DESTINATIONS (ES + EN)
   // ========================================
   console.log('Generating destination sitemaps...');
-  const { data: destinations } = await supabase
+  const destinations = await fetchAll((a, b) => supabase
     .from("mv_destinations_cards")
     .select("city_slug")
-    .order("city_slug", { ascending: true });
+    .order("city_slug", { ascending: true })
+    .range(a, b));
 
   const destinationUrlsEs: SitemapUrl[] = [];
   const destinationUrlsEn: SitemapUrl[] = [];
@@ -151,7 +169,30 @@ export const generateSitemap = async (): Promise<string> => {
       }
     });
   }
-  console.log(`Generated ${destinationUrlsEs.length} destination URLs (ES + EN)`);
+  // Ciudad + mes (/destinos/madrid/enero-2027): mismos umbrales que el prerender
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+const cityEvents = await fetchAll((a, b) => (supabase as any)
+    .from("mv_list_events")
+    .select("venue_city_slug, event_date")
+    .eq("is_service", false)
+    .gte("event_date", new Date().toISOString())
+    .order("id", { ascending: true })
+    .range(a, b));
+  const cityMonthCount = new Map<string, number>();
+  const knownCities = new Set(destinationUrlsEs.map((u) => u.loc.split('/').pop()));
+  for (const e of cityEvents) {
+    const k = monthKeyOf(e.event_date);
+    if (!e.venue_city_slug || !k || !knownCities.has(e.venue_city_slug)) continue;
+    const key = `${e.venue_city_slug}|${k}`;
+    cityMonthCount.set(key, (cityMonthCount.get(key) || 0) + 1);
+  }
+  for (const [key, n] of [...cityMonthCount.entries()].sort()) {
+    if (n < CITY_MONTH_MIN_EVENTS) continue;
+    const [city, k] = key.split('|');
+    destinationUrlsEs.push({ loc: `${baseUrl}${cityMonthPath(city, k, 'es')}`, changefreq: 'daily', priority: 0.7 });
+    destinationUrlsEn.push({ loc: `${baseUrl}${cityMonthPath(city, k, 'en')}`, changefreq: 'daily', priority: 0.7 });
+  }
+  console.log(`Generated ${destinationUrlsEs.length} destination URLs (ES + EN), incl. city + month`);
 
   // ========================================
   // 5. STATIC PAGES (ES + EN)
