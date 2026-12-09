@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.6.0';
+const TRANSLATIONS_VERSION = '1.6.1';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -114,7 +114,7 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Artistas destacados con conciertos y festivales en España y Europa', 'Featured artists with concerts and festivals in Spain and Europe'],
   ['Artistas en Gira por España y Europa', 'Artists on Tour in Spain and Europe'],
   ['Ciudades destacadas con eventos musicales en España y Europa', 'Featured cities with music events in Spain and Europe'],
-  ['Conciertos en España y Europa 2026', 'Concerts in Spain and Europe 2026'],
+  ['Conciertos en España y Europa', 'Concerts in Spain and Europe'],
   ['Descubre festivales de música en España y Europa', 'Discover music festivals in Spain and Europe'],
   ['Descubre todos los festivales y conciertos en España y Europa. Compra tus entradas y reserva tu hotel en el mismo lugar. Encuentra eventos de todos los géneros y ciudades.', 'Discover all festivals and concerts in Spain and Europe. Buy your tickets and book your hotel in the same place. Find events of all genres and cities.'],
   ['Destinos Musicales en España y Europa', 'Music Destinations in Spain and Europe'],

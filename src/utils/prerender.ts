@@ -266,6 +266,16 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     .select("city_name,city_slug,seo_title,meta_description,sample_image_url,hotels_count")
     .order("city_slug", { ascending: true })
     .range(a, b));
+  // Fichas editoriales de artista (tm_tbl_artist_content): texto + FAQ para Google
+  const { data: contentRows } = await supabase
+    .from("tm_tbl_artist_content")
+    .select("artist_name,artist_slug,intro_text_es,intro_text_en,bio_short_es,bio_short_en,why_live_es,why_live_en,spain_history_es,spain_history_en,signature_songs_es,signature_songs_en,fun_fact_es,fun_fact_en,faq_es,faq_en,seo_title_es,seo_title_en,meta_description_es,meta_description_en")
+    .limit(5000);
+  const contentByKey = new Map<string, any>();
+  for (const c of (contentRows || []) as any[]) {
+    contentByKey.set(slugify(c.artist_name || ""), c);
+    if (c.artist_slug) contentByKey.set(c.artist_slug, c);
+  }
   const artistSlugByName = new Map<string, string>();
   for (const a of (artists || []) as any[]) if (a.attraction_slug && a.attraction_name) artistSlugByName.set(slugify(a.attraction_name), a.attraction_slug);
   const citySlugByName = new Map<string, string>();
@@ -391,14 +401,33 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
       const t = T[lang];
       const years = [...new Set(list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100))].sort();
       const year = years.length > 1 ? `${years[0]}-${years[years.length - 1]}` : String(years[0] ?? new Date().getFullYear());
-      const title =
+      const ac = contentByKey.get(slugify(a.attraction_name || "")) || contentByKey.get(a.attraction_slug) || null;
+      const L = (k: string): string => (ac && typeof ac[`${k}_${lang}`] === "string" ? ac[`${k}_${lang}`].trim() : "");
+      const faq: { q: string; a: string }[] = ac && Array.isArray(ac[`faq_${lang}`]) ? ac[`faq_${lang}`].filter((f: any) => f?.q && f?.a) : [];
+      const defaultTitle =
         lang === "es"
           ? `Entradas ${a.attraction_name} ${year} – Conciertos y fechas en España y Europa`
           : `${a.attraction_name} Tickets ${year} – Concerts & Tour Dates in Spain and Europe`;
-      const description =
+      const title = L("seo_title") || defaultTitle;
+      const defaultDescription =
         lang === "es"
           ? `Entradas para ${a.attraction_name}: ${list.length} fechas en ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` desde ${Math.round(minPrice)} €` : ""}. ${t.hotel}`
           : `${a.attraction_name} tickets: ${list.length} dates in ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` from €${Math.round(minPrice)}` : ""}. ${t.hotel}`;
+      const description = L("meta_description") || defaultDescription;
+      const h2 = (es: string, en: string) => `<h2>${lang === "es" ? es : en}</h2>`;
+      const para = (txt: string) => txt.split(/\n{2,}/).map((x) => `<p>${esc(x.trim())}</p>`).join("");
+      const rich = ac
+        ? (L("intro_text") ? para(L("intro_text")) : "") +
+          (L("bio_short") ? h2(`Sobre ${esc(a.attraction_name)}`, `About ${esc(a.attraction_name)}`) + para(L("bio_short")) : "") +
+          (L("why_live") ? h2(`Por qué ver a ${esc(a.attraction_name)} en directo`, `Why see ${esc(a.attraction_name)} live`) + para(L("why_live")) : "") +
+          (L("spain_history") ? h2(`${esc(a.attraction_name)} en España`, `${esc(a.attraction_name)} in Spain`) + para(L("spain_history")) : "") +
+          (L("signature_songs") ? h2("Canciones imprescindibles", "Signature songs") + para(L("signature_songs")) : "") +
+          (L("fun_fact") ? h2("Curiosidad", "Fun fact") + para(L("fun_fact")) : "") +
+          (faq.length
+            ? h2("Preguntas frecuentes", "Frequently asked questions") +
+              faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")
+            : "")
+        : "";
       const pathEs = `/conciertos/${a.attraction_slug}`;
       const pathEn = `/en/tickets/${a.attraction_slug}`;
       if (written.has(lang === "es" ? pathEs : pathEn)) continue; // un evento con el mismo slug manda
@@ -406,8 +435,14 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/artists" : "/artistas"}">${lang === "en" ? "Artists" : "Artistas"}</a></nav>` +
           `<h1>${lang === "es" ? `Conciertos de ${esc(a.attraction_name)}` : `${esc(a.attraction_name)} concerts`}</h1>` +
           `<p>${esc(description)}</p>` +
-          eventList(list, lang, 100),
+          eventList(list, lang, 100) +
+          rich,
       );
+      const musicGroup = {
+        "@type": "MusicGroup",
+        name: a.attraction_name,
+        url: `${BASE}${lang === "es" ? pathEs : pathEn}`,
+      };
       put(
         lang === "es" ? pathEs : pathEn,
         renderPage(template, {
@@ -417,12 +452,18 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
           title,
           description,
           image: a.sample_image_url,
-          jsonLd: {
-            "@context": "https://schema.org",
-            "@type": "MusicGroup",
-            name: a.attraction_name,
-            url: `${BASE}${lang === "es" ? pathEs : pathEn}`,
-          },
+          jsonLd: faq.length
+            ? {
+                "@context": "https://schema.org",
+                "@graph": [
+                  musicGroup,
+                  {
+                    "@type": "FAQPage",
+                    mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+                  },
+                ],
+              }
+            : { "@context": "https://schema.org", ...musicGroup },
           bodyHtml: body,
         }),
       );
@@ -438,7 +479,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
       const t = T[lang];
       const title =
         lang === "es"
-          ? `Conciertos y festivales en ${c.city_name} ${new Date().getFullYear()} – Entradas + hotel`
+          ? `Conciertos y festivales en ${c.city_name} ${(() => { const ys = [...new Set(list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100))].sort(); return ys.length > 1 ? `${ys[0]}-${ys[ys.length - 1]}` : String(ys[0] ?? new Date().getFullYear()); })()} – Entradas + hotel`
           : `Concerts & Festivals in ${c.city_name} – Tickets + Hotel`;
       const description =
         lang === "es"
@@ -450,6 +491,9 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/destinations" : "/destinos"}">${t.destinations}</a></nav>` +
           `<h1>${lang === "es" ? `Conciertos y festivales en ${esc(c.city_name)}` : `Concerts and festivals in ${esc(c.city_name)}`}</h1>` +
           `<p>${esc(description)}</p>` +
+          `<p>${esc(lang === "es"
+            ? `Compra tus entradas para conciertos y festivales en ${c.city_name} y reserva hotel cerca del recinto en el mismo sitio, para disfrutar de la noche sin preocuparte por la vuelta.`
+            : `Buy tickets for concerts and festivals in ${c.city_name} and book a hotel near the venue in the same place, so you can enjoy the night without worrying about getting home.`)}</p>` +
           `<h2>${t.upcoming}</h2>` +
           eventList(list, lang, 150),
       );
@@ -463,11 +507,18 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   // ---------- Listados principales ----------
   const concerts = events.filter((e) => !e.isFestival);
   const fests = events.filter((e) => e.isFestival);
+  // Años de las fechas reales (no un año fijo): "2026-2027"
+  const yearsOf = (list: EventInfo[]) => {
+    const ys = [...new Set(list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100))].sort();
+    return ys.length > 1 ? `${ys[0]}-${ys[ys.length - 1]}` : String(ys[0] ?? new Date().getFullYear());
+  };
+  const yc = yearsOf(concerts);
+  const yf = yearsOf(fests);
   const hubs: Array<[string, string, Lang, string, string, EventInfo[]]> = [
-    ["/conciertos", "/en/tickets", "es", "Entradas para conciertos en España y Europa 2026 – Entradas + hotel | FEELOMOVE+", `${concerts.length} próximos conciertos en España y Europa. ${T.es.hotel}`, concerts],
-    ["/conciertos", "/en/tickets", "en", "Concert Tickets in Spain and Europe 2026 – Tickets + Hotel | FEELOMOVE+", `${concerts.length} upcoming concerts in Spain and Europe. ${T.en.hotel}`, concerts],
-    ["/festivales", "/en/festivals", "es", "Festivales de música en España y Europa 2026 – Entradas + hotel | FEELOMOVE+", `${fests.length} festivales de música en España y Europa. ${T.es.hotel}`, fests],
-    ["/festivales", "/en/festivals", "en", "Music Festivals in Spain and Europe 2026 – Tickets + Hotel | FEELOMOVE+", `${fests.length} music festivals in Spain and Europe. ${T.en.hotel}`, fests],
+    ["/conciertos", "/en/tickets", "es", `Entradas para conciertos en España y Europa ${yc} – Entradas + hotel | FEELOMOVE+`, `${concerts.length} próximos conciertos en España y Europa. ${T.es.hotel}`, concerts],
+    ["/conciertos", "/en/tickets", "en", `Concert Tickets in Spain and Europe ${yc} – Tickets + Hotel | FEELOMOVE+`, `${concerts.length} upcoming concerts in Spain and Europe. ${T.en.hotel}`, concerts],
+    ["/festivales", "/en/festivals", "es", `Festivales de música en España y Europa ${yf} – Entradas + hotel | FEELOMOVE+`, `${fests.length} festivales de música en España y Europa. ${T.es.hotel}`, fests],
+    ["/festivales", "/en/festivals", "en", `Music Festivals in Spain and Europe ${yf} – Tickets + Hotel | FEELOMOVE+`, `${fests.length} music festivals in Spain and Europe. ${T.en.hotel}`, fests],
   ];
   for (const [pathEs, pathEn, lang, title, description, list] of hubs) {
     const body = box(

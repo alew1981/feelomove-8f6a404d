@@ -1,3 +1,4 @@
+import { SEASON } from "@/lib/season";
 import { useMemo, useCallback } from "react";
 import { useParams, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -211,7 +212,7 @@ const GeneroDetalle = () => {
 
   // Clean title (no %20)
   const cleanGenreName = genreName.replace(/%20/g, ' ');
-  const pageTitle = locale === 'en' ? `${cleanGenreName} Concerts in Spain and Europe 2026` : `Conciertos de ${cleanGenreName} en España y Europa 2026`;
+  const pageTitle = locale === 'en' ? `${cleanGenreName} Concerts in Spain and Europe ${SEASON}` : `Conciertos de ${cleanGenreName} en España y Europa ${SEASON}`;
 
   // Generate JSON-LD structured data for genre (ItemList with complete Event objects for Google)
   const jsonLdData = useMemo(() => ({
