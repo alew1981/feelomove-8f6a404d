@@ -3,39 +3,713 @@
     {
       "source": "/en/(.*)",
       "headers": [
-        { "key": "Content-Language", "value": "en" },
-        { "key": "Vary", "value": "Accept-Language" }
+        {
+          "key": "Content-Language",
+          "value": "en"
+        },
+        {
+          "key": "Vary",
+          "value": "Accept-Language"
+        }
       ]
     },
     {
       "source": "/((?!en/).*)",
       "headers": [
-        { "key": "Content-Language", "value": "es" }
+        {
+          "key": "Content-Language",
+          "value": "es"
+        }
       ]
     }
   ],
   "redirects": [
-    { "source": "/concierto/:slug", "destination": "/conciertos/:slug", "permanent": true },
-    { "source": "/producto/:slug", "destination": "/conciertos/:slug", "permanent": true },
-    { "source": "/festival/:slug", "destination": "/festivales/:slug", "permanent": true },
-    { "source": "/generos/:slug", "destination": "/musica/:slug", "permanent": true },
-    { "source": "/generos", "destination": "/musica", "permanent": true }
+    {
+      "source": "/concierto/:slug",
+      "destination": "/conciertos/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/producto/:slug",
+      "destination": "/conciertos/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/festival/:slug",
+      "destination": "/festivales/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/generos/:slug",
+      "destination": "/musica/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/generos",
+      "destination": "/musica",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/alingss",
+      "destination": "/destinos/alingsas",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/alingss",
+      "destination": "/en/destinations/alingsas",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/almssera",
+      "destination": "/destinos/almassera",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/almssera",
+      "destination": "/en/destinations/almassera",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/ml",
+      "destination": "/destinos/amal",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/ml",
+      "destination": "/en/destinations/amal",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/biaystok",
+      "destination": "/destinos/bialystok",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/biaystok",
+      "destination": "/en/destinations/bialystok",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/bielsko-biaa",
+      "destination": "/destinos/bielsko-biala",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/bielsko-biaa",
+      "destination": "/en/destinations/bielsko-biala",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/bors",
+      "destination": "/destinos/boras",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/bors",
+      "destination": "/en/destinations/boras",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/bsel",
+      "destination": "/destinos/bosel",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/bsel",
+      "destination": "/en/destinations/bosel",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/bezina",
+      "destination": "/destinos/brezina",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/bezina",
+      "destination": "/en/destinations/brezina",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/calvi",
+      "destination": "/destinos/calvia",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/calvi",
+      "destination": "/en/destinations/calvia",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/ernoice",
+      "destination": "/destinos/cernosice",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/ernoice",
+      "destination": "/en/destinations/cernosice",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/eska-tebova",
+      "destination": "/destinos/ceska-trebova",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/eska-tebova",
+      "destination": "/en/destinations/ceska-trebova",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/eske-budjovice",
+      "destination": "/destinos/ceske-budejovice",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/eske-budjovice",
+      "destination": "/en/destinations/ceske-budejovice",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/chivres",
+      "destination": "/destinos/chievres",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/chivres",
+      "destination": "/en/destinations/chievres",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/dbno",
+      "destination": "/destinos/debno",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/dbno",
+      "destination": "/en/destinations/debno",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/dtlingen",
+      "destination": "/destinos/dotlingen",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/dtlingen",
+      "destination": "/en/destinations/dotlingen",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/eksj",
+      "destination": "/destinos/eksjo",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/eksj",
+      "destination": "/en/destinations/eksjo",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/falkping",
+      "destination": "/destinos/falkoping",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/falkping",
+      "destination": "/en/destinations/falkoping",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/frgelanda",
+      "destination": "/destinos/fargelanda",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/frgelanda",
+      "destination": "/en/destinations/fargelanda",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/finspng",
+      "destination": "/destinos/finspang",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/finspng",
+      "destination": "/en/destinations/finspang",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/frilless",
+      "destination": "/destinos/frillesas",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/frilless",
+      "destination": "/en/destinations/frillesas",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/funsdalen",
+      "destination": "/destinos/funasdalen",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/funsdalen",
+      "destination": "/en/destinations/funasdalen",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/gvle",
+      "destination": "/destinos/gavle",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/gvle",
+      "destination": "/en/destinations/gavle",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/gdask-sopot",
+      "destination": "/destinos/gdansk-sopot",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/gdask-sopot",
+      "destination": "/en/destinations/gdansk-sopot",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/gosty",
+      "destination": "/destinos/gostyn",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/gosty",
+      "destination": "/en/destinations/gostyn",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/gteborg",
+      "destination": "/destinos/goteborg",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/gteborg",
+      "destination": "/en/destinations/goteborg",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/hjrnarp",
+      "destination": "/destinos/hjarnarp",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/hjrnarp",
+      "destination": "/en/destinations/hjarnarp",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/hoice",
+      "destination": "/destinos/horice",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/hoice",
+      "destination": "/en/destinations/horice",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/jarom",
+      "destination": "/destinos/jaromer",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/jarom",
+      "destination": "/en/destinations/jaromer",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/krummhrn",
+      "destination": "/destinos/krummhorn",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/krummhrn",
+      "destination": "/en/destinations/krummhorn",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/kunglv",
+      "destination": "/destinos/kungalv",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/kunglv",
+      "destination": "/en/destinations/kungalv",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/lhden",
+      "destination": "/destinos/lahden",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/lhden",
+      "destination": "/en/destinations/lahden",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/lnghem",
+      "destination": "/destinos/langhem",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/lnghem",
+      "destination": "/en/destinations/langhem",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/lige",
+      "destination": "/destinos/liege",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/lige",
+      "destination": "/en/destinations/liege",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/linkping",
+      "destination": "/destinos/linkoping",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/linkping",
+      "destination": "/en/destinations/linkoping",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/od",
+      "destination": "/destinos/lodz",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/od",
+      "destination": "/en/destinations/lodz",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/lningen",
+      "destination": "/destinos/loningen",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/lningen",
+      "destination": "/en/destinations/loningen",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/lwenberger-land",
+      "destination": "/destinos/lowenberger-land",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/lwenberger-land",
+      "destination": "/en/destinations/lowenberger-land",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/malm",
+      "destination": "/destinos/malmo",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/malm",
+      "destination": "/en/destinations/malmo",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/mlndal",
+      "destination": "/destinos/molndal",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/mlndal",
+      "destination": "/en/destinations/molndal",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/mnchengladbach",
+      "destination": "/destinos/monchengladbach",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/mnchengladbach",
+      "destination": "/en/destinations/monchengladbach",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/neustadt-an-der-weinstrae",
+      "destination": "/destinos/neustadt-an-der-weinstrasse",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/neustadt-an-der-weinstrae",
+      "destination": "/en/destinations/neustadt-an-der-weinstrasse",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/norrkping",
+      "destination": "/destinos/norrkoping",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/norrkping",
+      "destination": "/en/destinations/norrkoping",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/rebro",
+      "destination": "/destinos/orebro",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/rebro",
+      "destination": "/en/destinations/orebro",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/stersund",
+      "destination": "/destinos/ostersund",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/stersund",
+      "destination": "/en/destinations/ostersund",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/oxelsund",
+      "destination": "/destinos/oxelosund",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/oxelsund",
+      "destination": "/en/destinations/oxelosund",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/pite",
+      "destination": "/destinos/pitea",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/pite",
+      "destination": "/en/destinations/pitea",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/plze",
+      "destination": "/destinos/plzen",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/plze",
+      "destination": "/en/destinations/plzen",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/sarri-de-ter",
+      "destination": "/destinos/sarria-de-ter",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/sarri-de-ter",
+      "destination": "/en/destinations/sarria-de-ter",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/skellefte",
+      "destination": "/destinos/skelleftea",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/skellefte",
+      "destination": "/en/destinations/skelleftea",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/skvde",
+      "destination": "/destinos/skovde",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/skvde",
+      "destination": "/en/destinations/skovde",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/slvesborg",
+      "destination": "/destinos/solvesborg",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/slvesborg",
+      "destination": "/en/destinations/solvesborg",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/spalene-poii",
+      "destination": "/destinos/spalene-porici",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/spalene-poii",
+      "destination": "/en/destinations/spalene-porici",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/sulcin",
+      "destination": "/destinos/sulecin",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/sulcin",
+      "destination": "/en/destinations/sulecin",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/tnndalen",
+      "destination": "/destinos/tanndalen",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/tnndalen",
+      "destination": "/en/destinations/tanndalen",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/tvker",
+      "destination": "/destinos/tvaaker",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/tvker",
+      "destination": "/en/destinations/tvaaker",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/uherske-hradit",
+      "destination": "/destinos/uherske-hradiste",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/uherske-hradit",
+      "destination": "/en/destinations/uherske-hradiste",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/ume",
+      "destination": "/destinos/umea",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/ume",
+      "destination": "/en/destinations/umea",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/vrmd",
+      "destination": "/destinos/varmdo",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/vrmd",
+      "destination": "/en/destinations/varmdo",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/vse",
+      "destination": "/destinos/vase",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/vse",
+      "destination": "/en/destinations/vase",
+      "permanent": true
+    },
+    {
+      "source": "/destinos/vxj",
+      "destination": "/destinos/vaxjo",
+      "permanent": true
+    },
+    {
+      "source": "/en/destinations/vxj",
+      "destination": "/en/destinations/vaxjo",
+      "permanent": true
+    }
   ],
   "rewrites": [
-    { "source": "/sitemap.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=index" },
-    { "source": "/sitemap_index.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=index" },
-    { "source": "/sitemap-pages.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=pages" },
-    { "source": "/sitemap-concerts.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=concerts" },
-    { "source": "/sitemap-festivals.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=festivals" },
-    { "source": "/sitemap-artists.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=artists" },
-    { "source": "/sitemap-destinations.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=destinations" },
-    { "source": "/sitemap-en.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=index&lang=en" },
-    { "source": "/sitemap-en-pages.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=pages&lang=en" },
-    { "source": "/sitemap-en-tickets.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=concerts&lang=en" },
-    { "source": "/sitemap-en-festivals.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=festivals&lang=en" },
-    { "source": "/sitemap-en-artists.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=artists&lang=en" },
-    { "source": "/sitemap-en-destinations.xml", "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=destinations&lang=en" },
-    { "source": "/en/(.*)", "destination": "/index.html" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=index"
+    },
+    {
+      "source": "/sitemap_index.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=index"
+    },
+    {
+      "source": "/sitemap-pages.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=pages"
+    },
+    {
+      "source": "/sitemap-concerts.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=concerts"
+    },
+    {
+      "source": "/sitemap-festivals.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=festivals"
+    },
+    {
+      "source": "/sitemap-artists.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=artists"
+    },
+    {
+      "source": "/sitemap-destinations.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=destinations"
+    },
+    {
+      "source": "/sitemap-en.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=index&lang=en"
+    },
+    {
+      "source": "/sitemap-en-pages.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=pages&lang=en"
+    },
+    {
+      "source": "/sitemap-en-tickets.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=concerts&lang=en"
+    },
+    {
+      "source": "/sitemap-en-festivals.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=festivals&lang=en"
+    },
+    {
+      "source": "/sitemap-en-artists.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=artists&lang=en"
+    },
+    {
+      "source": "/sitemap-en-destinations.xml",
+      "destination": "https://wcyjuytpxxqailtixept.supabase.co/functions/v1/sitemap?type=destinations&lang=en"
+    },
+    {
+      "source": "/en/(.*)",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }

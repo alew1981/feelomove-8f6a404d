@@ -20,6 +20,9 @@ import { EventStatusBanner, getEventStatus } from "@/components/EventStatusBanne
 import { EventSeo } from "@/components/EventSeo";
 import { useTranslation } from "@/hooks/useTranslation";
 import ShareButton from "@/components/ShareButton";
+import { formatEur } from "@/lib/packPricing";
+import { getEventUrl } from "@/lib/eventUtils";
+import { track } from "@/lib/track";
 
 // Keywords that identify a festival name (case-insensitive)
 const FESTIVAL_KEYWORDS = [
@@ -80,7 +83,7 @@ const getFestivalNombre = (event: FestivalProductPage): string => {
 };
 
 const FestivalDetalle = () => {
-  const { t, locale } = useTranslation();
+  const { t, locale, localePath } = useTranslation();
   const { festivalSlug } = useParams<{ festivalSlug: string }>();
   
   // Decode the festival name and city from slug (format: festival-name_city-name)
@@ -93,10 +96,14 @@ const FestivalDetalle = () => {
   const { data: events, isLoading } = useQuery({
     queryKey: ["festival-events", festivalSlug],
     queryFn: async () => {
-      const { data, error } = await (supabase
+      // Filtro en el servidor: antes se descargaba la vista entera (~480 filas, >600 kB) en cada visita.
+      // Mismo criterio que el filtro de abajo: misma ciudad, o servicios (transporte/paquetes) de cualquier sitio.
+      let q = (supabase
         .from("lovable_mv_event_product_page_festivales" as any)
-        .select("*") as any)
-        .order("event_date", { ascending: true });
+        .select("*") as any);
+      const safeCity = cityName.replace(/[%_,()"]/g, " ").trim();
+      if (safeCity) q = q.or(`venue_city.ilike."${safeCity}",is_transport.eq.true,is_package.eq.true`);
+      const { data, error } = await q.order("event_date", { ascending: true });
       
       if (error) throw error;
       
@@ -129,6 +136,24 @@ const FestivalDetalle = () => {
       }) as FestivalProductPage[];
     },
     enabled: !!festivalSlug,
+  });
+
+  // Hotel más barato entre las fechas del festival (vista v_event_cheapest_hotel: habitación doble, 1 noche)
+  const eventIds = useMemo(() => (events || []).map((e) => e.event_id).filter(Boolean) as string[], [events]);
+  const { data: cheapestHotel } = useQuery({
+    queryKey: ["festival-cheapest-hotel", eventIds.join(",")],
+    queryFn: async () => {
+      const { data } = await (supabase.from("v_event_cheapest_hotel" as any).select("event_id, hotel_price") as any)
+        .in("event_id", eventIds)
+        .order("hotel_price", { ascending: true })
+        .limit(1);
+      const row = (data || [])[0] as { event_id: string; hotel_price: number } | undefined;
+      if (!row) return null;
+      const ev = (events || []).find((e) => e.event_id === row.event_id);
+      return ev?.event_slug ? { price: Number(row.hotel_price), slug: ev.event_slug as string } : null;
+    },
+    enabled: eventIds.length > 0,
+    staleTime: 10 * 60 * 1000,
   });
 
   // Separate events into categories: concerts, transport, camping, parking
@@ -455,18 +480,34 @@ const FestivalDetalle = () => {
             isFestival={true}
           />
           
-          {/* Móvil: precio y acceso directo a las entradas (Fase 3 mobile-first) */}
+          {/* Móvil: precios de entrada y hotel + acceso directo (embudo entrada → hotel) */}
           {festivalData && (
-            <div className="md:hidden mb-5 flex items-center gap-3">
-              {festivalData.minPrice > 0 && (
-                <div className="flex flex-col shrink-0">
+            <div className="md:hidden mb-5 space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <a href="#festival-entradas" className="rounded-xl bg-muted px-3 py-2.5 flex flex-col">
                   <span className="text-xs font-bold uppercase text-muted-foreground">{t('Entradas desde')}</span>
-                  <span className="text-xl font-black text-foreground">{Math.round(festivalData.minPrice)} €</span>
-                </div>
-              )}
+                  <span className="text-xl font-black text-foreground">{festivalData.minPrice > 0 ? formatEur(festivalData.minPrice, locale) : '—'}</span>
+                </a>
+                {cheapestHotel ? (
+                  <Link
+                    to={`${localePath(getEventUrl(cheapestHotel.slug, true))}#hotels-section`}
+                    onClick={() => track("view_hotels", { placement: "festival_mobile" })}
+                    className="rounded-xl bg-muted px-3 py-2.5 flex flex-col"
+                  >
+                    <span className="text-xs font-bold uppercase text-muted-foreground">{t('Hotel desde')}</span>
+                    <span className="text-xl font-black text-foreground">{formatEur(cheapestHotel.price, locale)}</span>
+                    <span className="text-xs text-muted-foreground">{t('noche · hab. doble')}</span>
+                  </Link>
+                ) : (
+                  <div className="rounded-xl bg-muted px-3 py-2.5 flex flex-col">
+                    <span className="text-xs font-bold uppercase text-muted-foreground">{t('Hotel desde')}</span>
+                    <span className="text-xl font-black text-foreground">—</span>
+                  </div>
+                )}
+              </div>
               <a
                 href="#festival-entradas"
-                className="flex-1 h-12 rounded-xl bg-accent text-accent-foreground font-bold text-base flex items-center justify-center"
+                className="w-full h-12 rounded-xl bg-accent text-accent-foreground font-bold text-base flex items-center justify-center"
               >
                 {t('Ver entradas y fechas')}
               </a>

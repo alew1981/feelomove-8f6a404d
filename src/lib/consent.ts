@@ -70,6 +70,8 @@ export function isInternalVisitor(): boolean {
 let gtmLoaded = false;
 function loadGTM() {
   if (gtmLoaded) return;
+  // Navegadores automatizados (bots, headless): no cargar analítica para no ensuciar GA4
+  if (typeof navigator !== 'undefined' && (navigator as Navigator & { webdriver?: boolean }).webdriver) return;
   if (isInternalVisitor()) {
     gtmLoaded = true;
     console.info('[Feelomove] Tráfico interno: analítica desactivada en este navegador (?fm_interno=0 para reactivarla).');

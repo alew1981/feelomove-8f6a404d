@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Check, ChevronDown, ChevronUp, Minus, Plus } from "lucide-react";
+import { formatEur } from "@/lib/packPricing";
 import { useTranslation } from "@/hooks/useTranslation";
 
 export interface TicketOption {
@@ -34,7 +35,7 @@ const TicketSelector = ({
   initialVisible = 4,
   completed = false,
 }: TicketSelectorProps) => {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const resolvedTitle = title || t("Selecciona tus entradas");
   const resolvedSubtitle = subtitle || t("¡Entradas añadidas! Ahora elige tu alojamiento");
   const [expanded, setExpanded] = useState(false);
@@ -62,6 +63,9 @@ const TicketSelector = ({
           </div>
           <div>
             <h2 className="text-xl sm:text-2xl font-bold">{resolvedTitle}</h2>
+            {!completed && (
+              <p className="text-sm text-muted-foreground mt-0.5">{t("Eliges aquí y pagas en Ticketmaster")}</p>
+            )}
             {completed && (
               <p className="text-sm text-accent flex items-center gap-1 mt-0.5">
                 <Check className="h-3 w-3" />
@@ -149,7 +153,7 @@ const TicketSelector = ({
                       isSoldOut ? "text-muted-foreground" : "text-foreground"
                     )}
                   >
-                    {ticket.price.toFixed(0)}€
+                    {formatEur(ticket.price, locale)}
                   </span>
                   {ticket.fees > 0 && (
                     <p
@@ -158,7 +162,7 @@ const TicketSelector = ({
                         isSoldOut ? "text-muted-foreground/60" : "text-muted-foreground"
                       )}
                     >
-                      + {ticket.fees.toFixed(2)}€ {t('gastos')}
+                      + {formatEur(ticket.fees, locale)} {t('gastos')}
                     </p>
                   )}
                 </div>

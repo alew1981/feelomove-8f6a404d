@@ -1,5 +1,7 @@
 import { useMemo, useCallback } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, Navigate, useLocation } from "react-router-dom";
+import { foldSpecialChars } from "@/lib/slugFold";
+import { CITY_SLUG_REDIRECTS } from "@/lib/citySlugRedirects";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -26,7 +28,7 @@ import ShareButton from "@/components/ShareButton";
 
 // Normalize slug by removing accents for DB matching
 const normalizeSlug = (slug: string): string => {
-  return slug
+  return foldSpecialChars(slug)
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
@@ -61,6 +63,20 @@ const generateCityNameFromSlug = (slug: string): string => {
     .join(' ');
 };
 
+/** Slugs antiguos de ciudad (letras perdidas, p. ej. "od" → "lodz"): redirige a la URL nueva */
+const DestinoDetalleRedirect = () => {
+  const { destino } = useParams<{ destino: string }>();
+  const { search } = useLocation();
+  const { locale } = useTranslation();
+  const slug = destino ? decodeURIComponent(destino).toLowerCase() : "";
+  const target = CITY_SLUG_REDIRECTS[slug];
+  if (target) {
+    const base = locale === "en" ? "/en/destinations" : "/destinos";
+    return <Navigate to={`${base}/${target}${search}`} replace />;
+  }
+  return <DestinoDetalle />;
+};
+
 const DestinoDetalle = () => {
   const { t, locale } = useTranslation();
   const { destino } = useParams<{ destino: string }>();
@@ -89,7 +105,7 @@ const DestinoDetalle = () => {
       
       // Find the city that matches the slug
       const match = (data as any[]).find(c => 
-        c.ticketmaster_city?.toLowerCase().replace(/\s+/g, '-') === citySlug.toLowerCase()
+        normalizeSlug(c.ticketmaster_city || '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') === citySlug.toLowerCase()
       );
       return match ? { image: match.imagen_ciudad || null, country: match.country_code || "ES" } : null;
     },
@@ -396,4 +412,4 @@ const DestinoDetalle = () => {
   );
 };
 
-export default DestinoDetalle;
+export default DestinoDetalleRedirect;

@@ -11,7 +11,7 @@ import {
 import { normalizeToSlug } from '@/lib/slugUtils';
 
 // Cache version – bump when translations change in DB
-const TRANSLATIONS_VERSION = '1.5.1';
+const TRANSLATIONS_VERSION = '1.6.0';
 
 /** Shape stored in context */
 interface LanguageContextValue {
@@ -58,8 +58,14 @@ const CRITICAL_TRANSLATIONS = new Map<string, string>([
   ['Pack por persona', 'Package per person'],
   ['Pack más barato', 'Cheapest package'],
   ['/ noche', '/ night'],
-  ['entrada + ½ habitación', 'ticket + ½ room'],
-  ['Entrada + mitad de la habitación doble', 'Ticket + half of the double room'],
+  ['(2 entradas + habitación) ÷ 2', '(2 tickets + room) ÷ 2'],
+  ['entradas + habitación', 'tickets + room'],
+  ['noche · hab. doble', 'night · double room'],
+  ['Añadir entradas', 'Add tickets'],
+  ['Reservar', 'Book'],
+  ['Más barato', 'Cheapest'],
+  ['Más cerca', 'Closest'],
+  ['Eliges aquí y pagas en Ticketmaster', 'Choose here, pay on Ticketmaster'],
   ['entrada', 'ticket'],
   ['entradas', 'tickets'],
   ['hotel', 'hotel'],
@@ -267,6 +273,40 @@ function buildTranslationMap(rows: { spanish_text: string; english_text: string 
   return map;
 }
 
+const TRANSLATIONS_TTL_MS = 24 * 60 * 60 * 1000;
+const translationsCacheKey = () => `tm_translations_cache_${TRANSLATIONS_VERSION}`;
+
+type CachedTranslations = { t: number; rows: { spanish_text: string; english_text: string }[] };
+
+function readCache(): CachedTranslations | null {
+  try {
+    const raw = localStorage.getItem(translationsCacheKey());
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as CachedTranslations;
+    if (!parsed?.t || !Array.isArray(parsed.rows) || Date.now() - parsed.t > TRANSLATIONS_TTL_MS) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function readCachedTranslations(): TranslationMap | undefined {
+  const c = readCache();
+  return c ? buildTranslationMap(c.rows) : undefined;
+}
+
+export function readCachedTranslationsTime(): number | undefined {
+  return readCache()?.t;
+}
+
+export function writeCachedTranslations(rows: { spanish_text: string; english_text: string }[]) {
+  try {
+    localStorage.setItem(translationsCacheKey(), JSON.stringify({ t: Date.now(), rows }));
+  } catch {
+    // Sin espacio o navegación privada: seguimos sin caché
+  }
+}
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const locale = detectLocaleFromPath(pathname);
@@ -280,17 +320,23 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, [locale]);
 
-  // Load translations (only needed for EN; ES texts are hardcoded in components)
+  // Load translations (only needed for EN; ES texts are hardcoded in components).
+  // Solo se piden en inglés y se guardan 24 h en localStorage: antes se descargaba la tabla
+  // entera en cada visita, también en español (~100 veces/min con bots).
   const { data: translationMap, isSuccess } = useQuery({
     queryKey: ['tm_translations', TRANSLATIONS_VERSION],
+    enabled: locale === 'en',
+    initialData: () => readCachedTranslations(),
+    initialDataUpdatedAt: () => readCachedTranslationsTime(),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('tm_translations')
         .select('spanish_text, english_text');
       if (error) throw error;
+      writeCachedTranslations(data ?? []);
       return buildTranslationMap(data ?? []);
     },
-    staleTime: 24 * 60 * 60 * 1000, // 24 h
+    staleTime: TRANSLATIONS_TTL_MS,
     gcTime: 48 * 60 * 60 * 1000,
     refetchOnWindowFocus: false,
     refetchOnMount: false,

@@ -56,6 +56,8 @@ const esc = (s: string) =>
 
 const slugify = (s: string) =>
   s
+    // ł/ø/ß/đ/æ/œ/þ: NFD no las descompone y la BD sí (unaccent)
+    .replace(/[łŁøØßđĐæÆœŒþÞ]/g, (c) => ({ ł: "l", Ł: "l", ø: "o", Ø: "o", ß: "ss", đ: "d", Đ: "d", æ: "ae", Æ: "ae", œ: "oe", Œ: "oe", þ: "th", Þ: "th" } as Record<string, string>)[c] || c)
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -191,6 +193,18 @@ function eventList(events: EventInfo[], lang: Lang, limit = 50) {
   return `<ul>${items}</ul>`;
 }
 
+// Descarga todas las filas en páginas de 1.000 (PostgREST corta las respuestas largas).
+async function fetchAll<T = any>(query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>, max = 50000): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; from < max; from += 1000) {
+    const { data, error } = await query(from, from + 999);
+    if (error) throw error;
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
 export async function prerenderSeoPages(distDir: string): Promise<void> {
   const templatePath = resolve(distDir, "index.html");
   if (!existsSync(templatePath)) return;
@@ -199,19 +213,20 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   const nowIso = new Date().toISOString();
 
   // ---------- Datos ----------
-  const { data: metaRows, error: metaErr } = await supabase
+  const metaRows = await fetchAll((a, b) => supabase
     .from("mv_events_meta_tags")
     .select("slug,event_type,name,event_date,og_title,meta_description,og_image,additional_metadata,noindex,canonical_url")
     .gte("event_date", nowIso)
     .eq("noindex", false)
-    .limit(5000);
-  if (metaErr) throw metaErr;
+    .order("slug", { ascending: true })
+    .range(a, b));
 
-  const { data: evRows } = await supabase
+  const evRows = await fetchAll((a, b) => supabase
     .from("tm_tbl_events")
     .select("slug,sold_out,seats_available,cancelled,venue_address,venue_country")
     .gte("event_date", nowIso)
-    .limit(5000);
+    .order("slug", { ascending: true })
+    .range(a, b));
   const evBySlug = new Map((evRows || []).map((r: any) => [r.slug, r]));
 
   const events: EventInfo[] = ((metaRows || []) as EventRow[])
@@ -241,14 +256,16 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     .filter((e) => !e.cancelled)
     .sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
-  const { data: artists } = await supabase
+  const artists = await fetchAll((a, b) => supabase
     .from("mv_attractions")
     .select("attraction_name,attraction_slug,seo_title,meta_description,sample_image_url")
-    .limit(5000);
-  const { data: cities } = await supabase
+    .order("attraction_slug", { ascending: true })
+    .range(a, b));
+  const cities = await fetchAll((a, b) => supabase
     .from("mv_destinations_cards")
     .select("city_name,city_slug,seo_title,meta_description,sample_image_url,hotels_count")
-    .limit(1000);
+    .order("city_slug", { ascending: true })
+    .range(a, b));
   const artistSlugByName = new Map<string, string>();
   for (const a of (artists || []) as any[]) if (a.attraction_slug && a.attraction_name) artistSlugByName.set(slugify(a.attraction_name), a.attraction_slug);
   const citySlugByName = new Map<string, string>();

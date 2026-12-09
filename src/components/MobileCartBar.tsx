@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { packSummary } from "@/lib/packPricing";
+import { packSummary, formatEur } from "@/lib/packPricing";
 import { ShoppingCart, ChevronUp, ChevronDown, Trash2, Check, Building2, Ticket, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
@@ -18,7 +18,8 @@ interface MobileCartBarProps {
 
 const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPrice }: MobileCartBarProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
+  const eur = (n: number) => formatEur(n, locale);
   const { cart, removeTicket, removeHotel, getTotalTickets } = useCart();
 
   // Only show cart if it belongs to the current event
@@ -51,7 +52,7 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
             <p className="text-sm opacity-80 line-clamp-1 min-w-0">{eventName}</p>
             {showTickets && minPrice && minPrice > 0 ? (
               <p className="text-sm shrink-0">
-                {t('Desde')} <span className="font-bold text-lg text-accent">{Math.round(minPrice)} €</span>
+                {t('Desde')} <span className="font-bold text-lg text-accent">{eur(minPrice)}</span>
               </p>
             ) : null}
           </div>
@@ -87,6 +88,8 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
 
   return (
     <>
+      {/* Hueco extra para la fila de botones de la cesta plegada */}
+      <div aria-hidden="true" className="h-16 xl:hidden" />
       {/* Overlay when expanded */}
       {isExpanded && (
         <div 
@@ -137,8 +140,8 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
             </div>
             <div className="flex items-center gap-3">
               <div className="text-right">
-                <p className="text-lg font-black text-accent">€{totalPrice.toFixed(2)}</p>
-                <p className="text-xs opacity-80">€{pricePerPerson.toFixed(2)}/{t('persona')}</p>
+                <p className="text-lg font-black text-accent">{eur(totalPrice)}</p>
+                <p className="text-xs opacity-80">{eur(pricePerPerson)}/{t('persona')}</p>
               </div>
               {isExpanded ? (
                 <ChevronDown className="h-5 w-5" />
@@ -147,6 +150,38 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
               )}
             </div>
           </button>
+
+          {/* Botones de compra visibles sin desplegar la cesta */}
+          {!isExpanded && (
+            <div className="bg-foreground px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-1 grid gap-2 grid-cols-2">
+              {hasTickets && eventUrl ? (
+                <Button asChild className="h-12 bg-accent text-accent-foreground hover:bg-accent/90 font-bold text-[13px] px-2 whitespace-nowrap">
+                  <a href={eventUrl} target="_blank" rel="noopener noreferrer" onClick={() => track("click_ticket", { placement: "mobile_cart_collapsed", event_id: eventId })}>
+                    <Ticket className="h-4 w-4 mr-1 shrink-0 hidden min-[400px]:inline" />
+                    {t('Reservar Entradas')}
+                  </a>
+                </Button>
+              ) : (
+                <Button type="button" onClick={() => document.getElementById("tickets-section")?.scrollIntoView({ behavior: "smooth", block: "start" })} variant="outline" className="h-12 border-2 border-background bg-transparent text-background hover:bg-background hover:text-foreground font-bold text-[13px] px-2 whitespace-nowrap">
+                  <Ticket className="h-4 w-4 mr-1 shrink-0 hidden min-[400px]:inline" />
+                  {t('Añadir entradas')}
+                </Button>
+              )}
+              {hasHotel && hotelUrl ? (
+                <Button asChild className={cn("h-12 font-bold text-[13px] px-2 whitespace-nowrap", hasTickets ? "border-2 border-accent bg-transparent text-accent hover:bg-accent hover:text-accent-foreground" : "bg-accent text-accent-foreground hover:bg-accent/90")}>
+                  <a href={hotelUrl} target="_blank" rel="noopener noreferrer" onClick={() => track("click_hotel", { placement: "mobile_cart_collapsed", event_id: eventId, hotel_name: cart.hotel?.hotel_name, hotel_price: cart.hotel?.total_price })}>
+                    <Building2 className="h-4 w-4 mr-1 shrink-0 hidden min-[400px]:inline" />
+                    {t('Reservar Hotel')}
+                  </a>
+                </Button>
+              ) : (
+                <Button type="button" onClick={scrollToHotels} variant="outline" className="h-12 border-2 border-background bg-transparent text-background hover:bg-background hover:text-foreground font-bold text-[13px] px-2 whitespace-nowrap">
+                  <Building2 className="h-4 w-4 mr-1 shrink-0 hidden min-[400px]:inline" />
+                  {t('Añadir hotel')}
+                </Button>
+              )}
+            </div>
+          )}
 
           {/* Expanded Content */}
           {isExpanded && (
@@ -173,17 +208,17 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
                         </div>
                         <h3 className="font-bold text-sm uppercase line-clamp-2">{ticket.description || ticket.type}</h3>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {ticket.quantity} x €{(ticket.price + ticket.fees).toFixed(2)}
+                          {ticket.quantity} x {eur(ticket.price + ticket.fees)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 flex-shrink-0">
                         <span className="font-bold text-sm">
-                          €{((ticket.price + ticket.fees) * ticket.quantity).toFixed(2)}
+                          {eur((ticket.price + ticket.fees) * ticket.quantity)}
                         </span>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7"
+                          className="h-11 w-11"
                           onClick={() => removeTicket(ticket.type)}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -209,12 +244,12 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-sm">
-                          €{cart.hotel.total_price.toFixed(2)}
+                          {eur(cart.hotel.total_price)}
                         </span>
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7"
+                          className="h-11 w-11"
                           onClick={removeHotel}
                         >
                           <Trash2 className="h-4 w-4" />
@@ -228,15 +263,15 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
                 <div className="pt-3 border-t space-y-2">
                   {hasTickets && (
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">{t('Por persona')}</span>
-                      <span className="font-bold text-foreground">€{pricePerPerson.toFixed(2)}</span>
+                      <span className="text-muted-foreground">{t('Por persona')}{hasHotel ? ` (${t('entradas + habitación')} ÷ ${totalTickets})` : ''}</span>
+                      <span className="font-bold text-foreground">{eur(pricePerPerson)}</span>
                     </div>
                   )}
                   <div className="flex justify-between">
                     <span className="text-muted-foreground text-sm">
                       {t('Total')}{hasTickets ? ` (${totalTickets} ${totalTickets === 1 ? t('entrada') : t('entradas')}${hasHotel ? ` + ${t('hotel')}` : ''})` : ''}
                     </span>
-                    <span className="font-black text-accent text-lg">€{totalPrice.toFixed(2)}</span>
+                    <span className="font-black text-accent text-lg">{eur(totalPrice)}</span>
                   </div>
                 </div>
 

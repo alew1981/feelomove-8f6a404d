@@ -295,16 +295,8 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
       
       const { data, error } = await (supabase
         .from(viewName as any)
-        .select(`
-          event_name, 
-          event_slug,
-          primary_subcategory_name, 
-          primary_category_name, 
-          primary_attraction_name,
-          primary_attraction_id,
-          venue_city,
-          event_type
-        `) as any)
+        // "*": la vista de festivales no tiene primary_attraction_name, primary_attraction_id ni event_type
+        .select("*") as any)
         .eq("event_slug", productSlug)
         .maybeSingle();
       
@@ -342,7 +334,18 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
     queryKey: ["city-mapping-breadcrumb", venueCity],
     queryFn: async () => {
       if (!venueCity) return null;
-      
+
+      // Slug real de la página de destino (el mismo que usa DestinoDetalle)
+      const { data: listRow } = await (supabase as any)
+        .from("mv_list_events")
+        .select("venue_city_slug")
+        .eq("venue_city", venueCity)
+        .limit(1)
+        .maybeSingle();
+      if (listRow?.venue_city_slug) {
+        return { cityName: venueCity, citySlug: listRow.venue_city_slug as string };
+      }
+
       // Search in city mapping table for the destination slug
       const { data } = await supabase
         .from("lite_tbl_city_mapping")
@@ -379,30 +382,6 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
     },
     enabled: !!venueCity && isProductPage,
     staleTime: 1000 * 60 * 30, // Cache for 30 minutes
-  });
-
-  // ============================================
-  // DATA FETCHING - Artist event count (to avoid breadcrumb loops)
-  // ============================================
-
-  const primaryAttractionId = (eventDetails as any)?.primary_attraction_id as string | null | undefined;
-
-  const { data: artistEventCount } = useQuery({
-    queryKey: ["artist-event-count", primaryAttractionId],
-    queryFn: async () => {
-      if (!primaryAttractionId) return null;
-
-      // mv_attractions provides aggregated counts for the artist
-      const { data } = await supabase
-        .from("mv_attractions")
-        .select("event_count")
-        .eq("attraction_id", primaryAttractionId)
-        .maybeSingle();
-
-      return (data as any)?.event_count ?? null;
-    },
-    enabled: isConcertProductPage && !!primaryAttractionId,
-    staleTime: 1000 * 60 * 30,
   });
 
   // ============================================
@@ -495,20 +474,19 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
       if (artistName) {
         const artistSlug = generateSlug(artistName);
 
-        // If the artist has only 1 upcoming event, the artist page force-redirects
-        // back to the event detail for SEO; linking would create a UX loop.
-        const shouldLinkToArtistPage = typeof artistEventCount === 'number' ? artistEventCount > 1 : true;
+        // Siempre enlazado: la página del artista se muestra aunque tenga un solo evento
         items.push({
           name: artistName,
-          url: shouldLinkToArtistPage ? localePath(`/conciertos/${artistSlug}`) : undefined,
+          url: localePath(`/conciertos/${artistSlug}`),
         });
       }
       
-      // Level 4: City (current page - no link)
+      // Level 4: City (enlaza a su página de destino)
       if (cityMapping || eventDetails.venue_city) {
         const cityName = cityMapping?.cityName || eventDetails.venue_city;
         items.push({
-          name: cleanCityName(cityName)
+          name: cleanCityName(cityName),
+          url: cityMapping?.citySlug ? localePath(`/destinos/${cityMapping.citySlug}`) : undefined,
         });
       }
       
@@ -537,11 +515,12 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
         });
       }
       
-      // Level 4: City (current page - no link)
+      // Level 4: City (enlaza a su página de destino)
       if (cityMapping || eventDetails.venue_city) {
         const cityName = cityMapping?.cityName || eventDetails.venue_city;
         items.push({
-          name: cleanCityName(cityName)
+          name: cleanCityName(cityName),
+          url: cityMapping?.citySlug ? localePath(`/destinos/${cityMapping.citySlug}`) : undefined,
         });
       }
       
@@ -646,7 +625,6 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
     destinoData, 
     artistSlug, 
     artistData,
-    artistEventCount,
     locale,
     t,
     localePath

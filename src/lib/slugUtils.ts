@@ -1,3 +1,4 @@
+import { foldSpecialChars } from "./slugFold";
 /**
  * URL Slug Utilities for SEO-Friendly Event URLs
  * 
@@ -301,7 +302,7 @@ export const isHighTrafficArtist = (slug: string): boolean => {
 // ============================================
 
 export const normalizeToSlug = (text: string): string => {
-  return text
+  return foldSpecialChars(text)
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
