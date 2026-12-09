@@ -1,3 +1,10 @@
+// ticketmaster-prices-updater v31 (2026-12-08)
+// Precios MFX de los eventos de España con muy poca escritura en la base de datos:
+// - La cola sale de la RPC tm_price_queue('spain', N): pendientes primero y después re-comprobación
+//   cada 24 h (eventos en <60 días) o 72 h (resto).
+// - Los resultados se guardan con la RPC tm_save_prices('spain', filas): solo reescribe el evento
+//   si el precio cambió (o si estaba pendiente); la comprobación va a tm_price_checks (fila mínima).
+// - Errores de API: el evento sigue pendiente y se reintenta en la próxima comprobación.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 const corsHeaders = {
@@ -5,258 +12,111 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-const BATCH_SIZE = 30;
+const BATCH_SIZE = 50;
+const CONCURRENCY = 5;      // peticiones simultáneas a Ticketmaster
+const PAUSE_MS = 1000;      // pausa entre bloques (límite ~5 req/s)
+const MFX_BASE = "https://app.ticketmaster.eu/mfxapi/v2";
 
-interface PriceData {
-  price_min_incl_fees?: number;
-  price_max_incl_fees?: number;
-  currency?: string;
-  sold_out?: boolean;
-  cancelled?: boolean;
-  rescheduled?: boolean;
+type Level = { face_value?: string | number; ticket_fees?: string | number };
+type PriceType = { price_levels?: Level[] };
+
+function extractPrices(priceTypes: PriceType[]) {
+  let minExcl = Infinity, maxExcl = 0, minIncl = Infinity, maxIncl = 0;
+  for (const t of priceTypes) {
+    for (const l of t.price_levels ?? []) {
+      const face = parseFloat(String(l.face_value ?? ""));
+      const fees = parseFloat(String(l.ticket_fees ?? "0"));
+      if (isNaN(face) || face <= 0) continue;
+      const total = face + (isNaN(fees) ? 0 : fees);
+      minExcl = Math.min(minExcl, face);
+      maxExcl = Math.max(maxExcl, face);
+      minIncl = Math.min(minIncl, total);
+      maxIncl = Math.max(maxIncl, total);
+    }
+  }
+  if (minIncl === Infinity) return null;
+  return {
+    price_min_excl_fees: minExcl,
+    price_max_excl_fees: maxExcl,
+    price_min_incl_fees: minIncl,
+    price_max_incl_fees: maxIncl,
+  };
 }
 
-interface ProcessResult {
-  processed: number;
-  remaining: number;
-  success: number;
-  failed: number;
-  reset: number;
-  details: Array<{
-    event_id: string;
-    status: "success" | "failed" | "reset";
-    message?: string;
-  }>;
-}
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+  const started = Date.now();
+  const apiKey = Deno.env.get("TICKETMASTER_API_KEY");
+  if (!apiKey) {
+    console.error("[prices-updater] Falta el secret TICKETMASTER_API_KEY. No se procesa nada.");
+    return json({ error: "Missing TICKETMASTER_API_KEY secret" }, 500);
   }
 
-  const startTime = Date.now();
-  
-  try {
-    // Initialize Supabase client with service role for admin operations
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    console.log("[ticketmaster-prices-updater] Starting batch processing...");
+  const { data: events, error } = await supabase.rpc("tm_price_queue", { p_domain: "spain", p_limit: BATCH_SIZE });
+  if (error) {
+    console.error("[prices-updater] Error leyendo la cola:", error.message);
+    return json({ error: error.message }, 500);
+  }
+  if (!events || events.length === 0) {
+    console.log("[prices-updater] Cola vacía");
+    return json({ processed: 0 });
+  }
 
-    // Step 1: Count total pending events
-    const { count: totalPending, error: countError } = await supabase
-      .from("tm_tbl_events")
-      .select("*", { count: "exact", head: true })
-      .eq("needs_price_update", true);
+  const results: Record<string, unknown>[] = [];
+  let withPrices = 0, withoutPrices = 0, errors = 0;
+  const errorCodes: Record<string, number> = {};
 
-    if (countError) {
-      console.error("[ticketmaster-prices-updater] Count error:", countError);
-      throw new Error(`Failed to count pending events: ${countError.message}`);
-    }
-
-    console.log(`[ticketmaster-prices-updater] Total pending: ${totalPending}`);
-
-    // Step 2: Fetch the oldest BATCH_SIZE events that need update
-    // We use updated_at to get the oldest ones first (FIFO queue)
-    const { data: eventsToProcess, error: fetchError } = await supabase
-      .from("tm_tbl_events")
-      .select("id, name, url, needs_price_update, updated_at")
-      .eq("needs_price_update", true)
-      .order("updated_at", { ascending: true })
-      .limit(BATCH_SIZE);
-
-    if (fetchError) {
-      console.error("[ticketmaster-prices-updater] Fetch error:", fetchError);
-      throw new Error(`Failed to fetch events: ${fetchError.message}`);
-    }
-
-    if (!eventsToProcess || eventsToProcess.length === 0) {
-      console.log("[ticketmaster-prices-updater] No events to process");
-      const result: ProcessResult = {
-        processed: 0,
-        remaining: 0,
-        success: 0,
-        failed: 0,
-        reset: 0,
-        details: [],
-      };
-      return new Response(JSON.stringify(result), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    console.log(`[ticketmaster-prices-updater] Processing ${eventsToProcess.length} events...`);
-
-    const result: ProcessResult = {
-      processed: eventsToProcess.length,
-      remaining: Math.max(0, (totalPending || 0) - eventsToProcess.length),
-      success: 0,
-      failed: 0,
-      reset: 0,
-      details: [],
-    };
-
-    // Step 3: Process each event
-    for (const event of eventsToProcess) {
+  for (let i = 0; i < events.length; i += CONCURRENCY) {
+    const chunk = events.slice(i, i + CONCURRENCY);
+    await Promise.all(chunk.map(async ({ id }: { id: string }) => {
       try {
-        console.log(`[ticketmaster-prices-updater] Processing event: ${event.id} - ${event.name}`);
-
-        // Fetch prices from Ticketmaster API if URL exists
-        let priceData: PriceData | null = null;
-        
-        if (event.url) {
-          // Try to fetch event details from Ticketmaster
-          try {
-            const tmApiKey = Deno.env.get("TICKETMASTER_API_KEY");
-            if (tmApiKey) {
-              const eventId = event.id;
-              const apiUrl = `https://app.ticketmaster.com/discovery/v2/events/${eventId}.json?apikey=${tmApiKey}`;
-              
-              const response = await fetch(apiUrl, {
-                headers: { "Accept": "application/json" },
-              });
-              
-              if (response.ok) {
-                const data = await response.json();
-                
-                // Extract price information
-                if (data.priceRanges && data.priceRanges.length > 0) {
-                  priceData = {
-                    price_min_incl_fees: data.priceRanges[0].min,
-                    price_max_incl_fees: data.priceRanges[0].max,
-                    currency: data.priceRanges[0].currency || "EUR",
-                  };
-                }
-                
-                // Extract availability
-                if (data.dates?.status?.code) {
-                  if (!priceData) priceData = {};
-                  priceData.sold_out = data.dates.status.code === "offsale" || 
-                                       data.dates.status.code === "cancelled";
-                  priceData.cancelled = data.dates.status.code === "cancelled";
-                  priceData.rescheduled = data.dates.status.code === "rescheduled";
-                }
-              } else if (response.status === 404) {
-                // Event not found in TM API - might be removed
-                console.log(`[ticketmaster-prices-updater] Event ${event.id} not found in TM API`);
-              } else {
-                console.warn(`[ticketmaster-prices-updater] TM API error for ${event.id}: ${response.status}`);
-                throw new Error(`TM API returned ${response.status}`);
-              }
-            }
-          } catch (apiError) {
-            console.warn(`[ticketmaster-prices-updater] API fetch failed for ${event.id}:`, apiError);
-            // Continue with just marking as processed
-          }
+        const url = `${MFX_BASE}/events/${encodeURIComponent(id)}/prices?apikey=${apiKey}&domain=spain&lang=es-es`;
+        const res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+        if (!res.ok) {
+          errors++;
+          errorCodes[res.status] = (errorCodes[res.status] ?? 0) + 1;
+          results.push({ id, domain: "spain", status: "error" });
+          return;
         }
-
-        // Update the event - mark as processed
-        const updateData: Record<string, unknown> = {
-          needs_price_update: false,
-          updated_at: new Date().toISOString(),
-        };
-
-        // Add price data if we got it
-        if (priceData) {
-          Object.assign(updateData, priceData);
-        }
-
-        const { error: updateError } = await supabase
-          .from("tm_tbl_events")
-          .update(updateData)
-          .eq("id", event.id);
-
-        if (updateError) {
-          throw new Error(`Update failed: ${updateError.message}`);
-        }
-
-        result.success++;
-        result.details.push({
-          event_id: event.id,
-          status: "success",
-          message: priceData ? "Updated with new prices" : "Marked as processed",
-        });
-
-        console.log(`[ticketmaster-prices-updater] ✓ Event ${event.id} processed successfully`);
-
-      } catch (eventError) {
-        console.error(`[ticketmaster-prices-updater] ✗ Failed to process ${event.id}:`, eventError);
-        
-        // Check if this event has been failing repeatedly
-        // We'll use a heuristic: if updated_at is more than 24 hours old and still needs_price_update,
-        // it's likely stuck and should be reset
-        const eventUpdatedAt = new Date(event.updated_at);
-        const hoursSinceUpdate = (Date.now() - eventUpdatedAt.getTime()) / (1000 * 60 * 60);
-        
-        if (hoursSinceUpdate > 24) {
-          // This event has been stuck for over 24 hours - reset it
-          console.log(`[ticketmaster-prices-updater] Event ${event.id} stuck for ${hoursSinceUpdate.toFixed(1)}h, resetting...`);
-          
-          const { error: resetError } = await supabase
-            .from("tm_tbl_events")
-            .update({
-              needs_price_update: false,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", event.id);
-
-          if (!resetError) {
-            result.reset++;
-            result.details.push({
-              event_id: event.id,
-              status: "reset",
-              message: `Stuck for ${hoursSinceUpdate.toFixed(1)} hours, reset to prevent blocking`,
-            });
-          } else {
-            result.failed++;
-            result.details.push({
-              event_id: event.id,
-              status: "failed",
-              message: String(eventError),
-            });
-          }
+        const body = await res.json();
+        const priceTypes: PriceType[] = body?.event?.price_types ?? [];
+        const prices = priceTypes.length ? extractPrices(priceTypes) : null;
+        if (prices) {
+          withPrices++;
+          results.push({ id, domain: "spain", status: "price", ...prices, ticket_types: { currency: "EUR", price_types: priceTypes } });
         } else {
-          result.failed++;
-          result.details.push({
-            event_id: event.id,
-            status: "failed",
-            message: String(eventError),
-          });
+          withoutPrices++;
+          results.push({ id, domain: "spain", status: "noprice" });
         }
+      } catch (e) {
+        errors++;
+        errorCodes["exception"] = (errorCodes["exception"] ?? 0) + 1;
+        console.warn(`[prices-updater] Fallo en ${id}: ${e instanceof Error ? e.message : String(e)}`);
+        results.push({ id, domain: "spain", status: "error" });
       }
-    }
-
-    const duration = Date.now() - startTime;
-    console.log(`[ticketmaster-prices-updater] Batch complete in ${duration}ms`);
-    console.log(`[ticketmaster-prices-updater] Results: ${result.success} success, ${result.failed} failed, ${result.reset} reset, ${result.remaining} remaining`);
-
-    return new Response(JSON.stringify({
-      ...result,
-      duration_ms: duration,
-      timestamp: new Date().toISOString(),
-    }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-
-  } catch (error) {
-    console.error("[ticketmaster-prices-updater] Fatal error:", error);
-    
-    return new Response(JSON.stringify({
-      error: String(error),
-      processed: 0,
-      remaining: -1,
-      success: 0,
-      failed: 0,
-      reset: 0,
-      details: [],
-      duration_ms: Date.now() - startTime,
-      timestamp: new Date().toISOString(),
-    }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    }));
+    if (i + CONCURRENCY < events.length) await sleep(PAUSE_MS);
   }
+
+  const { data: saved, error: saveErr } = await supabase.rpc("tm_save_prices", { p_target: "spain", p_rows: results });
+  if (saveErr) console.error("[prices-updater] Error guardando:", saveErr.message);
+
+  const summary = {
+    processed: events.length,
+    with_prices: withPrices,
+    without_prices: withoutPrices,
+    errors,
+    error_codes: errorCodes,
+    saved: saveErr ? { error: saveErr.message } : saved,
+    duration_ms: Date.now() - started,
+  };
+  console.log(`[prices-updater] Results: ${JSON.stringify(summary)}`);
+  return json(summary);
 });
