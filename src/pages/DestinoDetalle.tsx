@@ -25,6 +25,8 @@ import { monthOptions } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
 import { DestinationFAQSchema } from "@/components/DestinationFAQSchema";
 import ShareButton from "@/components/ShareButton";
+import { Link } from "react-router-dom";
+import { parseMonthSlug, monthLabel, cityMonthPath, CITY_MONTH_MIN_EVENTS } from "@/lib/cityMonth";
 
 // Normalize slug by removing accents for DB matching
 const normalizeSlug = (slug: string): string => {
@@ -77,7 +79,18 @@ const DestinoDetalleRedirect = () => {
   return <DestinoDetalle />;
 };
 
-const DestinoDetalle = () => {
+/** /destinos/:destino/:mes (p. ej. /destinos/madrid/enero-2027): la ciudad filtrada por un mes */
+export const DestinoMes = () => {
+  const { destino, mes } = useParams<{ destino: string; mes: string }>();
+  const { locale } = useTranslation();
+  const key = parseMonthSlug(mes);
+  const base = locale === "en" ? "/en/destinations" : "/destinos";
+  // Segmento que no es un mes (URLs mal formadas como /destinos/pamplona/iruña): a la ciudad
+  if (!key) return <Navigate to={`${base}/${destino}`} replace />;
+  return <DestinoDetalle key={`${destino}|${key}`} monthKey={key} />;
+};
+
+const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
   const { t, locale } = useTranslation();
   const { destino } = useParams<{ destino: string }>();
   const rawSlug = destino ? decodeURIComponent(destino) : "";
@@ -90,7 +103,7 @@ const DestinoDetalle = () => {
   // Fetch SEO content from materialized view
   const { seoContent } = useAggregationSEO(citySlug, 'city', locale);
   
-  const filters = useListFilters({ defaultCountry: "all", defaultSort: "date-asc" });
+  const filters = useListFilters({ defaultCountry: "all", defaultSort: "date-asc", fixed: monthKey ? { month: monthKey } : {} });
   const f = filters.values;
 
   // Fetch city image from lite_tbl_city_mapping
@@ -263,7 +276,29 @@ const DestinoDetalle = () => {
 
   // CRITICAL: Determine noindex ONLY after data loads AND confirms no events
   // During loading, we index (to prevent Soft 404)
-  const shouldNoIndex = !!facets && cityTotal === 0;
+  const shouldNoIndex = monthKey
+    ? !isLoading && !hasNextPage && events.length < CITY_MONTH_MIN_EVENTS
+    : !!facets && cityTotal === 0;
+
+  // Página de un mes concreto (/destinos/madrid/enero-2027)
+  const lang = locale === "en" ? "en" : "es";
+  const monthText = monthKey ? monthLabel(monthKey, lang) : "";
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const monthArtists = [...new Set(events.map((e: any) => e.artist_name || e.main_attraction).filter(Boolean))].slice(0, 4) as string[];
+  const pageTitle = monthKey
+    ? (lang === "en" ? `Concerts in ${cityName} in ${monthText} - Tickets & Hotels` : `Conciertos en ${cityName} en ${monthText} - Entradas y Hoteles`)
+    : (lang === "en" ? `Concerts in ${cityName} - Tickets & Hotels` : `Conciertos en ${cityName} - Entradas y Hoteles`);
+  const pageDescription = monthKey
+    ? (lang === "en"
+        ? `Concerts and festivals in ${cityName} in ${monthText}${monthArtists.length ? `: ${monthArtists.join(", ")} and more` : ""}.${minPriceEur ? ` Tickets from €${minPriceEur}.` : ""} Book tickets + a hotel near the venue.`
+        : `Conciertos y festivales en ${cityName} en ${monthText}${monthArtists.length ? `: ${monthArtists.join(", ")} y más` : ""}.${minPriceEur ? ` Entradas desde ${minPriceEur} €.` : ""} Reserva entradas + hotel cerca del recinto.`)
+    : seoDescription;
+  const pagePath = monthKey
+    ? cityMonthPath(citySlug, monthKey, lang)
+    : (lang === "en" ? `/en/destinations/${citySlug}` : `/destinos/${citySlug}`);
+  const cityPath = lang === "en" ? `/en/destinations/${citySlug}` : `/destinos/${citySlug}`;
+  // Enlaces a las páginas por mes (solo en la página de la ciudad)
+  const monthLinks = monthKey ? [] : monthOpts.slice(0, 12);
 
    return (
     <>
@@ -276,9 +311,9 @@ const DestinoDetalle = () => {
         locale={locale}
       />
       <SEOHead
-        title={locale === 'en' ? `Concerts in ${cityName} - Tickets & Hotels` : `Conciertos en ${cityName} - Entradas y Hoteles`}
-        description={seoDescription}
-        canonical={`https://feelomove.com/destinos/${citySlug}`}
+        title={pageTitle}
+        description={pageDescription}
+        canonical={`https://feelomove.com${pagePath}`}
         pageType="CollectionPage"
         jsonLd={[jsonLdData, breadcrumbJsonLd]}
         preloadImage={heroImage}
@@ -297,7 +332,9 @@ const DestinoDetalle = () => {
           {/* CRITICAL: H1 renders IMMEDIATELY with city name from slug */}
           {/* This prevents Google from seeing empty content (Soft 404) */}
           <PageHero
-            title={locale === 'en' ? cityName : (seoContent?.h1Content || cityName)}
+            title={monthKey
+              ? (lang === "en" ? `Concerts in ${cityName} in ${monthText}` : `Conciertos en ${cityName} en ${monthText}`)
+              : (locale === 'en' ? cityName : (seoContent?.h1Content || cityName))}
             imageUrl={heroImage}
             actions={<ShareButton title={cityName} text={`${locale === 'en' ? `Concerts in ${cityName}` : `Conciertos en ${cityName}`} · ${t("Entradas y hoteles en feelomove+")}`} contentType="city" />}
           />
@@ -347,10 +384,18 @@ const DestinoDetalle = () => {
           state={filters}
           genres={genres}
           artists={artists}
-          months={monthOpts}
+          months={monthKey ? undefined : monthOpts}
           sortOptions={["date-asc", "date-desc", "price-asc", "price-desc"]}
           searchPlaceholder={t('Buscar eventos o artistas...')}
         />
+
+        {monthKey && (
+          <p className="mb-4 text-sm">
+            <Link to={cityPath} className="text-primary underline underline-offset-2">
+              {lang === "en" ? `All concerts in ${cityName}` : `Todos los conciertos en ${cityName}`}
+            </Link>
+          </p>
+        )}
 
         {/* Events Grid */}
         {isLoading ? (
@@ -400,6 +445,25 @@ const DestinoDetalle = () => {
             </div>
             
             <LoadMore hasMore={!!hasNextPage} loading={isFetchingNextPage} onLoadMore={loadMore} />
+
+            {monthLinks.length > 1 && (
+              <nav aria-label={lang === "en" ? "Concerts by month" : "Conciertos por mes"} className="mt-8">
+                <h2 className="text-lg font-semibold mb-3">
+                  {lang === "en" ? `Concerts in ${cityName} by month` : `Conciertos en ${cityName} por meses`}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {monthLinks.map((m) => (
+                    <Link
+                      key={m.value}
+                      to={cityMonthPath(citySlug, m.value, lang)}
+                      className="px-3 py-1.5 rounded-full border border-border text-sm hover:bg-muted"
+                    >
+                      {m.label}
+                    </Link>
+                  ))}
+                </div>
+              </nav>
+            )}
 
             {/* Related Links for SEO */}
             <RelatedLinks slug={citySlug} type="city" />

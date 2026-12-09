@@ -8,6 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { countryCode } from "./country";
+import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf, monthLabel } from "../lib/cityMonth";
 
 const BASE = "https://feelomove.com";
 const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
@@ -430,10 +431,71 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   }
 
   // ---------- Ciudades ----------
+  let monthPages = 0;
   for (const c of (cities || []) as any[]) {
     if (!c.city_slug) continue;
     const list = byCity.get(slugify(c.city_name || "")) || byCity.get(c.city_slug) || [];
     if (!list.length) continue;
+
+    // Eventos por mes; los meses con suficientes eventos tienen página propia (/destinos/madrid/enero-2027)
+    const byMonth = new Map<string, EventInfo[]>();
+    for (const e of list) {
+      const k = monthKeyOf(e.date);
+      if (k) byMonth.set(k, [...(byMonth.get(k) || []), e]);
+    }
+    const monthKeys = [...byMonth.keys()].filter((k) => byMonth.get(k)!.length >= CITY_MONTH_MIN_EVENTS).sort();
+    const monthNav = (lang: Lang, current?: string) =>
+      monthKeys.length
+        ? `<h2>${lang === "es" ? `Conciertos en ${esc(c.city_name)} por meses` : `Concerts in ${esc(c.city_name)} by month`}</h2><ul>` +
+          monthKeys
+            .filter((k) => k !== current)
+            .map((k) => `<li><a href="${cityMonthPath(c.city_slug, k, lang)}">${esc(lang === "es" ? `Conciertos en ${c.city_name} en ${monthLabel(k, lang)}` : `Concerts in ${c.city_name} in ${monthLabel(k, lang)}`)}</a> (${byMonth.get(k)!.length})</li>`)
+            .join("") +
+          `</ul>`
+        : "";
+
+    for (const k of monthKeys) {
+      const mList = byMonth.get(k)!;
+      const names = [...new Set(mList.map((e) => e.artist || e.name).filter(Boolean))];
+      const minP = Math.min(...mList.map((e) => e.minPrice || Infinity));
+      const pathEs = cityMonthPath(c.city_slug, k, "es");
+      const pathEn = cityMonthPath(c.city_slug, k, "en");
+      for (const lang of ["es", "en"] as Lang[]) {
+        const t = T[lang];
+        const label = monthLabel(k, lang);
+        const title =
+          lang === "es"
+            ? `Conciertos en ${c.city_name} en ${label} – Entradas + hotel | FEELOMOVE+`
+            : `Concerts in ${c.city_name} in ${label} – Tickets + Hotel | FEELOMOVE+`;
+        const top = names.slice(0, 4).join(", ");
+        const description =
+          lang === "es"
+            ? `${mList.length} conciertos y festivales en ${c.city_name} en ${label}: ${top}${names.length > 4 ? " y más" : ""}.${isFinite(minP) ? ` Entradas desde ${Math.round(minP)} €.` : ""} ${t.hotel}`
+            : `${mList.length} concerts and festivals in ${c.city_name} in ${label}: ${top}${names.length > 4 ? " and more" : ""}.${isFinite(minP) ? ` Tickets from €${Math.round(minP)}.` : ""} ${t.hotel}`;
+        const cityPath = lang === "en" ? `/en/destinations/${c.city_slug}` : `/destinos/${c.city_slug}`;
+        const body = box(
+          `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/destinations" : "/destinos"}">${t.destinations}</a> › <a href="${cityPath}">${esc(c.city_name)}</a></nav>` +
+            `<h1>${lang === "es" ? `Conciertos en ${esc(c.city_name)} en ${esc(label)}` : `Concerts in ${esc(c.city_name)} in ${esc(label)}`}</h1>` +
+            `<p>${esc(description)}</p>` +
+            eventList(mList, lang, 200) +
+            `<p><a href="${cityPath}">${t.allIn} ${esc(c.city_name)}</a></p>` +
+            monthNav(lang, k),
+        );
+        const jsonLd = {
+          "@context": "https://schema.org",
+          "@type": "ItemList",
+          name: lang === "es" ? `Conciertos en ${c.city_name} en ${label}` : `Concerts in ${c.city_name} in ${label}`,
+          numberOfItems: mList.length,
+          itemListElement: mList.slice(0, 30).map((e, i) => ({ "@type": "ListItem", position: i + 1, url: `${BASE}${eventPath(e, lang)}`, name: e.artist || e.name })),
+        };
+        put(
+          lang === "es" ? pathEs : pathEn,
+          renderPage(template, { pathEs, pathEn, lang, title, description, image: mList.find((e) => e.image)?.image || c.sample_image_url, jsonLd, bodyHtml: body }),
+        );
+        monthPages++;
+      }
+    }
+
     for (const lang of ["es", "en"] as Lang[]) {
       const t = T[lang];
       const title =
@@ -450,6 +512,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/destinations" : "/destinos"}">${t.destinations}</a></nav>` +
           `<h1>${lang === "es" ? `Conciertos y festivales en ${esc(c.city_name)}` : `Concerts and festivals in ${esc(c.city_name)}`}</h1>` +
           `<p>${esc(description)}</p>` +
+          monthNav(lang) +
           `<h2>${t.upcoming}</h2>` +
           eventList(list, lang, 150),
       );
@@ -476,5 +539,5 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     put(lang === "es" ? pathEs : pathEn, renderPage(template, { pathEs, pathEn, lang, title, description, bodyHtml: body }));
   }
 
-  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas`);
+  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes)`);
 }

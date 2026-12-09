@@ -22,6 +22,7 @@ const Index = lazy(() => import("./pages/Index"));
 const About = lazy(() => import("./pages/About"));
 const Destinos = lazy(() => import("./pages/Destinos"));
 const DestinoDetalle = lazy(() => import("./pages/DestinoDetalle"));
+const DestinoMes = lazy(() => import("./pages/DestinoDetalle").then((m) => ({ default: m.DestinoMes })));
 const PaisDetalle = lazy(() => import("./pages/PaisDetalle"));
 const Generos = lazy(() => import("./pages/Musica"));
 const GeneroDetalle = lazy(() => import("./pages/GeneroDetalle"));
@@ -258,6 +259,7 @@ const App = () => (
                 <Route path="/about" element={<About />} />
                 <Route path="/destinos" element={<Destinos />} />
                 <Route path="/destinos/:destino" element={<DestinoDetalle />} />
+                <Route path="/destinos/:destino/:mes" element={<DestinoMes />} />
                 <Route path="/pais/:pais" element={<PaisDetalle />} />
                 {/* Genre routes now redirect to conciertos */}
                 <Route path="/generos" element={<RedirectGeneros />} />
@@ -287,6 +289,7 @@ const App = () => (
                 <Route path="/en/festivals/:slug" element={<Producto />} />
                 <Route path="/en/destinations" element={<Destinos />} />
                 <Route path="/en/destinations/:destino" element={<DestinoDetalle />} />
+                <Route path="/en/destinations/:destino/:mes" element={<DestinoMes />} />
                 <Route path="/en/country/:pais" element={<PaisDetalle />} />
                 <Route path="/en/artists" element={<Artistas />} />
                 <Route path="/en/favorites" element={<Favoritos />} />

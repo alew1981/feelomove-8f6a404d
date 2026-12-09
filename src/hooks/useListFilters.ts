@@ -63,7 +63,7 @@ export function useListFilters({ defaultCountry = "all", defaultSort = "date-asc
     put(PARAM.city, !fixed.city && values.city !== "all" ? values.city : null);
     put(PARAM.genre, !fixed.genre && values.genre !== "all" ? values.genre : null);
     put(PARAM.artist, !fixed.artist && values.artist !== "all" ? values.artist : null);
-    put(PARAM.month, values.month !== "all" ? values.month : null);
+    put(PARAM.month, !fixed.month && values.month !== "all" ? values.month : null);
     put(PARAM.available, values.available ? "1" : null);
     put(PARAM.vip, values.vip ? "1" : null);
     put(PARAM.sort, values.sort !== defaultSort ? values.sort : null);
@@ -93,7 +93,7 @@ export function useListFilters({ defaultCountry = "all", defaultSort = "date-asc
         !fixed.city && values.city !== "all",
         !fixed.genre && values.genre !== "all",
         !fixed.artist && values.artist !== "all",
-        values.month !== "all",
+        !fixed.month && values.month !== "all",
         values.vip,
       ].filter(Boolean).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
