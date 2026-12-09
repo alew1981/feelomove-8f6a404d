@@ -1,3 +1,4 @@
+import { SEASON } from "@/lib/season";
 import ListFilters from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
 import { monthOptions } from "@/lib/listFilters";
@@ -44,7 +45,7 @@ const Conciertos = () => {
   const jsonLd = events && events.length > 0 ? {
     "@context": "https://schema.org",
     "@type": "ItemList",
-    "name": locale === 'en' ? "Concerts in Spain and Europe 2026" : "Conciertos en España y Europa 2026",
+    "name": locale === 'en' ? `Concerts in Spain and Europe ${SEASON}` : `Conciertos en España y Europa ${SEASON}`,
     "description": locale === 'en' ? "List of concerts and music events in Spain and Europe. Buy tickets and book hotels." : "Listado de conciertos y eventos musicales en España y Europa. Compra entradas y reserva hotel.",
     "url": "https://feelomove.com/conciertos",
     "numberOfItems": total,
@@ -96,10 +97,10 @@ const Conciertos = () => {
   return (
     <>
       <SEOHead
-        title={locale === 'en' ? "Concerts in Spain and Europe 2026 — Tickets & Hotels" : "Conciertos en España y Europa 2026 — Entradas y Hotel"}
-        description={locale === 'en' ? "All concerts in Spain and Europe 2026. Tickets for Madrid, Barcelona, Amsterdam, Valencia and more. Book tickets + hotel at FEELOMOVE+." : "Todos los conciertos en España y Europa 2026. Entradas para Madrid, Barcelona, Ámsterdam, Valencia y más. Reserva entrada + hotel en FEELOMOVE+."}
+        title={locale === 'en' ? `Concerts in Spain and Europe ${SEASON} — Tickets & Hotels` : `Conciertos en España y Europa ${SEASON} — Entradas y Hotel`}
+        description={locale === 'en' ? `All concerts in Spain and Europe ${SEASON}. Tickets for Madrid, Barcelona, Amsterdam, Valencia and more. Book tickets + hotel at FEELOMOVE+.` : `Todos los conciertos en España y Europa ${SEASON}. Entradas para Madrid, Barcelona, Ámsterdam, Valencia y más. Reserva entrada + hotel en FEELOMOVE+.`}
         canonical={locale === 'en' ? "/en/tickets" : "/conciertos"}
-        keywords={locale === 'en' ? "concerts spain 2026, concert tickets madrid, concerts barcelona, rock pop indie" : "conciertos españa 2026, entradas conciertos madrid, conciertos barcelona, rock pop indie"}
+        keywords={locale === 'en' ? `concerts spain ${SEASON}, concert tickets madrid, concerts barcelona, rock pop indie` : `conciertos españa ${SEASON}, entradas conciertos madrid, conciertos barcelona, rock pop indie`}
         pageType="CollectionPage"
         jsonLd={jsonLd || undefined}
         breadcrumbs={[
