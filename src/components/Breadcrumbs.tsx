@@ -295,16 +295,8 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
       
       const { data, error } = await (supabase
         .from(viewName as any)
-        .select(`
-          event_name, 
-          event_slug,
-          primary_subcategory_name, 
-          primary_category_name, 
-          primary_attraction_name,
-          primary_attraction_id,
-          venue_city,
-          event_type
-        `) as any)
+        // "*": la vista de festivales no tiene primary_attraction_name, primary_attraction_id ni event_type
+        .select("*") as any)
         .eq("event_slug", productSlug)
         .maybeSingle();
       

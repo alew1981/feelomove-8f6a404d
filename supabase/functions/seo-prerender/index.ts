@@ -734,22 +734,9 @@ serve(async (req) => {
 
     const { data, error } = await supabase
       .from(viewName)
-      .select(`
-        event_name,
-        event_date,
-        venue_name,
-        venue_city,
-        venue_address,
-        primary_attraction_name,
-        attraction_names,
-        image_large_url,
-        price_min_incl_fees,
-        event_currency,
-        event_type,
-        meta_description,
-        seo_title,
-        seo_keywords
-      `)
+      // "*" a propósito: la vista de festivales no tiene primary_attraction_name, event_type,
+      // attraction_names... y pedir una columna que no existe hace fallar la consulta entera
+      .select("*")
       .eq("event_slug", slug)
       .single();
 
