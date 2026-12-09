@@ -18,7 +18,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 
 const Conciertos = () => {
   const { t, locale } = useTranslation();
-  const filters = useListFilters({ defaultCountry: "ES", defaultSort: "recent" });
+  const filters = useListFilters({ defaultCountry: "ES", defaultSort: "date-asc" });
   const f = filters.values;
   // Conciertos paginados en el servidor: 24 cada vez, con filtros, búsqueda y orden en la BD
   const base = useMemo(() => ({ festival: false }), []);

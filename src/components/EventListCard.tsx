@@ -119,7 +119,6 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false }:
           "flex items-center gap-3 px-3 h-[88px] border-b border-border/40",
           (isSoldOut || isEventPast) && "opacity-50"
         )}
-        style={{ contentVisibility: 'auto', containIntrinsicSize: '0 88px' }}
       >
         {/* Date Block - compact */}
         <div className="flex-shrink-0 w-[50px] h-[66px] flex flex-col items-center justify-center bg-foreground rounded-lg">
