@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { cityLabel } from "@/lib/cityNames";
 import { Card } from "./ui/card";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -272,7 +273,7 @@ const EventCard = memo(({ event, priority = false, festivalName, forceConcierto 
                   >
                     <MapPinIcon />
                     <span className="line-clamp-1 font-medium" itemProp="name">
-                      {event.venue_city || t("Por confirmar")}
+                      {cityLabel(event.venue_city, locale) || t("Por confirmar")}
                     </span>
                     <meta itemProp="address" content={event.venue_city || 'España'} />
                   </address>

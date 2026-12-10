@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from "react";
+import { cityLabel } from "@/lib/cityNames";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import Navbar from "@/components/Navbar";
@@ -296,7 +297,7 @@ const Destinos = () => {
                     {/* Left: City Name + Artists */}
                     <div className="min-w-0 flex-1">
                       <h3 className="font-bold text-foreground text-xl truncate group-hover:text-black transition-colors duration-200">
-                        {city.city_name}
+                        {cityLabel(city.city_name, locale)}
                       </h3>
                       {topArtists && (
                         <p className="text-sm text-accent font-medium truncate mt-1 group-hover:text-black/70 transition-colors duration-200">

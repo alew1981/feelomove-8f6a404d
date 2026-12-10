@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { cityLabel } from "@/lib/cityNames";
 import { memo, useCallback } from "react";
 import { getEventUrl } from "@/lib/eventUtils";
 import { usePrefetchEvent } from "@/hooks/useEventData";
@@ -131,7 +132,7 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false }:
         <div className="flex-1 min-w-0 py-2">
           <h3 className="text-sm font-bold text-foreground truncate leading-tight">{displayName}</h3>
           <p className="text-xs text-muted-foreground truncate mt-0.5">
-            {event.venue_city}{event.venue_name && ` · ${event.venue_name}`}
+            {cityLabel(event.venue_city, locale)}{event.venue_name && ` · ${event.venue_name}`}
           </p>
           {isNotYetOnSale ? (
             <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-500 mt-1">

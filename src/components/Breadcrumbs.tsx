@@ -1,4 +1,5 @@
 import { countryName, countryToSlug } from "@/lib/listFilters";
+import { cityLabel } from "@/lib/cityNames";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ChevronRight, Home } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -485,7 +486,7 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
       if (cityMapping || eventDetails.venue_city) {
         const cityName = cityMapping?.cityName || eventDetails.venue_city;
         items.push({
-          name: cleanCityName(cityName),
+          name: cityLabel(cleanCityName(cityName), locale),
           url: cityMapping?.citySlug ? localePath(`/destinos/${cityMapping.citySlug}`) : undefined,
         });
       }
@@ -519,7 +520,7 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
       if (cityMapping || eventDetails.venue_city) {
         const cityName = cityMapping?.cityName || eventDetails.venue_city;
         items.push({
-          name: cleanCityName(cityName),
+          name: cityLabel(cleanCityName(cityName), locale),
           url: cityMapping?.citySlug ? localePath(`/destinos/${cityMapping.citySlug}`) : undefined,
         });
       }

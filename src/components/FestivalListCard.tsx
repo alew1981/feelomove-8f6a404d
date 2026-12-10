@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { cityLabel } from "@/lib/cityNames";
 import { memo, useRef, useState, useEffect, useCallback } from "react";
 import { Skeleton } from "./ui/skeleton";
 import { getEventUrl } from "@/lib/eventUtils";
@@ -273,7 +274,7 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
           
           {/* City */}
           <p className="text-xs text-muted-foreground truncate">
-            {festival.venue_city}
+            {cityLabel(festival.venue_city, locale)}
           </p>
 
           {/* Status or Artist/Event Count */}

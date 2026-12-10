@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { cityLabel } from "@/lib/cityNames";
 import { Search, X, SlidersHorizontal, ChevronDown, ChevronUp, Crown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -163,7 +164,7 @@ const ListFilters = ({
     ) : null;
 
   const selects = (desktop: boolean) => [
-    select("city", "Ciudad", "Todas las ciudades", asOptions(cities), desktop),
+    select("city", "Ciudad", "Todas las ciudades", cities?.map((v) => ({ value: v, label: cityLabel(v, locale) })), desktop),
     select("genre", "Género", "Todos los géneros", asOptions(genres), desktop),
     select("artist", "Artista", "Todos los artistas", asOptions(artists), desktop),
     select("month", "Mes", "Todos los meses", months, desktop),
