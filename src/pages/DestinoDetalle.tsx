@@ -110,15 +110,32 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
   // Fetch city image from lite_tbl_city_mapping
   const { data: cityInfo } = useQuery({
     queryKey: ["city-info", citySlug],
+    staleTime: 60 * 60 * 1000,
     queryFn: async () => {
+      // Antes se bajaba la tabla entera en cada visita: ahora solo la fila de esta ciudad.
+      // El nombre exacto (con tildes) sale de mv_destinations_cards por su slug.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data: dest } = await (supabase as any)
+        .from("mv_destinations_cards")
+        .select("city_name, country_code")
+        .eq("city_slug", citySlug)
+        .maybeSingle();
+      if (dest?.city_name) {
+        const { data: row } = await supabase
+          .from("lite_tbl_city_mapping")
+          .select("imagen_ciudad, country_code")
+          .eq("ticketmaster_city", dest.city_name)
+          .limit(1)
+          .maybeSingle();
+        return { image: row?.imagen_ciudad || null, country: row?.country_code || dest.country_code || "ES" };
+      }
+
+      // Ciudad sin eventos en la vista: búsqueda antigua por slug en la tabla de ciudades
       const { data } = await supabase
         .from("lite_tbl_city_mapping")
         .select("ticketmaster_city, imagen_ciudad, country_code");
-      
       if (!data) return null;
-      
-      // Find the city that matches the slug
-      const match = (data as any[]).find(c => 
+      const match = (data as any[]).find(c =>
         normalizeSlug(c.ticketmaster_city || '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') === citySlug.toLowerCase()
       );
       return match ? { image: match.imagen_ciudad || null, country: match.country_code || "ES" } : null;
