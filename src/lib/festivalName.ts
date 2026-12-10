@@ -15,6 +15,8 @@ export const cleanFestivalName = (name: string): string => {
   n = n.replace(/\s+\d{1,2}(?:\s*[-–]\s*\d{1,2})?\.?\s+\p{L}+\s+20\d\d\s*$/u, "");
   // Día de la semana suelto al final: "Baudet'Stival 2027 | Thursday"
   n = n.replace(/\s*[|\-–—]\s*(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\s*$/iu, "");
+  // Recintos que son el nombre comercial de un festival
+  if (/^auditorio starlite$/iu.test(n.trim())) n = "Starlite Festival";
   return n.trim() || (name || "").trim();
 };
 

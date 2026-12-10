@@ -34,3 +34,9 @@ describe("cleanFestivalName fechas escritas", () => {
     expect(cleanFestivalName("Young Euro Classic 2027")).toBe("Young Euro Classic 2027");
   });
 });
+
+describe("cleanFestivalName recintos con nombre de festival", () => {
+  it("Auditorio Starlite → Starlite Festival", () => {
+    expect(cleanFestivalName("Auditorio Starlite")).toBe("Starlite Festival");
+  });
+});
