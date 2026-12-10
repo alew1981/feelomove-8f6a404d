@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { ListFilterValues } from "@/lib/listFilters";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 /**
  * Listados paginados en el servidor (vistas materializadas mv_list_events y mv_list_packs, con índices).
@@ -39,7 +40,7 @@ function buildQuery(base: ServerListBase, f: ListFilterValues, from: number, to:
     .select("*", withCount ? { count: "exact" } : undefined)
     .gte("event_date", new Date().toISOString());
 
-  if (!base.packs) q = q.eq("is_service", false);
+  if (!base.packs) q = q.eq("is_service", false).not("name", "imatch", NON_CONCERT_PATTERN);
   if (base.festival !== undefined) q = q.eq("is_festival", base.festival);
   if (base.citySlug) q = q.eq("venue_city_slug", base.citySlug);
   if (base.genre) q = q.eq("genre", base.genre);
