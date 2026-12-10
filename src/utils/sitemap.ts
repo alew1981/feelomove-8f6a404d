@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../integrations/supabase/types';
 import { writeFileSync, existsSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
+import { slugify } from './prerender';
 import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf } from '../lib/cityMonth';
 
 interface SitemapUrl {
@@ -68,7 +69,7 @@ export const generateSitemap = async (): Promise<string> => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const metaRows = await fetchAll((a, b) => (supabase as any)
     .from("mv_events_meta_tags")
-    .select("slug, event_type, event_date, canonical_url")
+    .select("slug, event_type, name, event_date, canonical_url, additional_metadata")
     .eq("noindex", false)
     .gte("event_date", new Date().toISOString())
     .order("slug", { ascending: true })
@@ -130,9 +131,17 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
   // ========================================
   console.log('Generating artist sitemaps...');
   // Solo artistas con fechas futuras (el prerender solo genera esos)
+  // y además con algún evento que case por nombre o slug, igual que el prerender: si no, la URL
+  // sirve el HTML genérico sin canónica (p. ej. festivales que están en mv_attractions)
+  const eventArtistKeys = new Set(
+    metaRows
+      .filter((r) => r.slug && !isVipSlug(r.slug))
+      .map((r) => slugify(String(r.additional_metadata?.artist || r.name || "")))
+      .filter(Boolean),
+  );
   const artists = await fetchAll((a, b) => supabase
     .from("mv_attractions")
-    .select("attraction_slug")
+    .select("attraction_slug, attraction_name")
     .gte("next_event_date", new Date().toISOString().split('T')[0])
     .order("attraction_slug", { ascending: true })
     .range(a, b));
@@ -141,7 +150,7 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
   const artistUrlsEn: SitemapUrl[] = [];
   if (artists) {
     artists.forEach((artist) => {
-      if (artist.attraction_slug) {
+      if (artist.attraction_slug && (eventArtistKeys.has(slugify(artist.attraction_name || "")) || eventArtistKeys.has(artist.attraction_slug))) {
         artistUrlsEs.push({ loc: `${baseUrl}/conciertos/${artist.attraction_slug}`, changefreq: 'weekly', priority: 0.7 });
         artistUrlsEn.push({ loc: `${baseUrl}/en/tickets/${artist.attraction_slug}`, changefreq: 'weekly', priority: 0.7 });
       }
