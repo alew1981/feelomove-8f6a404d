@@ -56,7 +56,7 @@ const esc = (s: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const slugify = (s: string) =>
+export const slugify = (s: string) =>
   s
     // ł/ø/ß/đ/æ/œ/þ: NFD no las descompone y la BD sí (unaccent)
     .replace(/[łŁøØßđĐæÆœŒþÞ]/g, (c) => ({ ł: "l", Ł: "l", ø: "o", Ø: "o", ß: "ss", đ: "d", Đ: "d", æ: "ae", Æ: "ae", œ: "oe", Œ: "oe", þ: "th", Þ: "th" } as Record<string, string>)[c] || c)
