@@ -1,5 +1,6 @@
 import { SEASON } from "@/lib/season";
 import { cleanFestivalName } from "@/lib/festivalName";
+import { isNonConcert } from "@/lib/nonConcert";
 import { isEventAvailableForSale } from "@/components/AvailableToggle";
 import ListFilters, { countCountries } from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
@@ -253,7 +254,8 @@ const Festivales = () => {
         .order("start_date", { ascending: true });
       
       if (error) throw error;
-      return (data || []) as FestivalProductPage[];
+      // Fuera acampadas, palcos y demás suplementos que no son un festival
+      return ((data || []) as FestivalProductPage[]).filter((x: any) => !isNonConcert(x.event_name || x.name));
     }
   });
 
