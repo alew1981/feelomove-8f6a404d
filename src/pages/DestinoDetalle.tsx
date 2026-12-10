@@ -1,4 +1,5 @@
 import { useMemo, useCallback } from "react";
+import { cityLabel } from "@/lib/cityNames";
 import { useParams, Navigate, useLocation } from "react-router-dom";
 import { foldSpecialChars } from "@/lib/slugFold";
 import { CITY_SLUG_REDIRECTS } from "@/lib/citySlugRedirects";
@@ -154,7 +155,8 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
   });
 
   // CRITICAL: Use immediate city name from slug, fallback to fetched data
-  const cityName = events[0]?.venue_city || cityNameFromSlug;
+  // Nombre para enseñar (en español: Berlín, Praga...). Las consultas usan el slug, no este nombre.
+  const cityName = cityLabel(events[0]?.venue_city || cityNameFromSlug, locale);
   
   // Get hero image - prefer city image, fallback to first event
   const heroImage = cityInfo?.image || events[0]?.image_large_url || events[0]?.image_standard_url;

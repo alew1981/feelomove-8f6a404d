@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { cityLabel } from "@/lib/cityNames";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -133,7 +134,7 @@ const FestivalCard = memo(({ festival, priority = false }: FestivalCardProps) =>
         <div className="text-xs font-bold text-gray-700 mt-1 px-1">{t('Pendiente')}</div>
         <div className="flex items-center justify-center gap-1 text-xs text-gray-600 mt-2 border-t border-gray-200 pt-2">
           <MapPinIcon />
-          <span className="line-clamp-1 font-medium">{festival.venue_city || t('Por confirmar')}</span>
+          <span className="line-clamp-1 font-medium">{cityLabel(festival.venue_city, locale) || t('Por confirmar')}</span>
         </div>
       </div>
     );
@@ -152,7 +153,7 @@ const FestivalCard = memo(({ festival, priority = false }: FestivalCardProps) =>
         <div className="text-xs font-semibold text-gray-600 mb-1">{year}</div>
         <div className="flex items-center justify-center gap-1 text-xs text-gray-600 mt-1">
           <MapPinIcon />
-          <span className="line-clamp-1 font-medium">{festival.venue_city}</span>
+          <span className="line-clamp-1 font-medium">{cityLabel(festival.venue_city, locale)}</span>
         </div>
       </div>
     );

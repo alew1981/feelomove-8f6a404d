@@ -1,4 +1,5 @@
 import { useParams, useNavigate, useLocation, Link } from "react-router-dom";
+import { cityLabel } from "@/lib/cityNames";
 import { nuiteeHotelUrl } from "@/lib/hotelDeeplink";
 import { track } from "@/lib/track";
 import { packSummary, formatEur } from "@/lib/packPricing";
@@ -1391,7 +1392,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 <p className="text-[15px] text-muted-foreground flex items-center gap-1.5 min-w-0">
                   <IconMapPin className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">
-                    {eventDetails.venue_name ? `${eventDetails.venue_name} · ` : ""}{eventDetails.venue_city}
+                    {eventDetails.venue_name ? `${eventDetails.venue_name} · ` : ""}{cityLabel(eventDetails.venue_city, locale)}
                   </span>
                 </p>
                 {hasValidDate && (
@@ -1484,7 +1485,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       <div className="flex flex-col items-center gap-1 mt-2 text-muted-foreground">
                         <div className="flex items-center gap-1">
                           <IconMapPin className="h-4 w-4" />
-                          <span className="text-base font-bold">{eventDetails.venue_city}</span>
+                          <span className="text-base font-bold">{cityLabel(eventDetails.venue_city, locale)}</span>
                         </div>
                         <span className="text-sm text-muted-foreground/80 line-clamp-2 text-center max-w-[140px]">
                           {eventDetails.venue_name}

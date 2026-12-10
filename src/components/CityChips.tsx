@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { cityLabel } from "@/lib/cityNames";
 import { useTranslation } from "@/hooks/useTranslation";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +17,7 @@ interface CityChipsProps {
 }
 
 const CityChips = ({ eventCities, value, onChange, max = 8, className }: CityChipsProps) => {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
 
   const top = useMemo(() => {
     const counts = new Map<string, number>();
@@ -48,7 +49,7 @@ const CityChips = ({ eventCities, value, onChange, max = 8, className }: CityChi
           className={chip(value === city)}
           onClick={() => onChange(value === city ? "all" : city)}
         >
-          {city}
+          {cityLabel(city, locale)}
         </button>
       ))}
     </div>

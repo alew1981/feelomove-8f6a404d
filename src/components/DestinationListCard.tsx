@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { cityLabel } from "@/lib/cityNames";
 import { memo, useRef, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { usePrefetch } from "@/hooks/usePrefetch";
@@ -32,7 +33,7 @@ interface DestinationListCardProps {
  */
 const DestinationListCard = memo(({ city, priority = false }: DestinationListCardProps) => {
   const { prefetchDestination } = usePrefetch();
-  const { t, localePath } = useTranslation();
+  const { t, localePath, locale } = useTranslation();
   const hasPrefetched = useRef(false);
   const eventCount = city.event_count || 0;
   const concertsCount = city.concerts_count || 0;
@@ -92,7 +93,7 @@ const DestinationListCard = memo(({ city, priority = false }: DestinationListCar
             "text-base font-bold text-foreground",
             "truncate leading-tight"
           )}>
-            {city.city_name}
+            {cityLabel(city.city_name, locale)}
           </h3>
           
           {/* Event Count */}
