@@ -591,5 +591,41 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     put(lang === "es" ? pathEs : pathEn, renderPage(template, { pathEs, pathEn, lang, title, description, bodyHtml: body }));
   }
 
+  // ---------- Páginas fijas del sitemap (artistas, destinos, entrada+hotel, about, home EN) ----------
+  // Sin esto servían el index.html genérico sin canónica y Google las marcaba como
+  // "Duplicada: el usuario no ha indicado ninguna versión canónica".
+  const artistLinks = ((artists || []) as any[])
+    .map((a) => ({ a, n: (byArtist.get(slugify(a.attraction_name || "")) || byArtist.get(a.attraction_slug) || []).length }))
+    .filter((x) => x.a.attraction_slug && x.n > 0)
+    .sort((x, y) => y.n - x.n);
+  const cityLinks = ((cities || []) as any[])
+    .map((c) => ({ c, n: (byCity.get(slugify(c.city_name || "")) || byCity.get(c.city_slug) || []).length }))
+    .filter((x) => x.c.city_slug && x.n > 0)
+    .sort((x, y) => y.n - x.n);
+  const artistUl = (lang: Lang, limit: number) =>
+    `<ul>${artistLinks.slice(0, limit).map(({ a, n }) => `<li><a href="${lang === "en" ? "/en/tickets" : "/conciertos"}/${a.attraction_slug}">${esc(a.attraction_name)}</a> (${n})</li>`).join("")}</ul>`;
+  const cityUl = (lang: Lang, limit: number) =>
+    `<ul>${cityLinks.slice(0, limit).map(({ c, n }) => `<li><a href="${lang === "en" ? "/en/destinations" : "/destinos"}/${c.city_slug}">${esc(cityLabel(c.city_name, lang))}</a> (${n})</li>`).join("")}</ul>`;
+  const fixed: Array<[string, string, Lang, string, string, string]> = [
+    ["/artistas", "/en/artists", "es", "Artistas en concierto en España y Europa – Entradas + hotel | FEELOMOVE+", `${artistLinks.length} artistas con próximos conciertos en España y Europa. ${T.es.hotel}`, artistUl("es", 400)],
+    ["/artistas", "/en/artists", "en", "Artists on Tour in Spain and Europe – Tickets + Hotel | FEELOMOVE+", `${artistLinks.length} artists with upcoming concerts in Spain and Europe. ${T.en.hotel}`, artistUl("en", 400)],
+    ["/destinos", "/en/destinations", "es", "Destinos: conciertos y festivales por ciudad – Entradas + hotel | FEELOMOVE+", `Conciertos y festivales en ${cityLinks.length} ciudades de España y Europa. ${T.es.hotel}`, cityUl("es", 400)],
+    ["/destinos", "/en/destinations", "en", "Destinations: Concerts and Festivals by City – Tickets + Hotel | FEELOMOVE+", `Concerts and festivals in ${cityLinks.length} cities in Spain and Europe. ${T.en.hotel}`, cityUl("en", 400)],
+    ["/entrada-y-hotel", "/en/ticket-and-hotel", "es", "Entrada + hotel para conciertos y festivales | FEELOMOVE+", "Compra la entrada de tu concierto o festival y reserva hotel cerca del recinto en el mismo sitio, con precios comparados.", eventList(events, "es", 100)],
+    ["/entrada-y-hotel", "/en/ticket-and-hotel", "en", "Ticket + Hotel for Concerts and Festivals | FEELOMOVE+", "Buy your concert or festival ticket and book a hotel near the venue in one place, with compared prices.", eventList(events, "en", 100)],
+    ["/about", "/en/about", "es", "Quiénes somos – FEELOMOVE+", "FEELOMOVE+ reúne entradas para conciertos y festivales en España y Europa y hoteles cerca del recinto, para que solo pienses en disfrutar.", ""],
+    ["/about", "/en/about", "en", "About us – FEELOMOVE+", "FEELOMOVE+ brings together concert and festival tickets in Spain and Europe with hotels near the venue, so you only have to enjoy the show.", ""],
+    ["/", "/en", "en", "FEELOMOVE+ | Concert & Festival Tickets + Hotels in Spain and Europe", `${events.length} upcoming concerts and festivals in Spain and Europe. ${T.en.hotel}`, `<h2>${T.en.upcoming}</h2>` + eventList(events, "en", 100)],
+  ];
+  for (const [pathEs, pathEn, lang, title, description, extra] of fixed) {
+    const t = T[lang];
+    const body = box(
+      `<nav><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> · <a href="${lang === "en" ? "/en/tickets" : "/conciertos"}">${t.concerts}</a> · <a href="${lang === "en" ? "/en/festivals" : "/festivales"}">${t.festivals}</a> · <a href="${lang === "en" ? "/en/destinations" : "/destinos"}">${t.destinations}</a></nav>` +
+        `<h1>${esc(title.split(" – ")[0].split(" | ")[0])}</h1><p>${esc(description)}</p>` +
+        extra,
+    );
+    put(lang === "es" ? pathEs : pathEn, renderPage(template, { pathEs, pathEn, lang, title, description, bodyHtml: body }));
+  }
+
   console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes)`);
 }

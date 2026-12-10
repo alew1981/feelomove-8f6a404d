@@ -51,7 +51,7 @@ const About = () => {
       <SEOHead
         title={locale === 'en' ? "About Feelomove - Concerts and Hotels Spain and Europe" : "Sobre Feelomove - Conciertos y Hoteles España y Europa"}
         description={locale === 'en' ? "Feelomove connects music and accommodation. Buy tickets and book hotels for concerts and festivals in Spain and Europe." : "Feelomove conecta música y alojamiento. Compra entradas y reserva hotel para conciertos y festivales en España y Europa."}
-        canonical="/about"
+        canonical={locale === 'en' ? "/en/about" : "/about"}
         keywords="sobre feelomove, quienes somos, conciertos hoteles españa"
         pageType="AboutPage"
         jsonLd={faqJsonLd}

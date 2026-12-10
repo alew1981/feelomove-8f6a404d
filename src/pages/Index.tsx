@@ -232,7 +232,7 @@ const Index = () => {
       <SEOHead
         title={locale === 'en' ? `Concert Tickets & Music Festivals Spain and Europe ${SEASON}` : `Entradas Conciertos y Festivales España y Europa ${SEASON}`}
         description={locale === 'en' ? `Buy concert and festival tickets in Spain and Europe ${SEASON}. Madrid, Barcelona, Amsterdam and more. Book your hotel near the venue with FEELOMOVE+.` : `Compra entradas para conciertos y festivales en España y Europa ${SEASON}. Madrid, Barcelona, Ámsterdam y más. Reserva también tu hotel cerca del recinto en FEELOMOVE+.`}
-        canonical="https://feelomove.com/"
+        canonical={locale === 'en' ? "https://feelomove.com/en" : "https://feelomove.com/"}
         keywords={locale === 'en' ? `concert tickets spain, festivals spain ${SEASON}, hotels for festivals, music events spain` : `entradas conciertos españa, festivales españa ${SEASON}, hoteles para festivales, transporte conciertos, logística eventos musicales`}
         jsonLd={jsonLd}
         ogImage="https://feelomove.com/og-image.jpg"
