@@ -8,6 +8,7 @@ import { getEventUrl } from "@/lib/eventUtils";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getOptimizedCardImage } from "@/lib/imagekitUtils";
 import { useTranslation } from "@/hooks/useTranslation";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 // Hero image via ImageKit CDN using Ticketmaster origin
 // OPTIMIZED: Uses Ticketmaster image resized via ImageKit transformations
@@ -100,8 +101,8 @@ const Hero = () => {
         // Search events (concerts + festivals)
         // First get genres, then fetch images for them
         const [concertsRes, festivalsRes, destinationsRes, artistsRes, genresRes] = await Promise.all([
-          supabase.from("mv_concerts_cards").select("id, name, slug, venue_city, image_standard_url, artist_name, genre").limit(50),
-          supabase.from("mv_festivals_cards").select("id, name, slug, venue_city, image_standard_url, main_attraction, genre").limit(50),
+          supabase.from("mv_concerts_cards").select("id, name, slug, venue_city, image_standard_url, artist_name, genre").not("name", "imatch", NON_CONCERT_PATTERN).limit(50),
+          supabase.from("mv_festivals_cards").select("id, name, slug, venue_city, image_standard_url, main_attraction, genre").not("name", "imatch", NON_CONCERT_PATTERN).limit(50),
           supabase.from("mv_destinations_cards").select("city_name, city_slug, sample_image_url").limit(50),
           supabase.from("mv_attractions").select("attraction_id, attraction_name, attraction_slug, sample_image_url").limit(50),
           supabase.from("mv_genres_cards").select("genre_name, genre_id").limit(50)

@@ -15,6 +15,7 @@ import { Heart } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getOptimizedCardImage, generateCardSrcSet } from "@/lib/imagekitUtils";
 import { useTranslation } from "@/hooks/useTranslation";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 // Featured cities for display order
 const FEATURED_CITIES = ['Barcelona', 'Madrid', 'Valencia', 'Sevilla'];
@@ -50,8 +51,8 @@ const Index = () => {
       const festivalIds = uniqueIds.filter(e => e.event_type === 'festival').map(e => e.id);
       
       const [concertsRes, festivalsRes] = await Promise.all([
-        concertIds.length ? supabase.from('mv_concerts_cards').select('*').in('id', concertIds) : { data: [] },
-        festivalIds.length ? supabase.from('mv_festivals_cards').select('*').in('id', festivalIds) : { data: [] },
+        concertIds.length ? supabase.from('mv_concerts_cards').select('*').not("name", "imatch", NON_CONCERT_PATTERN).in('id', concertIds) : { data: [] },
+        festivalIds.length ? supabase.from('mv_festivals_cards').select('*').not("name", "imatch", NON_CONCERT_PATTERN).in('id', festivalIds) : { data: [] },
       ]);
       
       const all = [...(concertsRes.data || []), ...(festivalsRes.data || [])];
@@ -82,7 +83,7 @@ const Index = () => {
       // Then fetch the card data for these IDs
       const { data } = await supabase
         .from('mv_concerts_cards')
-        .select('*')
+        .select('*').not("name", "imatch", NON_CONCERT_PATTERN)
         .in('id', newestEvents.map(e => e.id));
       
       // Maintain the order from tm_tbl_events (newest first)
@@ -115,7 +116,7 @@ const Index = () => {
       // Then fetch the card data for these IDs
       const { data } = await supabase
         .from('mv_festivals_cards')
-        .select('*')
+        .select('*').not("name", "imatch", NON_CONCERT_PATTERN)
         .in('id', newestFestivals.map(e => e.id));
       
       // Maintain the order from tm_tbl_events (newest first)

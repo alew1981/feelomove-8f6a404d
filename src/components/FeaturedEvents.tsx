@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getSupabase } from "@/integrations/supabase/lazyClient";
 import EventCard from "./EventCard";
 import { Card } from "./ui/card";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 const FeaturedEvents = () => {
   // Fetch featured events using mv_concerts_cards (concerts have the best card format)
@@ -14,7 +15,7 @@ const FeaturedEvents = () => {
       const supabase = await getSupabase();
       const { data, error } = await supabase
         .from("mv_concerts_cards")
-        .select("*")
+        .select("*").not("name", "imatch", NON_CONCERT_PATTERN)
         .gte("event_date", new Date().toISOString())
         .order("event_date", { ascending: true })
         .limit(8);

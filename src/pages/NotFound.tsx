@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 const NotFound = () => {
   const location = useLocation();
@@ -78,7 +79,7 @@ const NotFound = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mv_concerts_cards")
-        .select("id, name, slug, venue_city, event_date, image_standard_url, price_min_incl_fees")
+        .select("id, name, slug, venue_city, event_date, image_standard_url, price_min_incl_fees").not("name", "imatch", NON_CONCERT_PATTERN)
         .gte("event_date", new Date().toISOString())
         .order("event_date", { ascending: true })
         .limit(4);
@@ -94,7 +95,7 @@ const NotFound = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mv_festivals_cards")
-        .select("id, name, slug, venue_city, event_date, image_standard_url, price_min_incl_fees")
+        .select("id, name, slug, venue_city, event_date, image_standard_url, price_min_incl_fees").not("name", "imatch", NON_CONCERT_PATTERN)
         .gte("event_date", new Date().toISOString())
         .order("event_date", { ascending: true })
         .limit(4);

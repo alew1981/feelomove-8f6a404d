@@ -46,6 +46,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { useMetaTags } from "@/hooks/useMetaTags";
 import ShareButton from "@/components/ShareButton";
 import { normalizeSearch } from "@/lib/searchUtils";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 // === INLINE SVG ICONS (replaces lucide-react for LCP optimization) ===
 const IconHeart = ({ filled, className = "" }: { filled?: boolean; className?: string }) => (
@@ -490,7 +491,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
       const [concertsRes, festivalsRes] = await Promise.all([
         supabase
           .from("mv_concerts_cards")
-          .select("venue_city, venue_city_slug, image_standard_url, slug")
+          .select("venue_city, venue_city_slug, image_standard_url, slug").not("name", "imatch", NON_CONCERT_PATTERN)
           .ilike("artist_name", `%${artistForSearch}%`)
           .gte("event_date", new Date().toISOString())
           .eq("sold_out", false)
@@ -498,7 +499,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
           .limit(50),
         supabase
           .from("mv_festivals_cards")
-          .select("venue_city, venue_city_slug, image_standard_url, attraction_names, slug")
+          .select("venue_city, venue_city_slug, image_standard_url, attraction_names, slug").not("name", "imatch", NON_CONCERT_PATTERN)
           .gte("event_date", new Date().toISOString())
           .eq("sold_out", false)
           .neq("venue_city", currentCity)

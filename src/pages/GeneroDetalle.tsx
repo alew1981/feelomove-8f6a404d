@@ -22,6 +22,7 @@ import ListFilters from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
 import { monthOptions } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 // Keywords that should redirect to /festivales
 const FESTIVAL_GENRE_KEYWORDS = ['festival-de-musica', 'festival de musica', 'festivales'];
@@ -102,7 +103,7 @@ const GeneroDetalle = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mv_concerts_cards")
-        .select("artist_id, artist_name, image_standard_url, genre")
+        .select("artist_id, artist_name, image_standard_url, genre").not("name", "imatch", NON_CONCERT_PATTERN)
         .eq("genre", genreName)
         .gte("event_date", new Date().toISOString())
         .order("event_date", { ascending: true })
