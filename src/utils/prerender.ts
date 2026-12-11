@@ -263,6 +263,20 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     .select("attraction_name,attraction_slug,seo_title,meta_description,sample_image_url")
     .order("attraction_slug", { ascending: true })
     .range(a, b));
+  // Textos propios de ciudad (Contenido): intro, dónde dormir y FAQ. Si la tabla falla, se sigue sin ellos.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const cityContent = new Map<string, any>();
+  try {
+    const rows = await fetchAll((a, b) => supabase
+      .from("tm_tbl_city_content")
+      .select("city_slug,intro_text_es,intro_text_en,where_to_stay_es,where_to_stay_en,faq_es,faq_en")
+      .order("city_slug", { ascending: true })
+      .range(a, b));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const r of rows as any[]) if (r.city_slug) cityContent.set(r.city_slug, r);
+  } catch (e) {
+    console.warn("⚠️ Prerender: sin textos de ciudad", e);
+  }
   const cities = await fetchAll((a, b) => supabase
     .from("mv_destinations_cards")
     .select("city_name,city_slug,seo_title,meta_description,sample_image_url,hotels_count")
@@ -540,10 +554,16 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
 
     for (const lang of ["es", "en"] as Lang[]) {
       const t = T[lang];
+      // "Conciertos en Sevilla 2026-2027": la búsqueda real es "conciertos (en) <ciudad> (<año>)"
+      const yearsLabel = (() => { const ys = [...new Set(list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100))].sort(); return ys.length > 1 ? `${ys[0]}-${ys[ys.length - 1]}` : String(ys[0] ?? new Date().getFullYear()); })();
       const title =
         lang === "es"
-          ? `Conciertos y festivales en ${cityLabel(c.city_name, lang)} ${(() => { const ys = [...new Set(list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100))].sort(); return ys.length > 1 ? `${ys[0]}-${ys[ys.length - 1]}` : String(ys[0] ?? new Date().getFullYear()); })()} – Entradas + hotel`
-          : `Concerts & Festivals in ${cityLabel(c.city_name, lang)} – Tickets + Hotel`;
+          ? `Conciertos en ${cityLabel(c.city_name, lang)} ${yearsLabel} – Entradas + hotel`
+          : `Concerts in ${cityLabel(c.city_name, lang)} ${yearsLabel} – Tickets + Hotel`;
+      const content = cityContent.get(c.city_slug);
+      const intro: string = content?.[`intro_text_${lang}`] || "";
+      const stay: string = content?.[`where_to_stay_${lang}`] || "";
+      const faq: Array<{ q: string; a: string }> = Array.isArray(content?.[`faq_${lang}`]) ? content[`faq_${lang}`].filter((f: { q?: string; a?: string }) => f?.q && f?.a) : [];
       const description =
         lang === "es"
           ? `${list.length} conciertos y festivales en ${cityLabel(c.city_name, lang)}. ${t.hotel}`
@@ -554,16 +574,30 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/destinations" : "/destinos"}">${t.destinations}</a></nav>` +
           `<h1>${lang === "es" ? `Conciertos y festivales en ${esc(cityLabel(c.city_name, lang))}` : `Concerts and festivals in ${esc(cityLabel(c.city_name, lang))}`}</h1>` +
           `<p>${esc(description)}</p>` +
-          `<p>${esc(lang === "es"
-            ? `Compra tus entradas para conciertos y festivales en ${cityLabel(c.city_name, lang)} y reserva hotel cerca del recinto en el mismo sitio, para disfrutar de la noche sin preocuparte por la vuelta.`
-            : `Buy tickets for concerts and festivals in ${cityLabel(c.city_name, lang)} and book a hotel near the venue in the same place, so you can enjoy the night without worrying about getting home.`)}</p>` +
+          (intro
+            ? `<p>${esc(intro)}</p>`
+            : `<p>${esc(lang === "es"
+                ? `Compra tus entradas para conciertos y festivales en ${cityLabel(c.city_name, lang)} y reserva hotel cerca del recinto en el mismo sitio, para disfrutar de la noche sin preocuparte por la vuelta.`
+                : `Buy tickets for concerts and festivals in ${cityLabel(c.city_name, lang)} and book a hotel near the venue in the same place, so you can enjoy the night without worrying about getting home.`)}</p>`) +
           monthNav(lang) +
           `<h2>${t.upcoming}</h2>` +
-          eventList(list, lang, 150),
+          eventList(list, lang, 150) +
+          (stay ? `<h2>${lang === "es" ? `Dónde dormir para un concierto en ${esc(cityLabel(c.city_name, lang))}` : `Where to stay for a concert in ${esc(cityLabel(c.city_name, lang))}`}</h2><p>${esc(stay)}</p>` : "") +
+          (faq.length
+            ? `<h2>${lang === "es" ? "Preguntas frecuentes" : "Frequently asked questions"}</h2>` +
+              faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")
+            : ""),
       );
+      const faqLd = faq.length >= 2
+        ? {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+          }
+        : null;
       put(
         lang === "es" ? pathEs : pathEn,
-        renderPage(template, { pathEs, pathEn, lang, title, description, image: c.sample_image_url, bodyHtml: body }),
+        renderPage(template, { pathEs, pathEn, lang, title, description, image: c.sample_image_url, jsonLd: faqLd, bodyHtml: body }),
       );
     }
   }

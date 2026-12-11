@@ -147,6 +147,22 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
   const base = useMemo(() => ({ citySlug }), [citySlug]);
   const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } = useServerEvents(base, f, !!citySlug);
   const { data: facets } = useEventFacets(base, f.country);
+
+  // Texto propio de la ciudad (intro, dónde dormir y FAQ), si Contenido lo ha escrito
+  const { data: cityContent } = useQuery({
+    queryKey: ["city-content", citySlug],
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const { data } = await (supabase as any)
+        .from("tm_tbl_city_content")
+        .select("intro_text_es,intro_text_en,where_to_stay_es,where_to_stay_en,faq_es,faq_en")
+        .eq("city_slug", citySlug)
+        .maybeSingle();
+      return data as Record<string, unknown> | null;
+    },
+    enabled: !!citySlug && !monthKey,
+  });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const events: any[] = useMemo(() => (data?.pages || []).flatMap((p) => p.rows), [data]);
   const loadMore = useCallback(() => { fetchNextPage(); }, [fetchNextPage]);
@@ -304,9 +320,27 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
   const monthText = monthKey ? monthLabel(monthKey, lang) : "";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const monthArtists = [...new Set(events.map((e: any) => e.artist_name || e.main_attraction).filter(Boolean))].slice(0, 4) as string[];
+  const cityIntro = (cityContent?.[`intro_text_${lang}`] as string) || "";
+  const cityStay = (cityContent?.[`where_to_stay_${lang}`] as string) || "";
+  const cityFaq = (Array.isArray(cityContent?.[`faq_${lang}`]) ? (cityContent![`faq_${lang}`] as Array<{ q?: string; a?: string }>) : [])
+    .filter((x): x is { q: string; a: string } => !!x?.q && !!x?.a);
+  const faqJsonLd = cityFaq.length >= 2
+    ? {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: cityFaq.map((x) => ({ "@type": "Question", name: x.q, acceptedAnswer: { "@type": "Answer", text: x.a } })),
+      }
+    : null;
+  // Años con eventos ("2026-2027"), como en el prerender
+  const yearsLabel = (() => {
+    const ys = [...new Set(monthOpts.map((m) => m.value.slice(0, 4)))].sort();
+    return ys.length > 1 ? `${ys[0]}-${ys[ys.length - 1]}` : (ys[0] || "");
+  })();
   const pageTitle = monthKey
     ? (lang === "en" ? `Concerts in ${cityName} in ${monthText} - Tickets & Hotels` : `Conciertos en ${cityName} en ${monthText} - Entradas y Hoteles`)
-    : (lang === "en" ? `Concerts in ${cityName} - Tickets & Hotels` : `Conciertos en ${cityName} - Entradas y Hoteles`);
+    : (lang === "en"
+        ? `Concerts in ${cityName}${yearsLabel ? ` ${yearsLabel}` : ""} - Tickets & Hotels`
+        : `Conciertos en ${cityName}${yearsLabel ? ` ${yearsLabel}` : ""} - Entradas y Hoteles`);
   const pageDescription = monthKey
     ? (lang === "en"
         ? `Concerts and festivals in ${cityName} in ${monthText}${monthArtists.length ? `: ${monthArtists.join(", ")} and more` : ""}.${minPriceEur ? ` Tickets from €${minPriceEur}.` : ""} Book tickets + a hotel near the venue.`
@@ -321,20 +355,20 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
 
    return (
     <>
-      <DestinationFAQSchema
+      {!faqJsonLd && <DestinationFAQSchema
         citySlug={citySlug}
         cityName={cityName}
         eventCount={cityTotal}
         nextEventName={events?.[0]?.name || undefined}
         nextEventDate={events?.[0]?.event_date || undefined}
         locale={locale}
-      />
+      />}
       <SEOHead
         title={pageTitle}
         description={pageDescription}
         canonical={`https://feelomove.com${pagePath}`}
         pageType="CollectionPage"
-        jsonLd={[jsonLdData, breadcrumbJsonLd]}
+        jsonLd={faqJsonLd ? [jsonLdData, breadcrumbJsonLd, faqJsonLd] : [jsonLdData, breadcrumbJsonLd]}
         preloadImage={heroImage}
         ogImage={heroImage || undefined}
         forceNoIndex={shouldNoIndex}
@@ -368,12 +402,16 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
             <h2 className="text-lg font-semibold text-foreground mb-2">
               {locale === 'en' ? `Concerts and festivals in ${cityName}` : `Conciertos y festivales en ${cityName}`}
             </h2>
+            {cityIntro ? (
+              <p className="text-muted-foreground leading-relaxed mb-3">{cityIntro}</p>
+            ) : (
             <p className="text-muted-foreground leading-relaxed mb-3">
               {locale === 'en' 
                 ? <>Buy tickets for <strong>concerts and festivals in {cityName}</strong> and book a hotel near the venue in the same place, so you can enjoy the night without worrying about getting home.</>
                 : <>Compra tus entradas para <strong>conciertos y festivales en {cityName}</strong> y reserva hotel cerca del recinto en el mismo sitio, para disfrutar de la noche sin preocuparte por la vuelta.</>
               }
             </p>
+            )}
             <p className="text-muted-foreground leading-relaxed">
               {isLoading ? (
                 <>{t('Cargando la programación musical de')} {cityName}...</>
@@ -485,6 +523,32 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
             )}
 
             {/* Related Links for SEO */}
+            {(cityStay || cityFaq.length > 0) && (
+              <section className="mt-10 space-y-6">
+                {cityStay && (
+                  <div>
+                    <h2 className="text-lg font-semibold mb-2">
+                      {lang === "en" ? `Where to stay for a concert in ${cityName}` : `Dónde dormir para un concierto en ${cityName}`}
+                    </h2>
+                    <p className="text-muted-foreground leading-relaxed">{cityStay}</p>
+                  </div>
+                )}
+                {cityFaq.length > 0 && (
+                  <div>
+                    <h2 className="text-lg font-semibold mb-3">{lang === "en" ? "Frequently asked questions" : "Preguntas frecuentes"}</h2>
+                    <div className="space-y-4">
+                      {cityFaq.map((x) => (
+                        <div key={x.q}>
+                          <h3 className="font-medium text-foreground">{x.q}</h3>
+                          <p className="text-muted-foreground leading-relaxed">{x.a}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
             <RelatedLinks slug={citySlug} type="city" />
           </>
         )}
