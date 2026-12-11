@@ -482,9 +482,14 @@ const Producto = ({ slugProp }: ProductoProps) => {
   const artistPageSlug = normalizeSearch(mainArtist)
     .replace(/&/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
   const currentCity = eventDetails?.venue_city || "";
+  // Evento ya celebrado: mismo trato que uno agotado (primero otras fechas del artista, también en la misma ciudad)
+  const eventIsPast = (() => {
+    const d = eventDetails?.event_date;
+    return !!d && !String(d).startsWith("9999") && new Date(d) < new Date();
+  })();
 
   const { data: artistOtherCities } = useQuery({
-    queryKey: ["artist-other-cities", artistForSearch, currentCity],
+    queryKey: ["artist-other-cities", artistForSearch, currentCity, eventIsPast],
     queryFn: async () => {
       if (!artistForSearch) return [];
 
@@ -495,14 +500,14 @@ const Producto = ({ slugProp }: ProductoProps) => {
           .ilike("artist_name", `%${artistForSearch}%`)
           .gte("event_date", new Date().toISOString())
           .eq("sold_out", false)
-          .neq("venue_city", currentCity)
+          .neq("venue_city", eventIsPast ? "" : currentCity)
           .limit(50),
         supabase
           .from("mv_festivals_cards")
           .select("venue_city, venue_city_slug, image_standard_url, attraction_names, slug").not("name", "imatch", NON_CONCERT_PATTERN)
           .gte("event_date", new Date().toISOString())
           .eq("sold_out", false)
-          .neq("venue_city", currentCity)
+          .neq("venue_city", eventIsPast ? "" : currentCity)
           .limit(50),
       ]);
 
@@ -913,14 +918,18 @@ const Producto = ({ slugProp }: ProductoProps) => {
     (eventDetails as any).seats_available === false ||
     (eventDetails as any).schedule_status === 'offsale' ||
     (eventDetails as any).schedule_status === 'soldout' ||
-    eventDetails.cancelled === true;
+    eventDetails.cancelled === true ||
+    eventIsPast;
 
-  const unavailableReason: 'sold_out' | 'offsale' | 'cancelled' | null = (() => {
+  const unavailableReason: 'sold_out' | 'offsale' | 'cancelled' | 'past' | null = (() => {
     if (eventDetails.cancelled === true) return 'cancelled';
+    if (eventIsPast) return 'past';
     if (eventDetails.sold_out === true || (eventDetails as any).schedule_status === 'soldout') return 'sold_out';
     if ((eventDetails as any).seats_available === false || (eventDetails as any).schedule_status === 'offsale') return 'offsale';
     return null;
   })();
+
+  const soldOutOrPastLabel = unavailableReason === 'past' ? (locale === 'en' ? 'Event over' : 'Evento finalizado') : t('Entradas agotadas');
 
   const minHotelPrice = hotels.length > 0
     ? Math.min(...hotels.map((h: any) => h.selling_price || h.min_price || Infinity))
@@ -1285,6 +1294,9 @@ const Producto = ({ slugProp }: ProductoProps) => {
             status={eventStatus}
             eventName={eventDetails.event_name || ""}
             eventDate={eventDetails.event_date || ""}
+            locale={locale}
+            artistName={!eventDetails.is_festival ? mainArtist : undefined}
+            artistHref={!eventDetails.is_festival && artistPageSlug ? localePath(`/conciertos/${artistPageSlug}`) : undefined}
           />
 
           <h1 className="sr-only">
@@ -1316,7 +1328,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 </div>
               ) : (
                 <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-destructive text-destructive-foreground font-black text-sm shadow-lg">
-                  <span>🔴</span> {t('Entradas agotadas')}
+                  <span>🔴</span> {soldOutOrPastLabel}
                 </div>
               )}
             </div>
@@ -1341,7 +1353,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
               <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2">
                 {isUnavailable ? (
                   <span className="px-3 py-1.5 rounded-full text-xs font-bold uppercase bg-foreground text-background">
-                    {unavailableReason === 'cancelled' ? t('Evento cancelado') : unavailableReason === 'offsale' ? t('Venta cerrada') : t('Entradas agotadas')}
+                    {unavailableReason === 'cancelled' ? t('Evento cancelado') : unavailableReason === 'offsale' ? t('Venta cerrada') : soldOutOrPastLabel}
                   </span>
                 ) : onSaleBadgeFormatted ? (
                   <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-accent text-accent-foreground">
@@ -1431,8 +1443,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
             </div>
           </div>
 
-          {/* Pestañas fijas de sección (solo móvil) */}
-          <nav
+          {/* Pestañas fijas de sección (solo móvil; no en eventos ya celebrados) */}
+          {!eventIsPast && <nav
             aria-label={t('Secciones del evento')}
             className="sm:hidden sticky top-16 z-30 -mx-4 px-4 py-2 mb-4 bg-background/95 backdrop-blur border-b border-border grid grid-cols-2 gap-2"
           >
@@ -1447,7 +1459,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 <a href="#hotels-section" className="h-11 rounded-full bg-muted text-foreground flex items-center justify-center text-sm font-bold">2 · {t('Hotel')}</a>
               </>
             )}
-          </nav>
+          </nav>}
 
           {/* DESKTOP/TABLET HERO: Con imagen */}
           <div className="relative rounded-2xl overflow-hidden mb-6 hidden sm:block">
@@ -1570,7 +1582,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       </div>
                     ) : (
                       <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-destructive text-destructive-foreground font-black text-sm shadow-lg">
-                        <span>🔴</span> {t('Entradas agotadas')}
+                        <span>🔴</span> {soldOutOrPastLabel}
                       </div>
                     )}
                   </div>
@@ -1623,8 +1635,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
                     </section>
                   )}
 
-                  {/* Hotels block — promoted to first position */}
-                  {(eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
+                  {/* Hotels block — promoted to first position (no en eventos ya celebrados) */}
+                  {!eventIsPast && (eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
                     <div id="hotels-section" className="scroll-mt-32">
                       <div className="mb-6">
                         <div className="flex items-center gap-3 mb-4">
@@ -1685,6 +1697,19 @@ const Producto = ({ slugProp }: ProductoProps) => {
                             <CardContent className="p-6 text-center space-y-3">
                               <Badge className="text-sm px-4 py-1.5 bg-foreground text-background font-bold uppercase">{t('CANCELADO')}</Badge>
                               <p className="text-sm text-muted-foreground">{t('Este evento ha sido cancelado')}</p>
+                            </CardContent>
+                          </Card>
+                        </div>
+                      );
+                    }
+
+                    if (eventIsPast) {
+                      return (
+                        <div className="mb-6">
+                          <Card className="border-2 border-muted">
+                            <CardContent className="p-6 text-center space-y-3">
+                              <Badge className="text-sm px-4 py-1.5 bg-muted text-foreground font-bold uppercase">{locale === 'en' ? 'Event over' : 'Evento finalizado'}</Badge>
+                              <p className="text-sm text-muted-foreground">{locale === 'en' ? 'This event has already taken place.' : 'Este evento ya se ha celebrado.'}</p>
                             </CardContent>
                           </Card>
                         </div>
@@ -2177,14 +2202,14 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
         {isInteractive && (
           <Suspense fallback={<MobileCartSkeleton />}>
-            <MobileCartBar
+            {!eventIsPast && <MobileCartBar
               eventId={eventDetails.event_id || undefined}
               eventUrl={(eventDetails as any).event_url}
               hotelUrl={cartHotelUrl}
               eventName={eventDetails.event_name || undefined}
               canBuy={isEventAvailable && !isUnavailable && !!(eventDetails as any).event_url}
               minPrice={minPrice}
-            />
+            />}
           </Suspense>
         )}
 

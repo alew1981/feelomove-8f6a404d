@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { AlertCircle, Calendar, XCircle, Clock } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,10 @@ interface EventStatusBannerProps {
   eventName?: string;
   eventDate?: string;
   className?: string;
+  locale?: string;
+  /** Eventos pasados: enlace a las próximas fechas del artista */
+  artistName?: string;
+  artistHref?: string;
 }
 
 /**
@@ -19,7 +24,10 @@ export const EventStatusBanner = ({
   status, 
   eventName,
   eventDate,
-  className 
+  className,
+  locale = 'es',
+  artistName,
+  artistHref,
 }: EventStatusBannerProps) => {
   if (status === 'scheduled') return null;
 
@@ -50,6 +58,18 @@ export const EventStatusBanner = ({
     },
   };
 
+  const en = locale === 'en';
+  if (en) {
+    config.cancelled.title = 'Event cancelled';
+    config.cancelled.description = 'This event has been cancelled. Take a look at other similar events.';
+    config.rescheduled.title = 'Event rescheduled';
+    config.rescheduled.description = 'This event has been rescheduled. See the new dates below.';
+    config.past.title = 'This event has already taken place';
+    config.past.description = 'Check out upcoming dates and similar events.';
+  } else {
+    config.past.title = 'Este evento ya se ha celebrado';
+    config.past.description = 'Mira las próximas fechas y eventos parecidos.';
+  }
   const { icon: Icon, title, description, bgClass, iconClass } = config[status];
 
   return (
@@ -58,9 +78,17 @@ export const EventStatusBanner = ({
       <AlertTitle className="font-semibold">{title}</AlertTitle>
       <AlertDescription className="text-muted-foreground">
         {description}
-        {status === 'past' && eventName && (
+        {status === 'past' && (
           <span className="block mt-1 text-sm">
-            ¿Buscas eventos similares? <a href="/conciertos" className="text-accent hover:underline">Ver próximos conciertos</a>
+            {artistHref && artistName ? (
+              <Link to={artistHref} className="text-accent font-semibold hover:underline">
+                {en ? `See upcoming ${artistName} dates` : `Ver próximas fechas de ${artistName}`}
+              </Link>
+            ) : (
+              <Link to={en ? '/en/tickets' : '/conciertos'} className="text-accent font-semibold hover:underline">
+                {en ? 'See upcoming concerts' : 'Ver próximos conciertos'}
+              </Link>
+            )}
           </span>
         )}
       </AlertDescription>
