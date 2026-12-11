@@ -17,6 +17,7 @@ import { matchesSearch } from "@/lib/searchUtils";
 import { getEventUrl } from "@/lib/eventUtils";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/hooks/useTranslation";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 interface SearchBarProps {
   isOpen: boolean;
@@ -137,7 +138,7 @@ const SearchBar = ({ isOpen, onClose }: SearchBarProps) => {
         // Use server-side ILIKE search for better results
         let query = supabase
           .from("mv_concerts_cards")
-          .select("id, name, slug, event_date, venue_city, venue_name, image_standard_url, artist_name, price_min_incl_fees")
+          .select("id, name, slug, event_date, venue_city, venue_name, image_standard_url, artist_name, price_min_incl_fees").not("name", "imatch", NON_CONCERT_PATTERN)
           .gte("event_date", now)
           .gte("price_min_incl_fees", filters.priceRange[0])
           .lte("price_min_incl_fees", filters.priceRange[1])
@@ -156,7 +157,7 @@ const SearchBar = ({ isOpen, onClose }: SearchBarProps) => {
       if (filters.eventType === 'all' || filters.eventType === 'festivals') {
         let query = supabase
           .from("mv_festivals_cards")
-          .select("id, name, slug, event_date, venue_city, venue_name, image_standard_url, main_attraction, price_min_incl_fees, is_festival")
+          .select("id, name, slug, event_date, venue_city, venue_name, image_standard_url, main_attraction, price_min_incl_fees, is_festival").not("name", "imatch", NON_CONCERT_PATTERN)
           .gte("event_date", now)
           .gte("price_min_incl_fees", filters.priceRange[0])
           .lte("price_min_incl_fees", filters.priceRange[1])

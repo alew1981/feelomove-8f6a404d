@@ -15,6 +15,7 @@ import { CACHE_TTL } from "@/lib/cacheClient";
 import { COUNTRY_NAMES, countryFromSlug, countryName, countryToSlug } from "@/lib/listFilters";
 import { useTranslation } from "@/hooks/useTranslation";
 import ShareButton from "@/components/ShareButton";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any; // MVs fuera de los tipos generados
@@ -54,7 +55,7 @@ const PaisDetalle = () => {
     queryFn: async () => {
       const { data, error } = await db
         .from("mv_concerts_cards")
-        .select("*")
+        .select("*").not("name", "imatch", NON_CONCERT_PATTERN)
         .eq("country_code", code!)
         .gte("event_date", new Date().toISOString())
         .order("event_date", { ascending: true })
@@ -70,7 +71,7 @@ const PaisDetalle = () => {
     queryFn: async () => {
       const { count } = await db
         .from("mv_festivals_cards")
-        .select("*", { count: "exact", head: true })
+        .select("*", { count: "exact", head: true }).not("name", "imatch", NON_CONCERT_PATTERN)
         .eq("country_code", code!);
       return count || 0;
     },

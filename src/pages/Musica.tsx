@@ -17,6 +17,7 @@ import { GenreCardSkeleton } from "@/components/ui/skeleton-loader";
 import { useInView } from "react-intersection-observer";
 import { matchesSearch } from "@/lib/searchUtils";
 import { usePageState } from "@/hooks/usePageState";
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 const months = [
   { value: "01", label: "Enero" },
@@ -60,14 +61,14 @@ const Musica = () => {
       // Fetch from concerts
       const { data: concertData } = await supabase
         .from("mv_concerts_cards")
-        .select("genre, image_large_url, image_standard_url")
+        .select("genre, image_large_url, image_standard_url").not("name", "imatch", NON_CONCERT_PATTERN)
         .not("genre", "is", null)
         .not("image_large_url", "is", null);
       
       // Fetch from festivals
       const { data: festivalData } = await supabase
         .from("mv_festivals_cards")
-        .select("genre, image_large_url, image_standard_url")
+        .select("genre, image_large_url, image_standard_url").not("name", "imatch", NON_CONCERT_PATTERN)
         .not("genre", "is", null)
         .not("image_large_url", "is", null);
       
@@ -97,7 +98,7 @@ const Musica = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("mv_concerts_cards")
-        .select("artist_name, venue_city, event_date, genre")
+        .select("artist_name, venue_city, event_date, genre").not("name", "imatch", NON_CONCERT_PATTERN)
         .gte("event_date", new Date().toISOString());
       if (error) throw error;
       return data || [];

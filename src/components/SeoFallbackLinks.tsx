@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 /**
  * SeoFallbackLinks - Injects dynamic event links into #seo-fallback for crawler discovery
@@ -96,7 +97,7 @@ export const SeoFallbackLinks = () => {
         if (pageContext.type === 'city' && pageContext.slug) {
           const { data } = await supabase
             .from('mv_concerts_cards')
-            .select('slug, name, artist_name')
+            .select('slug, name, artist_name').not("name", "imatch", NON_CONCERT_PATTERN)
             .ilike('venue_city_slug', pageContext.slug)
             .gte('event_date', today)
             .order('event_date', { ascending: true })
@@ -105,7 +106,7 @@ export const SeoFallbackLinks = () => {
         } else if (pageContext.type === 'genre' && pageContext.slug) {
           const { data } = await supabase
             .from('mv_concerts_cards')
-            .select('slug, name, artist_name')
+            .select('slug, name, artist_name').not("name", "imatch", NON_CONCERT_PATTERN)
             .ilike('genre_slug', pageContext.slug)
             .gte('event_date', today)
             .order('event_date', { ascending: true })
@@ -114,7 +115,7 @@ export const SeoFallbackLinks = () => {
         } else if (pageContext.type === 'festivals') {
           const { data } = await supabase
             .from('mv_festivals_cards')
-            .select('slug, name, main_attraction')
+            .select('slug, name, main_attraction').not("name", "imatch", NON_CONCERT_PATTERN)
             .gte('event_date', today)
             .order('event_date', { ascending: true })
             .limit(15);

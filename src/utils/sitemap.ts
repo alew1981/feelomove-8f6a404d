@@ -4,6 +4,7 @@ import { writeFileSync, existsSync, mkdirSync } from 'fs';
 import { resolve } from 'path';
 import { slugify } from './prerender';
 import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf } from '../lib/cityMonth';
+import { NON_CONCERT_PATTERN } from "../lib/nonConcert";
 
 interface SitemapUrl {
   loc: string;
@@ -96,7 +97,7 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
   console.log('Generating festival sitemaps...');
   const { data: festivalPages } = await supabase
     .from("mv_festivals_cards")
-    .select("canonical_slug")
+    .select("canonical_slug").not("name", "imatch", NON_CONCERT_PATTERN)
     .order("canonical_slug", { ascending: true });
 
   const festivalUrlsEs: SitemapUrl[] = [];

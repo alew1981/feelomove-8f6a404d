@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 
 // Inline SVG icons
 const IconTicket = ({ className = "" }: { className?: string }) => (
@@ -74,7 +75,7 @@ export const RelatedEventsSection = ({
         if (currentArtist && relatedEvents.length < maxItems) {
           const { data: artistEvents } = await supabase
             .from('mv_concerts_cards')
-            .select('id, slug, name, artist_name, event_date, venue_city')
+            .select('id, slug, name, artist_name, event_date, venue_city').not("name", "imatch", NON_CONCERT_PATTERN)
             .ilike('artist_name', `%${currentArtist}%`)
             .gte('event_date', today)
             .neq('id', currentEventId || '')
@@ -101,7 +102,7 @@ export const RelatedEventsSection = ({
           
           const { data: cityEvents } = await supabase
             .from('mv_concerts_cards')
-            .select('id, slug, name, artist_name, event_date, venue_city')
+            .select('id, slug, name, artist_name, event_date, venue_city').not("name", "imatch", NON_CONCERT_PATTERN)
             .eq('venue_city', currentCity)
             .gte('event_date', today)
             .neq('id', currentEventId || '')
@@ -132,7 +133,7 @@ export const RelatedEventsSection = ({
           
           const { data: festivals } = await supabase
             .from('mv_festivals_cards')
-            .select('id, slug, name, main_attraction, event_date, venue_city')
+            .select('id, slug, name, main_attraction, event_date, venue_city').not("name", "imatch", NON_CONCERT_PATTERN)
             .gte('event_date', today)
             .neq('id', currentEventId || '')
             .order('event_date', { ascending: true })
