@@ -3,7 +3,7 @@ import { isNonConcert } from "@/lib/nonConcert";
 
 describe("isNonConcert", () => {
   it("detecta suplementos que no son conciertos", () => {
-    for (const n of ["Ticketmaster Suite Berlin", "90s Super Show | Box seat", "Andrea Berg | Logen-Seat in der Ticketmaster Suite", "Megadeth | Sky Lounge", "U2 | Hospitality Packages", "THOMAS BERGERSEN LIVE | MEET & GREET UPLIFT", "Camping Inferno | Graspop Metal Meeting 2027", "Lowlands 2027 - EASY CAMP - Pharaoh 2P", "Lowlands 2027 - GLLAMCAMP DELLUXE - Air 2P", "DTRH 2027 - THE BIG EASY - Belltent 2P Easy", "Simply Red | Venue Premium Packages", "James Blunt | Vinyl Room Upgrade (ticket not included)"]) {
+    for (const n of ["Ticketmaster Suite Berlin", "90s Super Show | Box seat", "Andrea Berg | Logen-Seat in der Ticketmaster Suite", "Megadeth | Sky Lounge", "U2 | Hospitality Packages", "THOMAS BERGERSEN LIVE | MEET & GREET UPLIFT", "Camping Inferno | Graspop Metal Meeting 2027", "Lowlands 2027 - EASY CAMP - Pharaoh 2P", "Lowlands 2027 - GLLAMCAMP DELLUXE - Air 2P", "DTRH 2027 - THE BIG EASY - Belltent 2P Easy", "Simply Red | Venue Premium Packages", "James Blunt | Vinyl Room Upgrade (ticket not included)", "Nacht van de Nederpop XXL | Premium Seats", "Danny Vera | be•at Premium Comfort Experience"]) {
       expect(isNonConcert(n)).toBe(true);
     }
   });

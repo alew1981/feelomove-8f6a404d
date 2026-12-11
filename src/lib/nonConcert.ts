@@ -7,7 +7,7 @@
  * Patrón POSIX para PostgREST (imatch) y también válido en JS.
  */
 export const NON_CONCERT_PATTERN =
-  "ticketmaster suite|box seat|logen-seat|sky lounge|hospitality|meet ?& ?greet|early entry|merch package|^camping|campercamping|groepscamping|partyplek|easy camp|gll?amcamp|glamping|the big easy|belltent|partytent|premium package|upgrade ticket|ticket not included|vinyl room|premium$";
+  "ticketmaster suite|box seat|logen-seat|sky lounge|hospitality|meet ?& ?greet|early entry|merch package|^camping|campercamping|groepscamping|partyplek|easy camp|gll?amcamp|glamping|the big easy|belltent|partytent|premium package|upgrade ticket|ticket not included|vinyl room|premium$|premium seats|be.at premium";
 
 const re = new RegExp(NON_CONCERT_PATTERN, "i");
 export const isNonConcert = (name: string | null | undefined) => re.test(name || "");
