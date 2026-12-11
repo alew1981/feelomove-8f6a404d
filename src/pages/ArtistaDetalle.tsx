@@ -17,6 +17,8 @@ import { useInView } from "react-intersection-observer";
 import { normalizeSearch } from "@/lib/searchUtils";
 import { useAggregationSEO } from "@/hooks/useAggregationSEO";
 import { RelatedLinks } from "@/components/RelatedLinks";
+import { isNonConcert } from "@/lib/nonConcert";
+import { cityLabel } from "@/lib/cityNames";
 import ListFilters, { countCountries } from "@/components/ListFilters";
 import { useListFilters } from "@/hooks/useListFilters";
 import { countryOfEvent, matchesListFilters, monthOptions, sortList, uniqueSorted, type ListAccessors } from "@/lib/listFilters";
@@ -92,12 +94,16 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
       const isArtist = (name: string) =>
         !!name && (generateSlug(name) === slugLower || normalizeSearch(name) === slugWords);
 
-      const [concertIndex, festivalsAll] = await Promise.all([
+      // Conciertos: solo los del artista (antes se bajaba el índice entero, ~6.000 filas).
+      // Se busca por el slug con comodines ("simply-red" → "%simply%red%") y se afina en el cliente.
+      const slugPattern = `%${slugLower.split("-").filter(Boolean).join("%")}%`;
+      const [directConcerts, festivalsAll] = await Promise.all([
         fetchAll<any>((from, to) =>
           supabase
             .from("mv_concerts_cards")
-            .select("id, artist_name")
+            .select("*")
             .gte("event_date", now)
+            .ilike("artist_name", slugPattern)
             .order("id", { ascending: true })
             .range(from, to)
         ),
@@ -112,13 +118,28 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
         ),
       ]);
 
-      const concertIds = concertIndex.filter((e: any) => isArtist(e.artist_name || '')).map((e: any) => e.id);
-      const concertChunks: any[][] = [];
-      for (let i = 0; i < concertIds.length; i += 200) concertChunks.push(concertIds.slice(i, i + 200));
-      const concertPages = await Promise.all(
-        concertChunks.map((ids) => supabase.from("mv_concerts_cards").select("*").in("id", ids))
-      );
-      const concertsRes = { data: concertPages.flatMap((r) => { if (r.error) throw r.error; return r.data || []; }) };
+      let concerts = directConcerts.filter((e: any) => isArtist(e.artist_name || ''));
+      if (concerts.length === 0) {
+        // Nombres con tildes o signos que el slug no recoge ("André Rieu"): búsqueda completa de antes
+        const concertIndex = await fetchAll<any>((from, to) =>
+          supabase
+            .from("mv_concerts_cards")
+            .select("id, artist_name")
+            .gte("event_date", now)
+            .order("id", { ascending: true })
+            .range(from, to)
+        );
+        const concertIds = concertIndex.filter((e: any) => isArtist(e.artist_name || '')).map((e: any) => e.id);
+        const concertChunks: any[][] = [];
+        for (let i = 0; i < concertIds.length; i += 200) concertChunks.push(concertIds.slice(i, i + 200));
+        const concertPages = await Promise.all(
+          concertChunks.map((ids) => supabase.from("mv_concerts_cards").select("*").in("id", ids))
+        );
+        concerts = concertPages.flatMap((r) => { if (r.error) throw r.error; return r.data || []; });
+      }
+      // Fuera suplementos que no son el concierto (Premium Packages, palcos, upgrades...)
+      concerts = concerts.filter((e: any) => !isNonConcert(e.name));
+      const concertsRes = { data: concerts };
       const festivalsRes = { data: festivalsAll };
 
       const allEvents = [...(concertsRes.data || []), ...(festivalsRes.data || [])] as any[];
@@ -214,37 +235,56 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
   // Fetch related artists from the same genre
   // IMPORTANT: All useQuery hooks must be called BEFORE any conditional returns
   const { data: relatedArtists } = useQuery({
-    queryKey: ["related-artists", artistGenre, artistName],
+    queryKey: ["related-artists", artistName, artistGenre],
+    staleTime: 30 * 60 * 1000,
     queryFn: async () => {
-      if (!artistGenre) return [];
-      
-      const { data, error } = await supabase
-        .from("mv_concerts_cards")
-        .select("artist_id, artist_name, image_standard_url, genre, genre_slug")
-        .eq("genre", artistGenre)
-        .gte("event_date", new Date().toISOString())
-        .order("event_date", { ascending: true })
-        .limit(100);
-      
-      if (error) throw error;
-      
-      // Group by artist and filter out current artist
-      const artistMap = new Map<string, any>();
-      (data || []).forEach((event: any) => {
-        if (event.artist_name && 
-            normalizeSearch(event.artist_name) !== normalizeSearch(artistName) &&
-            !artistMap.has(event.artist_name)) {
-          artistMap.set(event.artist_name, {
-            name: event.artist_name,
-            image: event.image_standard_url,
-            slug: generateSlug(event.artist_name)
-          });
-        }
-      });
-      
-      return Array.from(artistMap.values()).slice(0, 4);
+      // Antes salían los 4 primeros del género por fecha (artistas pequeños de cualquier país).
+      // Ahora: artistas que tocan en los mismos recintos (mismo tamaño y público); si faltan, del género.
+      const me = normalizeSearch(artistName);
+      const venues = [...new Set((events || []).map((e: any) => e.venue_name).filter(Boolean))].slice(0, 30) as string[];
+      const pick = (rows: any[], key: (e: any) => string) => {
+        const m = new Map<string, { name: string; image: string | null; slug: string; places: Set<string>; count: number }>();
+        rows.forEach((e: any) => {
+          const name = e.artist_name;
+          // "Ziggo Dome Premium", "Parking O2": recintos o servicios que vienen como artista
+          if (!name || normalizeSearch(name) === me || isNonConcert(e.name) || /premium|parking|suite|lounge/i.test(name)) return;
+          const cur = m.get(name) || { name, image: null, slug: generateSlug(name), places: new Set<string>(), count: 0 };
+          cur.count++;
+          cur.places.add(key(e));
+          if (!cur.image && e.image_standard_url) cur.image = e.image_standard_url;
+          m.set(name, cur);
+        });
+        return Array.from(m.values())
+          .filter((x) => x.image)
+          .sort((x, y) => y.places.size - x.places.size || y.count - x.count)
+          .map(({ name, image, slug }) => ({ name, image, slug }));
+      };
+
+      const now = new Date().toISOString();
+      let result: { name: string; image: string | null; slug: string }[] = [];
+      if (venues.length) {
+        const { data, error } = await supabase
+          .from("mv_concerts_cards")
+          .select("artist_name, image_standard_url, venue_name, name")
+          .in("venue_name", venues)
+          .gte("event_date", now)
+          .limit(1000);
+        if (error) throw error;
+        result = pick(data || [], (e) => e.venue_name);
+      }
+      if (result.length < 4 && artistGenre) {
+        const { data } = await supabase
+          .from("mv_concerts_cards")
+          .select("artist_name, image_standard_url, venue_name, name")
+          .eq("genre", artistGenre)
+          .gte("event_date", now)
+          .limit(500);
+        const seen = new Set(result.map((r) => r.name));
+        result = [...result, ...pick(data || [], (e) => e.venue_name).filter((r) => !seen.has(r.name))];
+      }
+      return result.slice(0, 4);
     },
-    enabled: !!artistGenre && !!artistName && !isRedirecting,
+    enabled: !!artistName && !isRedirecting && !!events && events.length > 0,
   });
 
   // Native date formatting (replaces date-fns)
@@ -471,7 +511,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
             <div className="w-full h-full bg-gradient-to-br from-accent/20 to-background" />
           )}
           {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-background via-background/85 to-background/30" />
           <div className="absolute top-3 right-3 z-10">
             <ShareButton
               title={artistName}
@@ -514,7 +554,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
                 )}
                 {cities.length > 0 && (
                   <span className="text-muted-foreground text-sm">
-                    {locale === 'en' ? 'in' : 'en'} {cities.slice(0, 3).join(", ")}{cities.length > 3 ? ` +${cities.length - 3}` : ""}
+                    {locale === 'en' ? 'in' : 'en'} {cities.slice(0, 3).map((c) => cityLabel(c, locale)).join(", ")}{cities.length > 3 ? ` +${cities.length - 3}` : ""}
                   </span>
                 )}
               </div>
@@ -607,7 +647,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
                 </Link>
               </div>
               <div className="bg-card border border-border rounded-xl divide-y divide-border">
-                {citiesWithData.map((city, index) => (
+                {citiesWithData.slice(0, 6).map((city, index) => (
                   <Link
                     key={city.name}
                     to={localePath(`/destinos/${city.slug}`)}
@@ -619,7 +659,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
                         {city.image ? (
                           <img
                             src={city.image}
-                            alt={city.name}
+                            alt={cityLabel(city.name, locale)}
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
                           />
                         ) : (
@@ -627,7 +667,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
                         )}
                       </div>
                       <span className="font-semibold text-foreground group-hover:text-accent transition-colors">
-                        {city.name}
+                        {cityLabel(city.name, locale)}
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
