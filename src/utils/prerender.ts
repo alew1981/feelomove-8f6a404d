@@ -101,6 +101,28 @@ interface PageSpec {
   canonicalEs?: string | null;
 }
 
+// La cabecera fija de index.html (fallback SEO y esqueleto) viene en inglés y la traduce un
+// script del navegador, que en las páginas prerenderizadas no se ejecuta: se deja en su idioma aquí.
+export function localizeShell(html: string, lang: "es" | "en"): string {
+  const es = lang === "es";
+  const nav = es
+    ? '<nav aria-label="Navegación principal"><a href="/conciertos">Conciertos</a><a href="/festivales">Festivales</a><a href="/destinos">Destinos</a><a href="/artistas">Artistas</a><a href="/musica">Géneros musicales</a></nav>'
+    : '<nav aria-label="Main navigation"><a href="/en/tickets">Concerts</a><a href="/en/festivals">Festivals</a><a href="/en/destinations">Destinations</a><a href="/en/artists">Artists</a><a href="/en/music">Music genres</a></nav>';
+  html = html.replace(/<nav aria-label="Main navigation">[\s\S]*?<\/nav>/, nav);
+  html = html.replace(
+    /<nav class="nav-skeleton" aria-label="Navigation">[\s\S]*?<\/nav>/,
+    es
+      ? '<nav class="nav-skeleton" aria-label="Navegación"><a href="/conciertos" class="nav-item" style="color:transparent;">Conciertos</a><a href="/festivales" class="nav-item" style="color:transparent;">Festivales</a><a href="/destinos" class="nav-item" style="color:transparent;">Destinos</a></nav>'
+      : '<nav class="nav-skeleton" aria-label="Navigation"><a href="/en/tickets" class="nav-item" style="color:transparent;">Concerts</a><a href="/en/festivals" class="nav-item" style="color:transparent;">Festivals</a><a href="/en/destinations" class="nav-item" style="color:transparent;">Destinations</a></nav>',
+  );
+  if (es) {
+    html = html.replace('<div class="breadcrumb">Home</div>', '<div class="breadcrumb">Inicio</div>');
+    html = html.replace('aria-label="Event image"', 'aria-label="Imagen del evento"');
+    html = html.replace('<p class="title">feelomove+ · Concerts and festivals</p>', '<p class="title">feelomove+ · Conciertos y festivales</p>');
+  }
+  return html;
+}
+
 function renderPage(template: string, p: PageSpec): string {
   const path = p.lang === "en" ? p.pathEn : p.pathEs;
   const canonical = p.lang === "es" && p.canonicalEs ? p.canonicalEs : `${BASE}${path}`;
@@ -127,7 +149,7 @@ function renderPage(template: string, p: PageSpec): string {
     .filter(Boolean)
     .join("\n    ");
 
-  let html = template;
+  let html = localizeShell(template, p.lang === "en" ? "en" : "es");
   html = html.replace(/<html lang="[^"]*">/, `<html lang="${p.lang}">`);
   html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(p.title)}</title>`);
   html = html.replace(
