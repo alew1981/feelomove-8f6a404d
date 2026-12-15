@@ -442,10 +442,13 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
       const ac = contentByKey.get(slugify(a.attraction_name || "")) || contentByKey.get(a.attraction_slug) || null;
       const L = (k: string): string => (ac && typeof ac[`${k}_${lang}`] === "string" ? ac[`${k}_${lang}`].trim() : "");
       const faq: { q: string; a: string }[] = ac && Array.isArray(ac[`faq_${lang}`]) ? ac[`faq_${lang}`].filter((f: any) => f?.q && f?.a) : [];
+      // Mismo formato que ArtistaDetalle (el título que ve Google tras ejecutar JS): la gira y las fechas,
+      // que es lo que busca quien teclea solo el nombre del artista
+      const tourYear = (() => { const ys = list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100); return ys.length ? Math.max(...ys) : new Date().getFullYear(); })();
       const defaultTitle =
         lang === "es"
-          ? `Entradas ${a.attraction_name} ${year} – Conciertos y fechas en España y Europa`
-          : `${a.attraction_name} Tickets ${year} – Concerts & Tour Dates in Spain and Europe`;
+          ? `${a.attraction_name}: gira ${tourYear}, fechas y entradas`
+          : `${a.attraction_name} Tour ${tourYear}: Dates & Tickets`;
       const title = L("seo_title") || defaultTitle;
       const defaultDescription =
         lang === "es"
@@ -683,5 +686,34 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     put(lang === "es" ? pathEs : pathEn, renderPage(template, { pathEs, pathEn, lang, title, description, bodyHtml: body }));
   }
 
-  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes)`);
+  // ---------- Redirecciones estáticas ----------
+  // El hosting no hace 301: sin esto, /artista/x y /conciertos/<festival> servían la página
+  // genérica en inglés sin canónica (Search Console: soft 404 y duplicadas). Una página mínima con
+  // canónica + meta refresh 0 es lo que Google trata como redirección permanente.
+  // Va al final: put() no pisa ninguna página real ya escrita.
+  let redirects = 0;
+  const redirect = (path: string, target: string) => {
+    if (written.has(path) || path === target) return;
+    const url = `${BASE}${target}`;
+    put(
+      path,
+      `<!doctype html><html lang="es"><head><meta charset="UTF-8"><title>FEELOMOVE+</title>` +
+        `<link rel="canonical" href="${esc(url)}"><meta http-equiv="refresh" content="0;url=${esc(target)}">` +
+        `<script>location.replace(${JSON.stringify(target)}+location.search+location.hash)</script>` +
+        `</head><body><a href="${esc(target)}">${esc(url)}</a></body></html>`,
+    );
+    redirects++;
+  };
+  // Direcciones antiguas de artista
+  for (const a of (artists || []) as any[]) {
+    if (a.attraction_slug && written.has(`/conciertos/${a.attraction_slug}`)) redirect(`/artista/${a.attraction_slug}`, `/conciertos/${a.attraction_slug}`);
+  }
+  // Evento en la sección equivocada (concierto bajo /festivales o festival bajo /conciertos)
+  for (const e of events) {
+    const right = eventPath(e, "es");
+    if (!written.has(right)) continue;
+    redirect(`/${e.isFestival ? "conciertos" : "festivales"}/${e.slug}`, right);
+  }
+
+  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes, ${redirects} redirecciones)`);
 }

@@ -361,9 +361,10 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
   // SEO: prefer artist content SEO fields when available
   // Strip trailing " | FEELOMOVE+" from DB titles to avoid duplication (SEOHead appends it)
   const stripBrand = (t: string) => t.replace(/\s*\|\s*FEELOMOVE\+\s*$/i, '');
+  // Mismo formato que el prerender (src/utils/prerender.ts)
   const fallbackTitle = locale === 'en'
-    ? `${artistName}: Concerts, Tour & Tickets ${seoYear}`
-    : `${artistName}: Conciertos, Gira y Entradas ${seoYear}`;
+    ? `${artistName} Tour ${seoYear}: Dates & Tickets`
+    : `${artistName}: gira ${seoYear}, fechas y entradas`;
   const rawTitle = artistContent
     ? (locale === 'en' ? artistContent.seo_title_en : artistContent.seo_title_es) || fallbackTitle
     : fallbackTitle;
