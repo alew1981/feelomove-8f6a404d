@@ -78,14 +78,41 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
   const indexable = metaRows.filter((r) => r.slug && !isVipSlug(r.slug) && (!r.canonical_url || String(r.canonical_url).endsWith(`/${r.slug}`)));
   const concerts = indexable.filter((r) => r.event_type === "concert");
 
+  // lastmod = fecha en que el evento entró en la web (tm_tbl_events.created_at), nunca la fecha
+  // del concierto: una fecha futura en lastmod hace que Google deje de fiarse del campo. Así,
+  // y con sitemap-new.xml, las fichas nuevas se rastrean antes (lo que hizo funcionar feb 2026).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const createdRows = await fetchAll((a, b) => (supabase as any)
+    .from("tm_tbl_events")
+    .select("slug, created_at")
+    .gte("event_date", new Date().toISOString())
+    .order("slug", { ascending: true })
+    .range(a, b));
+  const createdBySlug = new Map<string, string>();
+  for (const r of createdRows) {
+    if (!r.slug || !r.created_at) continue;
+    const d = String(r.created_at).slice(0, 10);
+    const prev = createdBySlug.get(r.slug);
+    if (!prev || d < prev) createdBySlug.set(r.slug, d);
+  }
+  const lastmodFor = (slug: string): string => {
+    const d = createdBySlug.get(slug);
+    return d && d <= today ? d : today;
+  };
+  const newSince = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+  const newUrls: SitemapUrl[] = [];
+
   const concertUrlsEs: SitemapUrl[] = [];
   const concertUrlsEn: SitemapUrl[] = [];
   if (concerts) {
     concerts.forEach((concert) => {
       if (concert.slug) {
-        const eventDate = concert.event_date ? new Date(concert.event_date).toISOString().split('T')[0] : today;
-        concertUrlsEs.push({ loc: `${baseUrl}/conciertos/${concert.slug}`, lastmod: eventDate, changefreq: 'daily', priority: 0.8 });
-        concertUrlsEn.push({ loc: `${baseUrl}/en/tickets/${concert.slug}`, lastmod: eventDate, changefreq: 'daily', priority: 0.8 });
+        const lastmod = lastmodFor(concert.slug);
+        const es = { loc: `${baseUrl}/conciertos/${concert.slug}`, lastmod, changefreq: 'daily' as const, priority: 0.8 };
+        const en = { loc: `${baseUrl}/en/tickets/${concert.slug}`, lastmod, changefreq: 'daily' as const, priority: 0.8 };
+        concertUrlsEs.push(es);
+        concertUrlsEn.push(en);
+        if (createdBySlug.has(concert.slug) && lastmod >= newSince) newUrls.push(es, en);
       }
     });
   }
@@ -119,9 +146,12 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
     const seenFest = new Set(festivalUrlsEs.map((u) => u.loc));
     festivalEvents.forEach((event) => {
       if (event.slug && !seenFest.has(`${baseUrl}/festivales/${event.slug}`)) {
-        const eventDate = event.event_date ? new Date(event.event_date).toISOString().split('T')[0] : today;
-        festivalUrlsEs.push({ loc: `${baseUrl}/festivales/${event.slug}`, lastmod: eventDate, changefreq: 'daily', priority: 0.8 });
-        festivalUrlsEn.push({ loc: `${baseUrl}/en/festivals/${event.slug}`, lastmod: eventDate, changefreq: 'daily', priority: 0.8 });
+        const lastmod = lastmodFor(event.slug);
+        const es = { loc: `${baseUrl}/festivales/${event.slug}`, lastmod, changefreq: 'daily' as const, priority: 0.8 };
+        const en = { loc: `${baseUrl}/en/festivals/${event.slug}`, lastmod, changefreq: 'daily' as const, priority: 0.8 };
+        festivalUrlsEs.push(es);
+        festivalUrlsEn.push(en);
+        if (createdBySlug.has(event.slug) && lastmod >= newSince) newUrls.push(es, en);
       }
     });
   }
@@ -240,29 +270,16 @@ const cityEvents = await fetchAll((a, b) => (supabase as any)
   const pagesEsXml = wrapInUrlset(staticPagesEs.map(generateUrlXml).join('\n'));
   const pagesEnXml = wrapInUrlset(staticPagesEn.map(generateUrlXml).join('\n'));
 
-  // ES index
+  const newXml = wrapInUrlset(newUrls.map(generateUrlXml).join('\n'));
+  console.log(`Generated ${newUrls.length} new-event URLs (last 14 days, ES + EN)`);
+
+  // Índice principal PLANO (sitemap.xml y sitemap_index.xml): Google no admite un índice dentro de
+  // otro, y antes sitemap.xml era un fichero fijo de marzo que anidaba sitemap-en.xml.
+  const indexEntry = (f: string) => `  <sitemap>\n    <loc>${baseUrl}/${f}</loc>\n    <lastmod>${today}</lastmod>\n  </sitemap>`;
   const sitemapIndexEs = `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <sitemap>
-    <loc>${baseUrl}/sitemap-pages.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>${baseUrl}/sitemap-concerts.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>${baseUrl}/sitemap-festivals.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>${baseUrl}/sitemap-artists.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>
-  <sitemap>
-    <loc>${baseUrl}/sitemap-destinations.xml</loc>
-    <lastmod>${today}</lastmod>
-  </sitemap>
+${['sitemap-new.xml', 'sitemap-pages.xml', 'sitemap-concerts.xml', 'sitemap-festivals.xml', 'sitemap-artists.xml', 'sitemap-destinations.xml',
+  'sitemap-en-pages.xml', 'sitemap-en-tickets.xml', 'sitemap-en-festivals.xml', 'sitemap-en-artists.xml', 'sitemap-en-destinations.xml'].map(indexEntry).join('\n')}
 </sitemapindex>`;
 
   // EN index
@@ -303,6 +320,8 @@ const cityEvents = await fetchAll((a, b) => (supabase as any)
     writeFileSync(resolve(dir, 'sitemap-destinations.xml'), destinationsEsXml);
     writeFileSync(resolve(dir, 'sitemap-pages.xml'), pagesEsXml);
     writeFileSync(resolve(dir, 'sitemap_index.xml'), sitemapIndexEs);
+    writeFileSync(resolve(dir, 'sitemap.xml'), sitemapIndexEs);
+    writeFileSync(resolve(dir, 'sitemap-new.xml'), newXml);
 
     // EN sitemaps
     writeFileSync(resolve(dir, 'sitemap-en.xml'), sitemapIndexEn);

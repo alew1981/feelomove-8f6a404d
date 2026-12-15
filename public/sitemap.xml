@@ -1,9 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://feelomove.com/sitemap-new.xml</loc></sitemap>
   <sitemap><loc>https://feelomove.com/sitemap-pages.xml</loc></sitemap>
   <sitemap><loc>https://feelomove.com/sitemap-concerts.xml</loc></sitemap>
   <sitemap><loc>https://feelomove.com/sitemap-festivals.xml</loc></sitemap>
   <sitemap><loc>https://feelomove.com/sitemap-artists.xml</loc></sitemap>
   <sitemap><loc>https://feelomove.com/sitemap-destinations.xml</loc></sitemap>
-  <sitemap><loc>https://feelomove.com/sitemap-en.xml</loc></sitemap>
+  <sitemap><loc>https://feelomove.com/sitemap-en-pages.xml</loc></sitemap>
+  <sitemap><loc>https://feelomove.com/sitemap-en-tickets.xml</loc></sitemap>
+  <sitemap><loc>https://feelomove.com/sitemap-en-festivals.xml</loc></sitemap>
+  <sitemap><loc>https://feelomove.com/sitemap-en-artists.xml</loc></sitemap>
+  <sitemap><loc>https://feelomove.com/sitemap-en-destinations.xml</loc></sitemap>
 </sitemapindex>
