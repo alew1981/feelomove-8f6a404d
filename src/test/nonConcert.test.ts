@@ -12,4 +12,8 @@ describe("isNonConcert", () => {
       expect(isNonConcert(n)).toBe(false);
     }
   });
+  it("quita Venue Premium Experiences pero deja be•at Premium Experience", () => {
+    expect(isNonConcert("Simply Red | Venue Premium Experiences")).toBe(true);
+    expect(isNonConcert("be•at Premium Dance Experience")).toBe(false);
+  });
 });
