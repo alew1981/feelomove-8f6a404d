@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { countryCode } from "./country";
 import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf, monthLabel } from "../lib/cityMonth";
+import { justAnnouncedSince, pickJustAnnounced } from "../lib/justAnnounced";
 
 const BASE = "https://feelomove.com";
 const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
@@ -47,6 +48,7 @@ interface EventInfo {
   address: string | null;
   country: string;
   canonical: string | null;
+  createdAt: string | null;
 }
 
 const esc = (s: string) =>
@@ -217,6 +219,13 @@ function eventList(events: EventInfo[], lang: Lang, limit = 50) {
   return `<ul>${items}</ul>`;
 }
 
+// "Recién anunciados": altas recientes, una por artista, para que Google vea los enlaces nuevos desde el primer día
+const JUST_SINCE = justAnnouncedSince();
+function justAnnouncedHtml(events: EventInfo[], lang: Lang, heading: string, limit = 12) {
+  const list = pickJustAnnounced(events, { since: JUST_SINCE, limit, createdAt: (e) => e.createdAt, key: (e) => e.artist || e.name || e.slug });
+  return list.length ? `<h2>${esc(heading)}</h2>${eventList(list, lang, limit)}` : "";
+}
+
 // Descarga todas las filas en páginas de 1.000 (PostgREST corta las respuestas largas).
 async function fetchAll<T = any>(query: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>, max = 50000): Promise<T[]> {
   const out: T[] = [];
@@ -247,7 +256,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
 
   const evRows = await fetchAll((a, b) => supabase
     .from("tm_tbl_events")
-    .select("slug,sold_out,seats_available,cancelled,venue_address,venue_country")
+    .select("slug,sold_out,seats_available,cancelled,venue_address,venue_country,created_at")
     .gte("event_date", nowIso)
     .order("slug", { ascending: true })
     .range(a, b));
@@ -275,6 +284,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         address: ev.venue_address || null,
         country: countryCode(ev.venue_country),
         canonical: r.canonical_url && r.canonical_url.startsWith(BASE) ? r.canonical_url : null,
+        createdAt: ev.created_at || null,
       };
     })
     .filter((e) => !e.cancelled)
@@ -605,6 +615,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
                 ? `Compra tus entradas para conciertos y festivales en ${cityLabel(c.city_name, lang)} y reserva hotel cerca del recinto en el mismo sitio, para disfrutar de la noche sin preocuparte por la vuelta.`
                 : `Buy tickets for concerts and festivals in ${cityLabel(c.city_name, lang)} and book a hotel near the venue in the same place, so you can enjoy the night without worrying about getting home.`)}</p>`) +
           monthNav(lang) +
+          justAnnouncedHtml(list, lang, lang === "es" ? `Recién anunciados en ${cityLabel(c.city_name, lang)}` : `Just announced in ${cityLabel(c.city_name, lang)}`, 8) +
           `<h2>${t.upcoming}</h2>` +
           eventList(list, lang, 150) +
           (stay ? `<h2>${lang === "es" ? `Dónde dormir para un concierto en ${esc(cityLabel(c.city_name, lang))}` : `Where to stay for a concert in ${esc(cityLabel(c.city_name, lang))}`}</h2><p>${esc(stay)}</p>` : "") +
@@ -674,7 +685,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     ["/entrada-y-hotel", "/en/ticket-and-hotel", "en", "Ticket + Hotel for Concerts and Festivals | FEELOMOVE+", "Buy your concert or festival ticket and book a hotel near the venue in one place, with compared prices.", eventList(events, "en", 100)],
     ["/about", "/en/about", "es", "Quiénes somos – FEELOMOVE+", "FEELOMOVE+ reúne entradas para conciertos y festivales en España y Europa y hoteles cerca del recinto, para que solo pienses en disfrutar.", ""],
     ["/about", "/en/about", "en", "About us – FEELOMOVE+", "FEELOMOVE+ brings together concert and festival tickets in Spain and Europe with hotels near the venue, so you only have to enjoy the show.", ""],
-    ["/", "/en", "en", "FEELOMOVE+ | Concert & Festival Tickets + Hotels in Spain and Europe", `${events.length} upcoming concerts and festivals in Spain and Europe. ${T.en.hotel}`, `<h2>${T.en.upcoming}</h2>` + eventList(events, "en", 100)],
+    ["/", "/en", "en", "FEELOMOVE+ | Concert & Festival Tickets + Hotels in Spain and Europe", `${events.length} upcoming concerts and festivals in Spain and Europe. ${T.en.hotel}`, justAnnouncedHtml(events, "en", "Just announced") + `<h2>${T.en.upcoming}</h2>` + eventList(events, "en", 100)],
   ];
   for (const [pathEs, pathEn, lang, title, description, extra] of fixed) {
     const t = T[lang];

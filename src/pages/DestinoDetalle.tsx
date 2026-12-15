@@ -13,6 +13,7 @@ import { SEOText } from "@/components/SEOText";
 import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
 import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard";
+import JustAnnounced from "@/components/JustAnnounced";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useServerEvents, useEventFacets } from "@/hooks/useServerEvents";
@@ -521,6 +522,8 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
                 </div>
               </nav>
             )}
+
+            {!monthKey && <JustAnnounced citySlug={citySlug} cityName={cityName} locale={locale} />}
 
             {/* Related Links for SEO */}
             {(cityStay || cityFaq.length > 0) && (

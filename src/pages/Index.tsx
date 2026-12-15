@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getOptimizedCardImage, generateCardSrcSet } from "@/lib/imagekitUtils";
 import { useTranslation } from "@/hooks/useTranslation";
 import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
+import { justAnnouncedSince } from "@/lib/justAnnounced";
 
 // Featured cities for display order
 const FEATURED_CITIES = ['Barcelona', 'Madrid', 'Valencia', 'Sevilla'];
@@ -27,14 +28,19 @@ const Index = () => {
     queryFn: async () => {
       const supabase = await getSupabase();
       // Get newest events by created_at, fetch extra to deduplicate by artist
-      const { data: newestIds } = await supabase
-        .from('tm_tbl_events')
-        .select('id, event_type, primary_attraction_id')
-        .eq('is_package', false)
-        .eq('is_transport', false)
-        .gte('event_date', new Date().toISOString())
-        .order('created_at', { ascending: false })
-        .limit(40);
+      // "Recién anunciados": altas de los últimos 14 días (justAnnouncedSince); si hay pocas, las más nuevas
+      const newest = (since?: string) => {
+        let q = supabase
+          .from('tm_tbl_events')
+          .select('id, event_type, primary_attraction_id')
+          .eq('is_package', false)
+          .eq('is_transport', false)
+          .gte('event_date', new Date().toISOString());
+        if (since) q = q.gte('created_at', since);
+        return q.order('created_at', { ascending: false }).limit(80);
+      };
+      let { data: newestIds } = await newest(justAnnouncedSince());
+      if ((newestIds?.length || 0) < 4) ({ data: newestIds } = await newest());
       
       if (!newestIds?.length) return [];
       
@@ -254,10 +260,10 @@ const Index = () => {
            <div className="flex items-center justify-between mb-8">
             <div>
               <h2 id="featured-heading" className="text-3xl font-bold mb-1 flex items-center gap-2">
-                {t('Eventos Destacados')}
+                {locale === 'en' ? 'Just announced' : 'Recién anunciados'}
                 <Heart className="h-5 w-5 text-accent fill-accent" aria-hidden="true" />
               </h2>
-              <p className="text-muted-foreground">{t('Los conciertos y festivales más populares')}</p>
+              <p className="text-muted-foreground">{locale === 'en' ? 'The latest concerts and festivals added to feelomove+' : 'Los últimos conciertos y festivales que hemos añadido'}</p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
