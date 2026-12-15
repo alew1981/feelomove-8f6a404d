@@ -54,5 +54,5 @@ Allow: /images/
 Allow: /assets/
 
 # Sitemaps
-Sitemap: https://feelomove.com/sitemap_index.xml
+Sitemap: https://feelomove.com/sitemap.xml
 Sitemap: https://feelomove.com/sitemap-en.xml
