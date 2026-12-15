@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { countryCode } from "./country";
 import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf, monthLabel } from "../lib/cityMonth";
+import { isNonConcert } from "../lib/nonConcert";
 import { justAnnouncedSince, pickJustAnnounced } from "../lib/justAnnounced";
 
 const BASE = "https://feelomove.com";
@@ -335,7 +336,10 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
 
   const byArtist = new Map<string, EventInfo[]>();
   const byCity = new Map<string, EventInfo[]>();
-  for (const e of events) {
+  // Los suplementos (suites, parking, Premium Packages, Vinyl Room…) tienen su ficha, pero no cuentan
+  // en listados ni en "N fechas" (mismo patrón que los listados de la web: NON_CONCERT_PATTERN)
+  const listed = events.filter((e) => !isNonConcert(e.name));
+  for (const e of listed) {
     if (e.artist) {
       const k = slugify(e.artist);
       byArtist.set(k, [...(byArtist.get(k) || []), e]);
@@ -532,7 +536,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
       const title = L("seo_title") || defaultTitle;
       const defaultDescription =
         lang === "es"
-          ? `Entradas para ${a.attraction_name}: ${list.length} fechas en ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` desde ${Math.round(minPrice)} €` : ""}. ${t.hotel}`
+          ? `Entradas para ${a.attraction_name}: ${list.length} fechas en ${cities.slice(0, 4).map((c) => cityLabel(c, "es")).join(", ")}${isFinite(minPrice) ? ` desde ${Math.round(minPrice)} €` : ""}. ${t.hotel}`
           : `${a.attraction_name} tickets: ${list.length} dates in ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` from €${Math.round(minPrice)}` : ""}. ${t.hotel}`;
       const description = L("meta_description") || defaultDescription;
       const h2 = (es: string, en: string) => `<h2>${lang === "es" ? es : en}</h2>`;
@@ -709,8 +713,8 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   }
 
   // ---------- Listados principales ----------
-  const concerts = events.filter((e) => !e.isFestival);
-  const fests = events.filter((e) => e.isFestival);
+  const concerts = listed.filter((e) => !e.isFestival);
+  const fests = listed.filter((e) => e.isFestival);
   // Años de las fechas reales (no un año fijo): "2026-2027"
   const yearsOf = (list: EventInfo[]) => {
     const ys = [...new Set(list.map((e) => new Date(String(e.date)).getFullYear()).filter((y) => y < 2100))].sort();
@@ -751,11 +755,11 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     ["/artistas", "/en/artists", "en", "Artists on Tour in Spain and Europe – Tickets + Hotel | FEELOMOVE+", `${artistLinks.length} artists with upcoming concerts in Spain and Europe. ${T.en.hotel}`, artistUl("en", 400)],
     ["/destinos", "/en/destinations", "es", "Destinos: conciertos y festivales por ciudad – Entradas + hotel | FEELOMOVE+", `Conciertos y festivales en ${cityLinks.length} ciudades de España y Europa. ${T.es.hotel}`, cityUl("es", 400)],
     ["/destinos", "/en/destinations", "en", "Destinations: Concerts and Festivals by City – Tickets + Hotel | FEELOMOVE+", `Concerts and festivals in ${cityLinks.length} cities in Spain and Europe. ${T.en.hotel}`, cityUl("en", 400)],
-    ["/entrada-y-hotel", "/en/ticket-and-hotel", "es", "Entrada + hotel para conciertos y festivales | FEELOMOVE+", "Compra la entrada de tu concierto o festival y reserva hotel cerca del recinto en el mismo sitio, con precios comparados.", eventList(events, "es", 100)],
-    ["/entrada-y-hotel", "/en/ticket-and-hotel", "en", "Ticket + Hotel for Concerts and Festivals | FEELOMOVE+", "Buy your concert or festival ticket and book a hotel near the venue in one place, with compared prices.", eventList(events, "en", 100)],
+    ["/entrada-y-hotel", "/en/ticket-and-hotel", "es", "Entrada + hotel para conciertos y festivales | FEELOMOVE+", "Compra la entrada de tu concierto o festival y reserva hotel cerca del recinto en el mismo sitio, con precios comparados.", eventList(listed, "es", 100)],
+    ["/entrada-y-hotel", "/en/ticket-and-hotel", "en", "Ticket + Hotel for Concerts and Festivals | FEELOMOVE+", "Buy your concert or festival ticket and book a hotel near the venue in one place, with compared prices.", eventList(listed, "en", 100)],
     ["/about", "/en/about", "es", "Quiénes somos – FEELOMOVE+", "FEELOMOVE+ reúne entradas para conciertos y festivales en España y Europa y hoteles cerca del recinto, para que solo pienses en disfrutar.", ""],
     ["/about", "/en/about", "en", "About us – FEELOMOVE+", "FEELOMOVE+ brings together concert and festival tickets in Spain and Europe with hotels near the venue, so you only have to enjoy the show.", ""],
-    ["/", "/en", "en", "FEELOMOVE+ | Concert & Festival Tickets + Hotels in Spain and Europe", `${events.length} upcoming concerts and festivals in Spain and Europe. ${T.en.hotel}`, justAnnouncedHtml(events, "en", "Just announced") + `<h2>${T.en.upcoming}</h2>` + eventList(events, "en", 100)],
+    ["/", "/en", "en", "FEELOMOVE+ | Concert & Festival Tickets + Hotels in Spain and Europe", `${listed.length} upcoming concerts and festivals in Spain and Europe. ${T.en.hotel}`, justAnnouncedHtml(listed, "en", "Just announced") + `<h2>${T.en.upcoming}</h2>` + eventList(listed, "en", 100)],
   ];
   for (const [pathEs, pathEn, lang, title, description, extra] of fixed) {
     const t = T[lang];
