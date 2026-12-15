@@ -32,7 +32,7 @@ const Index = () => {
       const newest = (since?: string) => {
         let q = supabase
           .from('tm_tbl_events')
-          .select('id, event_type, primary_attraction_id')
+          .select('id, event_type, primary_attraction_id, venue_country')
           .eq('is_package', false)
           .eq('is_transport', false)
           .gte('event_date', new Date().toISOString());
@@ -41,6 +41,8 @@ const Index = () => {
       };
       let { data: newestIds } = await newest(justAnnouncedSince());
       if ((newestIds?.length || 0) < 4) ({ data: newestIds } = await newest());
+      // Primero lo nuevo en España (el público es español); luego el resto de Europa, siempre por fecha de alta
+      newestIds = [...(newestIds || [])].sort((a, b) => Number(b.venue_country === 'España') - Number(a.venue_country === 'España'));
       
       if (!newestIds?.length) return [];
       
