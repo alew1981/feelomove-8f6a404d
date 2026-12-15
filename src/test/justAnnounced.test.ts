@@ -23,3 +23,29 @@ describe("pickJustAnnounced", () => {
     expect(out.map((r) => r.c)).toEqual(["2026-12-11T00:00:00Z", "2026-12-09T00:00:00Z"]);
   });
 });
+
+import { spainPriority, demandWeightsFromRows } from "../lib/justAnnounced";
+describe("spainPriority", () => {
+  const now = new Date("2026-12-15T00:00:00Z");
+  const latinoSevilla = { country_code: "ES", genre: "Latino", venue_city: "Sevilla", event_date: "2027-04-10" };
+  const popBarcelona = { country_code: "ES", genre: "Pop/Rock", venue_city: "Barcelona", event_date: "2027-08-11" };
+  it("fuera de España no puntúa", () => {
+    expect(spainPriority({ ...latinoSevilla, country_code: "DE" }, now)).toBe(0);
+  });
+  it("sin pesos: latino en ciudad mediana a 3-6 meses va primero", () => {
+    expect(spainPriority(latinoSevilla, now)).toBe(15);
+    expect(spainPriority(popBarcelona, now)).toBe(11);
+  });
+  it("con pesos de Search Console manda la demanda real", () => {
+    const w = demandWeightsFromRows([
+      { dim: "genre", key: "Pop/Rock", weight: 3 },
+      { dim: "genre", key: "Latino", weight: 0.2 },
+      { dim: "city", key: "Barcelona", weight: 2 },
+      { dim: "city", key: "Sevilla", weight: 0.5 },
+    ]);
+    expect(spainPriority(popBarcelona, now, w)).toBeGreaterThan(spainPriority(latinoSevilla, now, w));
+  });
+  it("tabla vacía = sin pesos", () => {
+    expect(demandWeightsFromRows([])).toBeNull();
+  });
+});

@@ -16,45 +16,48 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getOptimizedCardImage, generateCardSrcSet } from "@/lib/imagekitUtils";
 import { useTranslation } from "@/hooks/useTranslation";
 import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
-import { justAnnouncedSince } from "@/lib/justAnnounced";
+import { justAnnouncedSince, spainPriority } from "@/lib/justAnnounced";
+import { useDemandWeights } from "@/hooks/useDemandWeights";
 
 // Featured cities for display order
 const FEATURED_CITIES = ['Barcelona', 'Madrid', 'Valencia', 'Sevilla'];
 const Index = () => {
   const { t, localePath, locale } = useTranslation();
   // Fetch featured events - newest by creation date from both concerts and festivals
+  const { data: demandWeights, isFetched: weightsReady } = useDemandWeights();
   const { data: featuredEvents = [], isLoading: loadingFeatured } = useQuery({
-    queryKey: ["home-featured-newest"],
+    queryKey: ["home-featured-newest", !!demandWeights],
+    enabled: weightsReady,
     queryFn: async () => {
       const supabase = await getSupabase();
-      // Get newest events by created_at, fetch extra to deduplicate by artist
-      // "Recién anunciados": altas de los últimos 14 días (justAnnouncedSince); si hay pocas, las más nuevas
+      // "Recién anunciados": altas de los últimos 14 días (justAnnouncedSince), una por artista.
+      // Orden (spainPriority): España, 3-6 meses antes del concierto y demanda real de Search Console
+      // por género, ciudad y artista (an_demand_weights, cada noche); a igualdad, la alta más reciente.
       const newest = (since?: string) => {
-        let q = supabase
-          .from('tm_tbl_events')
-          .select('id, event_type, primary_attraction_id, venue_country')
-          .eq('is_package', false)
-          .eq('is_transport', false)
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let q = (supabase as any)
+          .from('mv_list_events')
+          .select('id, is_festival, artist_name, name, genre, country_code, venue_city, event_date, created_at')
+          .eq('is_service', false)
+          .not('name', 'imatch', NON_CONCERT_PATTERN)
           .gte('event_date', new Date().toISOString());
         if (since) q = q.gte('created_at', since);
-        return q.order('created_at', { ascending: false }).limit(80);
+        return q.order('created_at', { ascending: false }).limit(300);
       };
-      let { data: newestIds } = await newest(justAnnouncedSince());
-      if ((newestIds?.length || 0) < 4) ({ data: newestIds } = await newest());
-      // Primero lo nuevo en España (el público es español); luego el resto de Europa, siempre por fecha de alta
-      newestIds = [...(newestIds || [])].sort((a, b) => Number(b.venue_country === 'España') - Number(a.venue_country === 'España'));
-      
-      if (!newestIds?.length) return [];
-      
-      // Deduplicate: keep only the first (newest) event per artist
+      let { data: newestRows } = await newest(justAnnouncedSince());
+      if ((newestRows?.length || 0) < 4) ({ data: newestRows } = await newest());
+      if (!newestRows?.length) return [];
+      const now = new Date();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const ranked = [...(newestRows as any[])].sort((a, b) => spainPriority(b, now, demandWeights ?? null) - spainPriority(a, now, demandWeights ?? null));
       const seenArtists = new Set<string>();
-      const uniqueIds = newestIds.filter(e => {
-        const artistKey = e.primary_attraction_id || e.id; // fallback to id if no artist
+      const uniqueIds = ranked.filter(e => {
+        const artistKey = (e.artist_name || e.name || e.id).toLowerCase();
         if (seenArtists.has(artistKey)) return false;
         seenArtists.add(artistKey);
         return true;
-      }).slice(0, 8);
-      
+      }).slice(0, 8).map(e => ({ id: e.id, event_type: e.is_festival ? 'festival' : 'concert' }));
+
       const concertIds = uniqueIds.filter(e => e.event_type !== 'festival').map(e => e.id);
       const festivalIds = uniqueIds.filter(e => e.event_type === 'festival').map(e => e.id);
       

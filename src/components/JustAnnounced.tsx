@@ -3,7 +3,8 @@ import { supabase } from "@/integrations/supabase/client";
 import EventCard from "@/components/EventCard";
 import EventListCard from "@/components/EventListCard";
 import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
-import { justAnnouncedSince, pickJustAnnounced } from "@/lib/justAnnounced";
+import { justAnnouncedSince, pickJustAnnounced, spainPriority } from "@/lib/justAnnounced";
+import { useDemandWeights } from "@/hooks/useDemandWeights";
 
 interface Props {
   citySlug: string;
@@ -15,10 +16,11 @@ interface Props {
 /** Bloque "Recién anunciados" de una ciudad: eventos dados de alta hace poco, uno por artista. */
 const JustAnnounced = ({ citySlug, cityName, locale, limit = 8 }: Props) => {
   const since = justAnnouncedSince();
+  const { data: weights, isFetched: weightsReady } = useDemandWeights();
   const { data = [] } = useQuery({
-    queryKey: ["just-announced", citySlug, since.slice(0, 13)],
+    queryKey: ["just-announced", citySlug, since.slice(0, 13), !!weights],
     staleTime: 30 * 60 * 1000,
-    enabled: !!citySlug,
+    enabled: !!citySlug && weightsReady,
     queryFn: async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data } = await (supabase as any)
@@ -31,13 +33,20 @@ const JustAnnounced = ({ citySlug, cityName, locale, limit = 8 }: Props) => {
         .gte("created_at", since)
         .order("created_at", { ascending: false })
         .limit(40);
+      // Por fecha de alta y, en España, primero lo que más busca la gente (spainPriority)
+      const now = new Date();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return pickJustAnnounced((data || []) as any[], {
+      const rows = pickJustAnnounced((data || []) as any[], {
         since,
-        limit,
+        limit: 40,
         createdAt: (r) => r.created_at,
         key: (r) => r.artist_name || r.name || r.id,
       });
+      return rows
+        .map((r, i) => ({ r, i, p: spainPriority(r, now, weights ?? null) }))
+        .sort((a, b) => b.p - a.p || a.i - b.i)
+        .slice(0, limit)
+        .map((x) => x.r);
     },
   });
 
