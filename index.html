@@ -2,6 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Google Tag Manager (GTM-5VPZ5LH), al principio del head (Alex, 15 dic).
+         No carga en navegadores automatizados ni con ?fm_interno=1 (tráfico interno).
+         OJO: si se activa el banner de cookies (COMPLIANCE.cookieBannerEnabled), quitar este bloque:
+         con banner, GTM solo puede cargar tras el consentimiento (src/lib/consent.ts). -->
+    <script>
+    (function(){try{
+      if(navigator.webdriver)return;
+      var q=new URLSearchParams(location.search).get('fm_interno');
+      if(q==='1')return;
+      if(q!=='0'&&(localStorage.getItem('fm_interno')==='1'||/(?:^|;\s*)fm_interno=1/.test(document.cookie)))return;
+      window.dataLayer=window.dataLayer||[];
+      window.dataLayer.push({'gtm.start':new Date().getTime(),event:'gtm.js'});
+      var s=document.createElement('script');s.async=true;s.src='https://www.googletagmanager.com/gtm.js?id=GTM-5VPZ5LH';
+      document.head.appendChild(s);
+      window.__fmGtmLoaded=true;
+    }catch(e){}})();
+    </script>
+    <!-- End Google Tag Manager -->
     <!-- i18n: Default is English. Script switches to Spanish for non-/en/ routes -->
     <script>
     (function(){

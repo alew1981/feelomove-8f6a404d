@@ -70,6 +70,8 @@ export function isInternalVisitor(): boolean {
 let gtmLoaded = false;
 function loadGTM() {
   if (gtmLoaded) return;
+  // Ya cargado desde el <head> de index.html (sin banner de cookies)
+  if ((window as unknown as { __fmGtmLoaded?: boolean }).__fmGtmLoaded) { gtmLoaded = true; return; }
   // Navegadores automatizados (bots, headless): no cargar analítica para no ensuciar GA4
   if (typeof navigator !== 'undefined' && (navigator as Navigator & { webdriver?: boolean }).webdriver) return;
   if (isInternalVisitor()) {
