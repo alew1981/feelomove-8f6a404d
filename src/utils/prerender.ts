@@ -101,6 +101,7 @@ interface PageSpec {
   jsonLd?: Record<string, unknown> | null;
   bodyHtml: string;
   canonicalEs?: string | null;
+  robots?: string;
 }
 
 // La cabecera fija de index.html (fallback SEO y esqueleto) viene en inglés y la traduce un
@@ -146,6 +147,7 @@ function renderPage(template: string, p: PageSpec): string {
     p.jsonLd
       ? `<script type="application/ld+json" data-rh="true">${JSON.stringify(p.jsonLd).replace(/</g, "\\u003c")}</script>`
       : "",
+    p.robots ? `<meta name="robots" content="${esc(p.robots)}" data-rh="true">` : "",
     `<meta name="prerendered" content="true">`,
   ]
     .filter(Boolean)
@@ -438,6 +440,74 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     }
   }
 
+  // ---------- Eventos ya celebrados con impresiones en Google ----------
+  // Sin esto servían el index.html genérico en inglés. Igual que la ficha en el cliente (Producto):
+  // noindex,follow, "Evento finalizado" y enlaces al artista y a sus próximas fechas, para que el
+  // valor pase a la página del artista. Lista: vista an_v_gsc_past_event_slugs (BBDD, 90 días).
+  let pastPages = 0;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pastSlugs = (await fetchAll<{ slug?: string }>((a, b) => (supabase as any).from("an_v_gsc_past_event_slugs").select("slug").order("slug").range(a, b), 5000))
+      .map((r: { slug?: string }) => r.slug)
+      .filter(Boolean) as string[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const pastRows: any[] = [];
+    for (let i = 0; i < pastSlugs.length; i += 100) {
+      const { data, error } = await supabase
+        .from("tm_tbl_events")
+        .select("slug,name,event_type,event_date,venue_city,venue_name,primary_attraction_name")
+        .in("slug", pastSlugs.slice(i, i + 100))
+        .lt("event_date", nowIso);
+      if (error) throw error;
+      pastRows.push(...(data || []));
+    }
+    for (const r of pastRows) {
+      const ev: EventInfo = {
+        slug: r.slug, isFestival: r.event_type === "festival", name: r.name || r.slug, artist: r.primary_attraction_name || r.name || "",
+        city: r.venue_city || "", venue: r.venue_name || "", date: r.event_date, minPrice: null, image: null, titleEs: "", descEs: "",
+        soldOut: false, cancelled: false, address: null, country: "", canonical: null, createdAt: null,
+      };
+      const upcoming = byArtist.get(slugify(ev.artist)) || [];
+      for (const lang of ["es", "en"] as Lang[]) {
+        const t = T[lang];
+        const date = fmtDate(ev.date, lang);
+        const artistPath = lang === "en" ? `/en/tickets/${artistSlugOf(ev.artist)}` : `/conciertos/${artistSlugOf(ev.artist)}`;
+        const city = cityLabel(ev.city, lang);
+        const title =
+          lang === "es"
+            ? `${ev.artist} en ${city} (evento finalizado) – Próximas fechas | FEELOMOVE+`
+            : `${ev.artist} in ${city} (past event) – Upcoming dates | FEELOMOVE+`;
+        const description =
+          lang === "es"
+            ? `El concierto de ${ev.artist} en ${city}${date ? ` del ${date}` : ""} ya se celebró. ${upcoming.length ? `Mira sus ${upcoming.length} próximas fechas y reserva entradas + hotel.` : "Mira sus próximos conciertos en FEELOMOVE+."}`
+            : `${ev.artist}'s concert in ${city}${date ? ` on ${date}` : ""} has already taken place. ${upcoming.length ? `See their ${upcoming.length} upcoming dates and book tickets + hotel.` : "See their upcoming concerts on FEELOMOVE+."}`;
+        const body = box(
+          `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${artistPath}">${esc(ev.artist)}</a></nav>` +
+            `<h1>${esc(lang === "es" ? `${ev.artist} en ${city}` : `${ev.artist} in ${city}`)}</h1>` +
+            `<p><strong>${lang === "es" ? "Evento finalizado" : "Event finished"}</strong>${date ? ` · ${esc(date)}` : ""}${ev.venue ? ` · ${esc(ev.venue)}` : ""}</p>` +
+            `<p>${esc(description)}</p>` +
+            (upcoming.length ? `<h2>${t.otherDates} ${esc(ev.artist)}</h2>${eventList(upcoming, lang, 20)}` : "") +
+            `<p><a href="${artistPath}">${esc(lang === "es" ? `Todos los conciertos de ${ev.artist}` : `All ${ev.artist} concerts`)}</a></p>`,
+        );
+        put(
+          eventPath(ev, lang),
+          renderPage(template, {
+            pathEs: eventPath(ev, "es"),
+            pathEn: eventPath(ev, "en"),
+            lang,
+            title,
+            description,
+            robots: "noindex, follow",
+            bodyHtml: body,
+          }),
+        );
+        pastPages++;
+      }
+    }
+  } catch (e) {
+    console.warn("⚠️ Prerender: sin eventos pasados", e);
+  }
+
   // ---------- Artistas ----------
   for (const a of (artists || []) as any[]) {
     if (!a.attraction_slug) continue;
@@ -726,5 +796,5 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     redirect(`/${e.isFestival ? "conciertos" : "festivales"}/${e.slug}`, right);
   }
 
-  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes, ${redirects} redirecciones)`);
+  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes, ${redirects} redirecciones, ${pastPages} de eventos pasados)`);
 }
