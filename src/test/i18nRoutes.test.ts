@@ -175,3 +175,18 @@ describe("getAlternateUrl", () => {
     expect(backToEs).toBe(`${base}${esPath}`);
   });
 });
+
+import { localePath as lp, toCanonicalPath as tcp, getAlternateUrl as alt } from "../lib/i18nRoutes";
+describe("mes de ciudad+mes en el idioma de la URL", () => {
+  it("ES → EN traduce el mes", () => {
+    expect(lp("/destinos/madrid/marzo-2027", "en")).toBe("/en/destinations/madrid/march-2027");
+  });
+  it("EN → ES traduce el mes", () => {
+    expect(tcp("/en/destinations/madrid/march-2027")).toBe("/destinos/madrid/marzo-2027");
+  });
+  it("arregla un mes en el idioma equivocado y no toca otros segmentos", () => {
+    expect(alt("/en/destinations/stockholm/mayo-2027", "en")).toBe("https://feelomove.com/en/destinations/stockholm/may-2027");
+    expect(lp("/conciertos/marzo-2027", "en")).toBe("/en/tickets/marzo-2027");
+    expect(lp("/destinos/madrid", "en")).toBe("/en/destinations/madrid");
+  });
+});

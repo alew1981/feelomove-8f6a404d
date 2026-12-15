@@ -28,7 +28,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { DestinationFAQSchema } from "@/components/DestinationFAQSchema";
 import ShareButton from "@/components/ShareButton";
 import { Link } from "react-router-dom";
-import { parseMonthSlug, monthLabel, cityMonthPath, CITY_MONTH_MIN_EVENTS } from "@/lib/cityMonth";
+import { parseMonthSlug, monthSlug, monthLabel, cityMonthPath, CITY_MONTH_MIN_EVENTS } from "@/lib/cityMonth";
 
 // Normalize slug by removing accents for DB matching
 const normalizeSlug = (slug: string): string => {
@@ -89,6 +89,9 @@ export const DestinoMes = () => {
   const base = locale === "en" ? "/en/destinations" : "/destinos";
   // Segmento que no es un mes (URLs mal formadas como /destinos/pamplona/iruña): a la ciudad
   if (!key) return <Navigate to={`${base}/${destino}`} replace />;
+  // Mes en el idioma equivocado (/en/destinations/madrid/marzo-2027): a su URL buena
+  const lang = locale === "en" ? "en" : "es";
+  if (mes !== monthSlug(key, lang) && destino) return <Navigate to={cityMonthPath(destino, key, lang)} replace />;
   return <DestinoDetalle key={`${destino}|${key}`} monthKey={key} />;
 };
 
