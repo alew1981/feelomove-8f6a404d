@@ -5,7 +5,20 @@
  * EN routes live under /en/ prefix with translated segments.
  */
 
+import { parseMonthSlug, monthSlug } from './cityMonth';
+
 export type Locale = 'es' | 'en';
+
+/** /destinos/<ciudad>/<mes>: el mes va en el idioma de la URL (enero-2027 ↔ january-2027) */
+function localizeMonthSegment(parts: string[], locale: Locale): string[] {
+  if (parts[0] !== 'destinos' && parts[0] !== 'destinations') return parts;
+  if (parts.length < 3) return parts;
+  const key = parseMonthSlug(parts[2]);
+  if (!key) return parts;
+  const out = [...parts];
+  out[2] = monthSlug(key, locale);
+  return out;
+}
 
 /** Route segment translations: ES key → EN value */
 const ROUTE_SEGMENTS: Record<string, string> = {
@@ -84,7 +97,7 @@ export function localePath(esPath: string, locale: Locale): string {
   // Home
   if (esPath === '/') return '/en/';
 
-  const parts = esPath.split('/').filter(Boolean); // e.g. ['conciertos', 'slug']
+  const parts = localizeMonthSegment(esPath.split('/').filter(Boolean), 'en'); // e.g. ['conciertos', 'slug']
   if (parts.length === 0) return '/en/';
 
   // Translate first segment
@@ -105,7 +118,7 @@ export function toCanonicalPath(pathname: string): string {
   if (locale === 'es') return pathname;
 
   const bare = stripLocalePrefix(pathname); // /tickets/slug
-  const parts = bare.split('/').filter(Boolean);
+  const parts = localizeMonthSegment(bare.split('/').filter(Boolean), 'es');
   if (parts.length === 0) return '/';
 
   const esFirst = translateSegment(parts[0], 'es');
