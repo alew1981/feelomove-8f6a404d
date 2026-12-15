@@ -48,7 +48,7 @@ const Footer = () => {
       <div className="container mx-auto px-4">
         {/* SEO Directory: Hub links for crawler discovery */}
         <nav className="mb-12 pb-8 border-b border-border" aria-label={t('Directorio de eventos')}>
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
             {/* Conciertos por Ciudad */}
             <div>
               <span className="font-semibold text-sm text-foreground mb-3 block">
@@ -63,26 +63,6 @@ const Footer = () => {
                       title={locale === 'en' ? `Concerts in ${city.name}` : `Conciertos en ${city.name}`}
                     >
                       {locale === 'en' ? `Concerts in ${city.name}` : `Conciertos en ${city.name}`}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            
-            {/* Festivales por Ciudad */}
-            <div>
-              <span className="font-semibold text-sm text-foreground mb-3 block">
-                {t('Festivales por Ciudad')}
-              </span>
-              <ul className="space-y-1.5 text-sm">
-                {TOP_CITIES.map(city => (
-                  <li key={city.slug}>
-                    <NavLink 
-                      to={localePath(`/destinos/${city.slug}`) + '?tipo=festival'}
-                      className="text-muted-foreground hover:text-foreground transition-colors"
-                      title={locale === 'en' ? `Festivals in ${city.name}` : `Festivales en ${city.name}`}
-                    >
-                      {locale === 'en' ? `Festivals in ${city.name}` : `Festivales en ${city.name}`}
                     </NavLink>
                   </li>
                 ))}
