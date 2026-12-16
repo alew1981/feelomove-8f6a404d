@@ -35,7 +35,6 @@ const FestivalDetalle = lazy(() => import("./pages/FestivalDetalle"));
 const Producto = lazy(() => import("./pages/Producto"));
 const ConciertosSlugRouter = lazy(() => import("./pages/ConciertosSlugRouter"));
 const Favoritos = lazy(() => import("./pages/Favoritos"));
-const EntradaHotel = lazy(() => import("./pages/EntradaHotel"));
 const PoliticaPrivacidad = lazy(() => import("./pages/PoliticaPrivacidad"));
 const TerminosUso = lazy(() => import("./pages/TerminosUso"));
 const AvisoLegal = lazy(() => import("./pages/AvisoLegal"));
@@ -273,8 +272,8 @@ const App = () => (
                 {/* Single festival event pages - uses Producto for event_slug format */}
                 <Route path="/festivales/:slug" element={<Producto />} />
                 <Route path="/favoritos" element={<Favoritos />} />
-                <Route path="/entrada-y-hotel" element={<EntradaHotel />} />
-                <Route path="/inspiration" element={<Navigate to="/entrada-y-hotel" replace />} />
+                <Route path="/entrada-y-hotel" element={<Navigate to="/conciertos" replace />} />
+                <Route path="/inspiration" element={<Navigate to="/conciertos" replace />} />
                 <Route path="/politica-privacidad" element={<PoliticaPrivacidad />} />
                 <Route path="/terminos-uso" element={<TerminosUso />} />
                 {COMPLIANCE.legalPagesEnabled && <Route path="/aviso-legal" element={<AvisoLegal />} />}
@@ -293,8 +292,8 @@ const App = () => (
                 <Route path="/en/country/:pais" element={<PaisDetalle />} />
                 <Route path="/en/artists" element={<Artistas />} />
                 <Route path="/en/favorites" element={<Favoritos />} />
-                <Route path="/en/ticket-and-hotel" element={<EntradaHotel />} />
-                <Route path="/en/inspiration" element={<Navigate to="/en/ticket-and-hotel" replace />} />
+                <Route path="/en/ticket-and-hotel" element={<Navigate to="/en/tickets" replace />} />
+                <Route path="/en/inspiration" element={<Navigate to="/en/tickets" replace />} />
                 <Route path="/en/about" element={<About />} />
                 <Route path="/en/privacy-policy" element={<PoliticaPrivacidad />} />
                 <Route path="/en/terms-of-use" element={<TerminosUso />} />
