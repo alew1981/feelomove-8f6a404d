@@ -10,6 +10,7 @@ import { useEventData } from "@/hooks/useEventData";
 import { useSlugNormalization, isVipSlug, isServiceSlug } from "@/hooks/useSlugNormalization";
 import { useEventHotels } from "@/hooks/useEventHotels";
 import HotelUpliftBlock, { useHotelUplift } from "@/components/HotelUpliftBlock";
+import TourCompare from "@/components/TourCompare";
 import { upliftCopy } from "@/lib/hotelUplift";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -485,6 +486,9 @@ const Producto = ({ slugProp }: ProductoProps) => {
   const artistForSearch = primaryAttractionForSearch || mainArtist;
   // Slug de la página de artista (mismo cálculo que ArtistaDetalle, sin acentos)
   const artistPageSlug = normalizeSearch(mainArtist)
+    .replace(/&/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
+  // Slug de artista de v_artist_tour_compare (BBDD: generate_seo_slug del primary_attraction_name)
+  const tourCompareSlug = normalizeSearch(primaryAttractionForSearch || mainArtist || "")
     .replace(/&/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
   const currentCity = eventDetails?.venue_city || "";
   // Evento ya celebrado: mismo trato que uno agotado (primero otras fechas del artista, también en la misma ciudad)
@@ -1638,6 +1642,11 @@ const Producto = ({ slugProp }: ProductoProps) => {
                         ))}
                       </div>
                     </section>
+                  )}
+
+                  {/* "¿Agotado? Mira otras ciudades de la gira": comparador entrada + hotel (v_artist_tour_compare) */}
+                  {!isServiceEvent && (unavailableReason === 'sold_out' || (eventDetails as any).tickets_status === 'sold_out') && (
+                    <TourCompare artistSlug={tourCompareSlug} artistName={mainArtist} lang={locale === 'en' ? 'en' : 'es'} placement="soldout" excludeSlug={slug} className="mb-6" />
                   )}
 
                   {/* Hotels block — promoted to first position (no en eventos ya celebrados) */}
