@@ -22,6 +22,7 @@ const Index = lazy(() => import("./pages/Index"));
 const About = lazy(() => import("./pages/About"));
 const Destinos = lazy(() => import("./pages/Destinos"));
 const DestinoDetalle = lazy(() => import("./pages/DestinoDetalle"));
+const DondeDormir = lazy(() => import("./pages/DondeDormir"));
 const DestinoMes = lazy(() => import("./pages/DestinoDetalle").then((m) => ({ default: m.DestinoMes })));
 const PaisDetalle = lazy(() => import("./pages/PaisDetalle"));
 const Generos = lazy(() => import("./pages/Musica"));
@@ -272,6 +273,7 @@ const App = () => (
                 <Route path="/festivales" element={<Festivales />} />
                 {/* Single festival event pages - uses Producto for event_slug format */}
                 <Route path="/festivales/:slug" element={<Producto />} />
+                <Route path="/donde-dormir/:slug" element={<DondeDormir />} />
                 <Route path="/favoritos" element={<Favoritos />} />
                 <Route path="/entrada-y-hotel" element={<EntradaHotel />} />
                 <Route path="/inspiration" element={<Navigate to="/entrada-y-hotel" replace />} />
@@ -292,6 +294,7 @@ const App = () => (
                 <Route path="/en/destinations/:destino/:mes" element={<DestinoMes />} />
                 <Route path="/en/country/:pais" element={<PaisDetalle />} />
                 <Route path="/en/artists" element={<Artistas />} />
+                <Route path="/en/where-to-stay/:slug" element={<DondeDormir />} />
                 <Route path="/en/favorites" element={<Favoritos />} />
                 <Route path="/en/ticket-and-hotel" element={<EntradaHotel />} />
                 <Route path="/en/inspiration" element={<Navigate to="/en/ticket-and-hotel" replace />} />
