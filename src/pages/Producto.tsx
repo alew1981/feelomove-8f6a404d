@@ -9,6 +9,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useEventData } from "@/hooks/useEventData";
 import { useSlugNormalization, isVipSlug, isServiceSlug } from "@/hooks/useSlugNormalization";
 import { useEventHotels } from "@/hooks/useEventHotels";
+import HotelUpliftBlock, { useHotelUplift } from "@/components/HotelUpliftBlock";
+import { upliftCopy } from "@/lib/hotelUplift";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import { useIsMobile } from "@/hooks/use-mobile";
 // SYNC: Header and Hero components must NOT be lazy-loaded to prevent layout shift
@@ -471,6 +473,9 @@ const Producto = ({ slugProp }: ProductoProps) => {
       ? new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date(eventDetails.event_date))
       : null,
   });
+
+  // "¿Ya tienes entrada? Reserva ya tu hotel" (v_event_hotel_uplift): solo si hay hoteles disponibles
+  const { data: hotelUplift } = useHotelUplift(eventDetails?.event_id);
 
   const isFestivalDisplay = location.pathname.startsWith("/festival/");
 
@@ -1638,17 +1643,19 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   {/* Hotels block — promoted to first position (no en eventos ya celebrados) */}
                   {!eventIsPast && (eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
                     <div id="hotels-section" className="scroll-mt-32">
+                      {!isServiceEvent && <HotelUpliftBlock eventId={eventDetails.event_id} row={hotelUplift} availableHotels={hotels.length} lang={locale === 'en' ? 'en' : 'es'} />}
                       <div className="mb-6">
                         <div className="flex items-center gap-3 mb-4">
                           <div className="w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm bg-accent text-accent-foreground">1</div>
                           <h2 className="text-xl sm:text-2xl font-bold">{t('Hoteles')}</h2>
                         </div>
-                        <p className="text-sm text-muted-foreground mb-4">
+                        {(isServiceEvent || !upliftCopy(hotelUplift, hotels.length, locale === 'en' ? 'en' : 'es')) && <p className="text-sm text-muted-foreground mb-4">
                           {locale === 'en'
                             ? `Already have your ticket? Find the perfect hotel near ${eventDetails.venue_name || eventDetails.venue_city} for the night of the event.`
                             : `¿Ya tienes tu entrada? Encuentra el hotel perfecto cerca de ${eventDetails.venue_name || eventDetails.venue_city} para la noche del evento.`}
-                        </p>
+                        </p>}
                       </div>
+                      <div id="hotels-list" className="scroll-mt-32" />
                       {(hotels.length > 0 || mapWidgetHtml) ? (
                         <Suspense fallback={<HotelsSkeleton />}>
                           <HotelMapTabs
@@ -1934,6 +1941,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
                   {(eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
                     <div id="hotels-section" className="scroll-mt-32">
+                      {!isServiceEvent && <HotelUpliftBlock eventId={eventDetails.event_id} row={hotelUplift} availableHotels={hotels.length} lang={locale === 'en' ? 'en' : 'es'} />}
+                      <div id="hotels-list" className="scroll-mt-32" />
                       <Suspense fallback={<HotelsSkeleton />}>
                         <HotelMapTabs
                           hotels={hotels}
