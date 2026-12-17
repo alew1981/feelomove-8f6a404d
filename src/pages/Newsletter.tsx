@@ -47,7 +47,7 @@ const Newsletter = () => {
               </div>
             )}
             {!msg && <h1 className="text-3xl font-bold text-foreground mb-6">Newsletter</h1>}
-            <FooterNewsletter source="newsletter_page" />
+            <FooterNewsletter source={params.get('origen') === 'preventas' ? 'presales' : 'newsletter_page'} />
           </div>
         </main>
         <Footer />

@@ -243,6 +243,7 @@ const cityEvents = await fetchAll((a, b) => (supabase as any)
     { loc: `${baseUrl}/festivales`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/artistas`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/destinos`, changefreq: 'weekly', priority: 0.8 },
+    { loc: `${baseUrl}/preventas`, changefreq: 'daily', priority: 0.7 },
     { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: 0.5 },
   ];
   const staticPagesEn: SitemapUrl[] = [
@@ -251,8 +252,28 @@ const cityEvents = await fetchAll((a, b) => (supabase as any)
     { loc: `${baseUrl}/en/festivals`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/en/artists`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/en/destinations`, changefreq: 'weekly', priority: 0.8 },
+    { loc: `${baseUrl}/en/presales`, changefreq: 'daily', priority: 0.6 },
     { loc: `${baseUrl}/en/about`, changefreq: 'monthly', priority: 0.5 },
   ];
+
+  // Dónde dormir: eventos que no vende Ticketmaster (ext_events, anon solo ve los publicados)
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: ext, error } = await (supabase as any)
+      .from("ext_events")
+      .select("slug, updated_at")
+      .eq("publicado", true)
+      .gte("fecha_fin", today);
+    if (error) throw error;
+    for (const e of (ext || []) as { slug: string; updated_at?: string }[]) {
+      const lastmod = e.updated_at ? String(e.updated_at).slice(0, 10) : undefined;
+      staticPagesEs.push({ loc: `${baseUrl}/donde-dormir/${e.slug}`, lastmod, changefreq: 'weekly', priority: 0.7 });
+      staticPagesEn.push({ loc: `${baseUrl}/en/where-to-stay/${e.slug}`, lastmod, changefreq: 'weekly', priority: 0.6 });
+    }
+    console.log(`Generated ${(ext || []).length * 2} where-to-stay URLs (ES + EN)`);
+  } catch (e) {
+    console.warn('Sitemap: sin páginas de dónde dormir', e);
+  }
 
   // ========================================
   // 6. GENERATE ALL XML
