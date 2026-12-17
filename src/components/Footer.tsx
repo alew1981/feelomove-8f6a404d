@@ -191,6 +191,11 @@ const Footer = () => {
                 </NavLink>
               </li>
               <li>
+                <NavLink to={localePath('/preventas')} className="hover:text-foreground transition-colors">
+                  {locale === 'en' ? 'On sale soon' : 'Salen a la venta'}
+                </NavLink>
+              </li>
+              <li>
                 <NavLink to={localePath('/destinos')} className="hover:text-foreground transition-colors" title={t('Explora destinos con eventos musicales')}>
                   {t('Destinos')}
                 </NavLink>
