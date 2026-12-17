@@ -69,6 +69,7 @@ export const COMPARE_TXT = {
     hotel: "habitación",
     more: (n: number) => `Ver las ${n} ciudades`,
     less: "Ver menos",
+    faq: "Preguntas frecuentes sobre la gira",
   },
   en: {
     title: (a: string) => `Where is it cheapest to see ${a}?`,
@@ -82,5 +83,59 @@ export const COMPARE_TXT = {
     hotel: "room",
     more: (n: number) => `See all ${n} cities`,
     less: "See less",
+    faq: "Tour FAQ",
   },
 };
+
+/** Textos "Gira europea de X" de Contenido (public.tm_tbl_tour_content, clave artist_slug) */
+export interface TourContent {
+  artist_slug: string;
+  artist_name?: string | null;
+  seo_title_es?: string | null;
+  seo_title_en?: string | null;
+  meta_description_es?: string | null;
+  meta_description_en?: string | null;
+  intro_es?: string | null;
+  intro_en?: string | null;
+  comparativa_es?: string | null;
+  comparativa_en?: string | null;
+  faq_es?: { q: string; a: string }[] | null;
+  faq_en?: { q: string; a: string }[] | null;
+  espana_mejor?: boolean | null;
+}
+
+export const tourText = (c: TourContent | null | undefined, field: "seo_title" | "meta_description" | "intro" | "comparativa", lang: CompareLang): string => {
+  const v = c?.[`${field}_${lang}` as keyof TourContent];
+  return typeof v === "string" ? v.trim() : "";
+};
+
+export const tourFaq = (c: TourContent | null | undefined, lang: CompareLang): { q: string; a: string }[] => {
+  const v = c?.[`faq_${lang}` as keyof TourContent];
+  return Array.isArray(v) ? v.filter((f) => f && f.q && f.a) : [];
+};
+
+/** Un solo FAQPage: preguntas de la ficha de artista (o de la vista de schema) + las de la gira, sin repetir */
+export function mergedFaqPage(base: { q: string; a: string }[], tour: { q: string; a: string }[]) {
+  const seen = new Set<string>();
+  const all = [...base, ...tour].filter((f) => {
+    const k = f.q.trim().toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+  if (!all.length) return null;
+  return {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: all.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+  };
+}
+
+/** Preguntas de un FAQPage de JSON-LD (mv_artists_schema_org.faq_schema_*) */
+export function faqFromSchema(schema: unknown): { q: string; a: string }[] {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const me = (schema as any)?.mainEntity;
+  if (!Array.isArray(me)) return [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return me.map((m: any) => ({ q: String(m?.name || ""), a: String(m?.acceptedAnswer?.text || "") })).filter((f) => f.q && f.a);
+}
