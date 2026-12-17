@@ -12,6 +12,7 @@ import { countryCode } from "./country";
 import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf, monthLabel } from "../lib/cityMonth";
 import { isNonConcert } from "../lib/nonConcert";
 import { justAnnouncedSince, pickJustAnnounced } from "../lib/justAnnounced";
+import { type ExtEvent, type ExtEventContent, type ExtEventHotel, extEventPath, pick, pickFaq, paragraphs, dateRange, saleHost, hotelNightPrice, extEventJsonLd, sortByDistance } from "../lib/extEvents";
 
 const BASE = "https://feelomove.com";
 const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
@@ -712,6 +713,81 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     }
   }
 
+  // ---------- Dónde dormir: eventos que no vende Ticketmaster ----------
+  // ext_events (anon solo lee publicado=true) + textos + hoteles. Enlace a quien vende las entradas.
+  let extEvents: ExtEvent[] = [];
+  let extPages = 0;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const sb = supabase as any;
+    const { data: evs, error } = await sb.from("ext_events").select("*").eq("publicado", true).gte("fecha_fin", nowIso.slice(0, 10)).order("fecha_inicio");
+    if (error) throw error;
+    extEvents = (evs || []) as ExtEvent[];
+    if (extEvents.length) {
+      const [{ data: cont }, { data: hots }] = await Promise.all([
+        sb.from("ext_event_content").select("*").in("slug", extEvents.map((e) => e.slug)),
+        sb.from("ext_event_hotels").select("*").in("ext_event_id", extEvents.map((e) => e.id)).order("orden").limit(2000),
+      ]);
+      const contentBy = new Map<string, ExtEventContent>(((cont || []) as ExtEventContent[]).map((c) => [c.slug, c]));
+      for (const e of extEvents) {
+        const c = contentBy.get(e.slug) || null;
+        const hotels = sortByDistance(((hots || []) as ExtEventHotel[]).filter((h) => h.ext_event_id === e.id)).slice(0, 15);
+        for (const lang of ["es", "en"] as Lang[]) {
+          const es = lang === "es";
+          const title = `${pick(c, "seo_title", lang) || e.nombre} | FEELOMOVE+`;
+          const description = pick(c, "meta_description", lang) || e.nombre;
+          const host = saleHost(e.enlace_venta);
+          const sectionPath = es ? (e.tipo === "festival" ? "/festivales" : "/conciertos") : e.tipo === "festival" ? "/en/festivals" : "/en/tickets";
+          const P = (text: string) => paragraphs(text).map((x) => `<p>${esc(x)}</p>`).join("");
+          const hotelItems = hotels
+            .map((h) => {
+              const price = hotelNightPrice(h);
+              const dist = h.distance_km != null ? ` · ${Number(h.distance_km).toLocaleString(es ? "es-ES" : "en-GB", { maximumFractionDigits: 1 })} km` : "";
+              const rating = h.rating != null ? ` · ${Number(h.rating).toLocaleString(es ? "es-ES" : "en-GB", { maximumFractionDigits: 1 })}/10` : "";
+              return `<li>${esc(h.name)}${h.city ? ` (${esc(h.city)})` : ""}${dist}${rating}${price ? ` · ${fmtPrice(price, lang)} ${es ? "por noche" : "per night"}` : ""}</li>`;
+            })
+            .join("");
+          const faq = pickFaq(c, lang);
+          const body = box(
+            `<nav aria-label="breadcrumb"><a href="${es ? "/" : "/en"}">${T[lang].home}</a> › <a href="${sectionPath}">${e.tipo === "festival" ? T[lang].festivals : T[lang].concerts}</a></nav>` +
+              `<h1>${esc(pick(c, "seo_title", lang) || e.nombre)}</h1>` +
+              `<p>${esc(dateRange(e.fecha_inicio, e.fecha_fin, lang))}${e.recinto ? ` · ${esc(e.recinto)}` : ""} · ${esc(e.ciudad)}</p>` +
+              (e.enlace_venta
+                ? `<p>${es ? "Las entradas de este evento no se venden en feelomove+." : "Tickets for this event are not sold on feelomove+."} <a href="${esc(e.enlace_venta)}" rel="nofollow noopener">${es ? "Comprar entradas" : "Buy tickets"}${host ? ` (${esc(host)})` : ""}</a></p>`
+                : "") +
+              P(pick(c, "intro", lang)) +
+              (hotelItems ? `<h2>${es ? "Hoteles cerca" : "Hotels nearby"}</h2><ul>${hotelItems}</ul>` : "") +
+              (pick(c, "donde_dormir", lang) ? `<h2>${es ? "Dónde dormir" : "Where to stay"}</h2>${P(pick(c, "donde_dormir", lang))}` : "") +
+              (pick(c, "como_llegar", lang) ? `<h2>${es ? "Cómo llegar" : "Getting there"}</h2>${P(pick(c, "como_llegar", lang))}` : "") +
+              (faq.length ? `<h2>${es ? "Preguntas frecuentes" : "FAQ"}</h2>` + faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("") : ""),
+          );
+          put(
+            extEventPath(e.slug, lang),
+            renderPage(template, {
+              pathEs: extEventPath(e.slug, "es"),
+              pathEn: extEventPath(e.slug, "en"),
+              lang,
+              title,
+              description,
+              image: hotels[0]?.main_photo || null,
+              jsonLd: extEventJsonLd(e, c, lang, BASE),
+              bodyHtml: body,
+            }),
+          );
+          extPages++;
+        }
+      }
+    }
+  } catch (e) {
+    console.warn("⚠️ Prerender: sin páginas de dónde dormir", e);
+  }
+  const extLinks = (lang: Lang, festival: boolean) => {
+    const list = extEvents.filter((e) => (e.tipo === "festival") === festival);
+    if (!list.length) return "";
+    const head = lang === "es" ? (festival ? "Dónde dormir en otros festivales" : "Dónde dormir en otros conciertos") : festival ? "Where to stay for other festivals" : "Where to stay for other concerts";
+    return `<h2>${head}</h2><ul>${list.map((e) => `<li><a href="${extEventPath(e.slug, lang)}">${esc(e.nombre)} · ${esc(e.ciudad)} · ${esc(dateRange(e.fecha_inicio, e.fecha_fin, lang))}</a></li>`).join("")}</ul>`;
+  };
+
   // ---------- Listados principales ----------
   const concerts = listed.filter((e) => !e.isFestival);
   const fests = listed.filter((e) => e.isFestival);
@@ -730,7 +806,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   ];
   for (const [pathEs, pathEn, lang, title, description, list] of hubs) {
     const body = box(
-      `<h1>${esc(title.split(" – ")[0])}</h1><p>${esc(description)}</p>` + eventList(list, lang, 500),
+      `<h1>${esc(title.split(" – ")[0])}</h1><p>${esc(description)}</p>` + eventList(list, lang, 500) + extLinks(lang, pathEs === "/festivales"),
     );
     put(lang === "es" ? pathEs : pathEn, renderPage(template, { pathEs, pathEn, lang, title, description, bodyHtml: body }));
   }
@@ -800,5 +876,5 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     redirect(`/${e.isFestival ? "conciertos" : "festivales"}/${e.slug}`, right);
   }
 
-  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes, ${redirects} redirecciones, ${pastPages} de eventos pasados)`);
+  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes, ${redirects} redirecciones, ${pastPages} de eventos pasados, ${extPages} de dónde dormir)`);
 }
