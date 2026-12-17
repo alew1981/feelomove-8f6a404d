@@ -56,7 +56,7 @@ const TourCompare = ({ artistSlug, artistName, lang, placement, excludeSlug, cla
     <section aria-labelledby={headingId} className={`rounded-2xl border-2 border-foreground bg-card p-4 sm:p-6 ${className}`}>
       <h2 id={headingId} className="font-black text-lg sm:text-xl leading-snug flex items-start gap-2">
         <Globe2 className="h-5 w-5 mt-0.5 shrink-0 text-accent" aria-hidden />
-        {placement === "soldout" ? t.soldOutTitle : t.title(artistName)}
+        {placement === "soldout" ? t.soldOutTitle : t.title(rows[0].artista || artistName)}
       </h2>
       <p className="text-xs text-muted-foreground mt-1 mb-3">{t.label}</p>
       <ol className="divide-y divide-border">
