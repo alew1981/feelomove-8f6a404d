@@ -243,7 +243,6 @@ const cityEvents = await fetchAll((a, b) => (supabase as any)
     { loc: `${baseUrl}/festivales`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/artistas`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/destinos`, changefreq: 'weekly', priority: 0.8 },
-    { loc: `${baseUrl}/entrada-y-hotel`, changefreq: 'daily', priority: 0.8 },
     { loc: `${baseUrl}/preventas`, changefreq: 'daily', priority: 0.7 },
     { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: 0.5 },
   ];
@@ -253,7 +252,6 @@ const cityEvents = await fetchAll((a, b) => (supabase as any)
     { loc: `${baseUrl}/en/festivals`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/en/artists`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/en/destinations`, changefreq: 'weekly', priority: 0.8 },
-    { loc: `${baseUrl}/en/ticket-and-hotel`, changefreq: 'daily', priority: 0.8 },
     { loc: `${baseUrl}/en/presales`, changefreq: 'daily', priority: 0.6 },
     { loc: `${baseUrl}/en/about`, changefreq: 'monthly', priority: 0.5 },
   ];
