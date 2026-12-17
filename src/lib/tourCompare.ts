@@ -1,0 +1,86 @@
+/**
+ * "Ver a tu artista en Europa" (idea 5 de Innovación): dónde sale más barato ver al artista,
+ * entrada + 1 noche de hotel por persona (2 personas), sin transporte.
+ * Datos: vista public.v_artist_tour_compare (BBDD, recalculada a diario): una fila por artista y ciudad,
+ * primera fecha con entrada y 3+ hoteles; total_pp = (2 entradas + habitación) / 2 (regla de packPricing.ts).
+ * Spec: innovacion/idea5-comparador-europa-2026-12-17.md.
+ */
+
+export type CompareLang = "es" | "en";
+
+export interface TourCompareRow {
+  artist_slug: string;
+  artista: string;
+  ciudad: string;
+  ciudad_es?: string | null;
+  pais?: string | null;
+  es_espana: boolean;
+  primera_fecha: string;
+  slug: string;
+  entrada_min: number | string;
+  hotel_mediana_1n: number | string;
+  n_hoteles?: number | null;
+  total_pp: number | string;
+  puesto: number;
+  n_paises: number;
+  tiene_espana: boolean;
+}
+
+export const MIN_COUNTRIES = 2;
+/** Filas que se ven sin desplegar (más las de España, que siempre se ven) */
+export const VISIBLE_ROWS = 4;
+
+/** Filas válidas, de más barata a más cara; sin la del evento actual si se pasa su slug. */
+export function compareRows(rows: TourCompareRow[] | null | undefined, excludeSlug?: string | null): TourCompareRow[] {
+  return (rows || [])
+    .filter((r) => r.tiene_espana && r.n_paises >= MIN_COUNTRIES && Number(r.total_pp) > 0 && r.slug !== excludeSlug)
+    .sort((a, b) => Number(a.total_pp) - Number(b.total_pp) || a.puesto - b.puesto);
+}
+
+/** Lo que se ve sin desplegar: las VISIBLE_ROWS más baratas y, además, todas las de España. */
+export function visibleRows(rows: TourCompareRow[], expanded: boolean): TourCompareRow[] {
+  if (expanded) return rows;
+  return rows.filter((r, i) => i < VISIBLE_ROWS || r.es_espana);
+}
+
+export const cityName = (r: TourCompareRow, lang: CompareLang) => (lang === "es" ? r.ciudad_es || r.ciudad : r.ciudad);
+
+/** Euros redondeados: "158 €" en español, "€158" en inglés */
+export const eur = (n: number | string, lang: CompareLang) => {
+  const v = Math.round(Number(n));
+  return lang === "en" ? `€${v}` : `${v} €`;
+};
+
+export function shortDate(iso: string, lang: CompareLang): string {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+  return d.toLocaleDateString(lang === "en" ? "en-GB" : "es-ES", { day: "numeric", month: "short", timeZone: "UTC" }).replace(".", "");
+}
+
+export const COMPARE_TXT = {
+  es: {
+    title: (a: string) => `¿Dónde te sale mejor ver a ${a}?`,
+    soldOutTitle: "¿Agotado? Mira otras ciudades de la gira",
+    label: "Entrada + 1 noche de hotel, por persona (2 personas), sin transporte",
+    cheapest: "Más barato",
+    spain: "España",
+    spainBest: "España es la opción más barata de la gira.",
+    note: "No incluye vuelo ni tren: súmalo antes de decidir.",
+    ticket: "entrada desde",
+    hotel: "habitación",
+    more: (n: number) => `Ver las ${n} ciudades`,
+    less: "Ver menos",
+  },
+  en: {
+    title: (a: string) => `Where is it cheapest to see ${a}?`,
+    soldOutTitle: "Sold out? Check other cities on the tour",
+    label: "Ticket + 1 hotel night, per person (2 people), travel not included",
+    cheapest: "Cheapest",
+    spain: "Spain",
+    spainBest: "Spain is the cheapest option on the tour.",
+    note: "Flights and trains not included: add them before deciding.",
+    ticket: "ticket from",
+    hotel: "room",
+    more: (n: number) => `See all ${n} cities`,
+    less: "See less",
+  },
+};

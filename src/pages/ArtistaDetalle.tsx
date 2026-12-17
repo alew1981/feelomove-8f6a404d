@@ -30,6 +30,7 @@ import { Helmet } from "react-helmet-async";
 import ArtistFallbackRedirect from "@/components/ArtistFallbackRedirect";
 import { usePageState } from "@/hooks/usePageState";
 import ShareButton from "@/components/ShareButton";
+import TourCompare from "@/components/TourCompare";
 
 // Helper to generate slug from name (accent-insensitive)
 const generateSlug = (name: string): string => {
@@ -564,6 +565,9 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
         </div>
         
         <div className="container mx-auto px-4 py-6">
+
+        {/* "¿Dónde te sale mejor?": solo artistas con fechas en España y 2+ países (v_artist_tour_compare) */}
+        <TourCompare artistSlug={artistSlug} artistName={artistName} lang={isEnglish ? "en" : "es"} placement="artist" className="mb-6" />
 
         <ListFilters
           state={filters}
