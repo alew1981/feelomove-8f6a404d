@@ -13,7 +13,7 @@ export function useHotelUplift(eventId?: string | null) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any)
         .from("v_event_hotel_uplift")
-        .select("event_id, hoteles, subida_pct, sold_out, mostrar_bloque, motivo")
+        .select("event_id, hoteles, subida_pct, subida_pct_mostrar, sold_out, mostrar_bloque, motivo")
         .eq("event_id", eventId)
         .maybeSingle();
       if (error) throw error;
@@ -42,7 +42,7 @@ const HotelUpliftBlock = ({ eventId, row, availableHotels, lang }: { eventId?: s
         href="#hotels-list"
         onClick={(e) => {
           e.preventDefault();
-          track("click_hotel_uplift", { event_id: eventId, variant: copy.variant, subida_pct: data?.subida_pct ?? null });
+          track("click_hotel_uplift", { event_id: eventId, variant: copy.variant, subida_pct: data?.subida_pct_mostrar ?? null });
           document.getElementById("hotels-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
         }}
         className="inline-flex h-11 px-5 rounded-full bg-foreground text-background items-center font-bold text-sm"
