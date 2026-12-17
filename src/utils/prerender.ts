@@ -330,6 +330,25 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     contentByKey.set(slugify(c.artist_name || ""), c);
     if (c.artist_slug) contentByKey.set(c.artist_slug, c);
   }
+  // Gira europea (Contenido: tm_tbl_tour_content) + comparador de ciudades (BBDD: v_artist_tour_compare)
+  const tourByKey = new Map<string, any>();
+  const compareByKey = new Map<string, any[]>();
+  try {
+    const [{ data: tours }, { data: cmp }] = await Promise.all([
+      (supabase as any).from("tm_tbl_tour_content").select("*").limit(1000),
+      (supabase as any)
+        .from("v_artist_tour_compare")
+        .select("artist_slug,artista,ciudad,ciudad_es,es_espana,primera_fecha,slug,entrada_min,hotel_mediana_1n,total_pp,puesto")
+        .eq("tiene_espana", true)
+        .gte("n_paises", 2)
+        .order("puesto")
+        .limit(5000),
+    ]);
+    for (const t of (tours || []) as any[]) if (t.artist_slug) tourByKey.set(t.artist_slug, t);
+    for (const r of (cmp || []) as any[]) compareByKey.set(r.artist_slug, [...(compareByKey.get(r.artist_slug) || []), r]);
+  } catch (e) {
+    console.warn("⚠️ Prerender: sin giras europeas", e);
+  }
   const artistSlugByName = new Map<string, string>();
   for (const a of (artists || []) as any[]) if (a.attraction_slug && a.attraction_name) artistSlugByName.set(slugify(a.attraction_name), a.attraction_slug);
   const citySlugByName = new Map<string, string>();
@@ -541,7 +560,13 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         lang === "es"
           ? `Entradas para ${a.attraction_name}: ${list.length} fechas en ${cities.slice(0, 4).map((c) => cityLabel(c, "es")).join(", ")}${isFinite(minPrice) ? ` desde ${Math.round(minPrice)} €` : ""}. ${t.hotel}`
           : `${a.attraction_name} tickets: ${list.length} dates in ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` from €${Math.round(minPrice)}` : ""}. ${t.hotel}`;
-      const description = L("meta_description") || defaultDescription;
+      const tour = tourByKey.get(a.attraction_slug) || tourByKey.get(slugify(a.attraction_name || "")) || null;
+      const TL = (k: string): string => (tour && typeof tour[`${k}_${lang}`] === "string" ? tour[`${k}_${lang}`].trim() : "");
+      const tourFaqList: { q: string; a: string }[] = tour && Array.isArray(tour[`faq_${lang}`]) ? tour[`faq_${lang}`].filter((f: any) => f?.q && f?.a) : [];
+      const cmpRows = (compareByKey.get(a.attraction_slug) || compareByKey.get(slugify(a.attraction_name || "")) || [])
+        .filter((r: any) => Number(r.total_pp) > 0)
+        .sort((x: any, y: any) => Number(x.total_pp) - Number(y.total_pp));
+      const description = L("meta_description") || TL("meta_description") || defaultDescription;
       const h2 = (es: string, en: string) => `<h2>${lang === "es" ? es : en}</h2>`;
       const para = (txt: string) => txt.split(/\n{2,}/).map((x) => `<p>${esc(x.trim())}</p>`).join("");
       const rich = ac
@@ -556,6 +581,32 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
               faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")
             : "")
         : "";
+      const eur = (n: any) => (lang === "es" ? `${Math.round(Number(n))} €` : `€${Math.round(Number(n))}`);
+      const tourHtml =
+        tour && cmpRows.length >= 2
+          ? `<h2>${esc(TL("seo_title"))}</h2>` +
+            (TL("intro") ? para(TL("intro")) : "") +
+            `<p>${lang === "es" ? "Entrada + 1 noche de hotel, por persona (2 personas), sin transporte" : "Ticket + 1 hotel night, per person (2 people), travel not included"}:</p><ul>` +
+            cmpRows
+              .map((r: any) => {
+                const city = lang === "es" ? r.ciudad_es || r.ciudad : r.ciudad;
+                const href = lang === "es" ? `/conciertos/${r.slug}` : `/en/tickets/${r.slug}`;
+                return `<li><a href="${href}">${esc(city)}</a> (${esc(String(r.primera_fecha).slice(0, 10))}): ${eur(r.total_pp)} · ${lang === "es" ? "entrada desde" : "ticket from"} ${eur(r.entrada_min)} · ${lang === "es" ? "habitación" : "room"} ${eur(r.hotel_mediana_1n)}</li>`;
+              })
+              .join("") +
+            `</ul>` +
+            (TL("comparativa") ? para(TL("comparativa")) : "") +
+            (tourFaqList.length
+              ? h2("Preguntas frecuentes sobre la gira", "Tour FAQ") + tourFaqList.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")
+              : "")
+          : "";
+      const seenQ = new Set<string>();
+      const allFaq = [...faq, ...(tourHtml ? tourFaqList : [])].filter((f) => {
+        const k = f.q.trim().toLowerCase();
+        if (seenQ.has(k)) return false;
+        seenQ.add(k);
+        return true;
+      });
       const pathEs = `/conciertos/${a.attraction_slug}`;
       const pathEn = `/en/tickets/${a.attraction_slug}`;
       if (written.has(lang === "es" ? pathEs : pathEn)) continue; // un evento con el mismo slug manda
@@ -563,6 +614,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a> › <a href="${lang === "en" ? "/en/artists" : "/artistas"}">${lang === "en" ? "Artists" : "Artistas"}</a></nav>` +
           `<h1>${lang === "es" ? `Conciertos de ${esc(a.attraction_name)}` : `${esc(a.attraction_name)} concerts`}</h1>` +
           `<p>${esc(description)}</p>` +
+          tourHtml +
           eventList(list, lang, 100) +
           rich,
       );
@@ -580,14 +632,14 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
           title,
           description,
           image: a.sample_image_url,
-          jsonLd: faq.length
+          jsonLd: allFaq.length
             ? {
                 "@context": "https://schema.org",
                 "@graph": [
                   musicGroup,
                   {
                     "@type": "FAQPage",
-                    mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+                    mainEntity: allFaq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
                   },
                 ],
               }

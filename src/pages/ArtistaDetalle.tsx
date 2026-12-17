@@ -30,7 +30,8 @@ import { Helmet } from "react-helmet-async";
 import ArtistFallbackRedirect from "@/components/ArtistFallbackRedirect";
 import { usePageState } from "@/hooks/usePageState";
 import ShareButton from "@/components/ShareButton";
-import TourCompare from "@/components/TourCompare";
+import TourCompare, { useTourContent } from "@/components/TourCompare";
+import { faqFromSchema, mergedFaqPage, tourFaq, tourText } from "@/lib/tourCompare";
 
 // Helper to generate slug from name (accent-insensitive)
 const generateSlug = (name: string): string => {
@@ -187,6 +188,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
 
   // Fetch rich editorial content (available for ~14 artists)
   const { data: artistContent } = useArtistContent(artistName);
+  const { data: tourContent } = useTourContent(artistSlug);
 
   // Fetch pre-built Schema.org JSON-LD from materialized view
   const { data: artistSchema } = useArtistSchema(artistName);
@@ -370,13 +372,20 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
     ? (locale === 'en' ? artistContent.seo_title_en : artistContent.seo_title_es) || fallbackTitle
     : fallbackTitle;
   const seoTitle = stripBrand(rawTitle);
-  const seoDescription = artistContent
-    ? (locale === 'en' ? artistContent.meta_description_en : artistContent.meta_description_es) || (locale === 'en'
-      ? `Check all confirmed tour dates for ${artistName}. Updated concert info and official ticket sales. ${events?.length || 0} dates available.`
-      : `Consulta todas las fechas confirmadas de la gira de ${artistName}. Información actualizada de conciertos y venta de entradas oficial. ${events?.length || 0} fechas disponibles.`)
-    : locale === 'en'
-      ? `Check all confirmed tour dates for ${artistName}. Updated concert info and official ticket sales. ${events?.length || 0} dates available.`
-      : `Consulta todas las fechas confirmadas de la gira de ${artistName}. Información actualizada de conciertos y venta de entradas oficial. ${events?.length || 0} fechas disponibles.`;
+  // Meta: la de la ficha de artista; si no hay, la de la gira europea (Contenido); si no, la genérica
+  const lang2 = locale === 'en' ? 'en' : 'es';
+  const seoDescription =
+    (artistContent ? (locale === 'en' ? artistContent.meta_description_en : artistContent.meta_description_es) : '') ||
+    tourText(tourContent, 'meta_description', lang2) ||
+    (locale === 'en'
+      ? `Check all confirmed tour dates for ${artistName}. Updated concert info and ticket sales. ${events?.length || 0} dates available.`
+      : `Consulta todas las fechas confirmadas de la gira de ${artistName}. Información actualizada de conciertos y venta de entradas. ${events?.length || 0} fechas disponibles.`);
+  // Un solo FAQPage: el de la vista de schema (o el de la ficha) + el de la gira
+  const schemaFaq = isEnglish ? artistSchema?.faq_schema_en : artistSchema?.faq_schema_es;
+  const baseFaq = schemaFaq
+    ? faqFromSchema(schemaFaq)
+    : ((isEnglish ? artistContent?.faq_en : artistContent?.faq_es) || []).map((f) => ({ q: f.q, a: f.a }));
+  const faqPage = mergedFaqPage(baseFaq, tourFaq(tourContent, lang2));
 
   // JSON-LD for MusicGroup + FAQPage is now injected exclusively via useArtistSchema
   // (from mv_artists_schema_org). No inline jsonLd passed to SEOHead.
@@ -454,33 +463,17 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
         pageType="ItemPage"
         preloadImage={heroImage}
       />
-      {/* FAQPage desde la ficha si la vista de schema aún no la trae (fichas nuevas hasta el refresco) */}
-      {!(isEnglish ? artistSchema?.faq_schema_en : artistSchema?.faq_schema_es) &&
-        ((isEnglish ? artistContent?.faq_en : artistContent?.faq_es) || []).length > 0 && (
-          <Helmet>
-            <script type="application/ld+json">
-              {JSON.stringify({
-                "@context": "https://schema.org",
-                "@type": "FAQPage",
-                mainEntity: ((isEnglish ? artistContent?.faq_en : artistContent?.faq_es) || []).map((f) => ({
-                  "@type": "Question",
-                  name: f.q,
-                  acceptedAnswer: { "@type": "Answer", text: f.a },
-                })),
-              })}
-            </script>
-          </Helmet>
-        )}
+      {/* Un único FAQPage: preguntas de la ficha/vista de schema + las de la gira europea */}
+      {faqPage && (
+        <Helmet>
+          <script type="application/ld+json">{JSON.stringify(faqPage)}</script>
+        </Helmet>
+      )}
       {artistSchema && (
         <Helmet>
           {artistSchema.music_group_schema && (
             <script type="application/ld+json">
               {JSON.stringify(artistSchema.music_group_schema)}
-            </script>
-          )}
-          {(isEnglish ? artistSchema.faq_schema_en : artistSchema.faq_schema_es) && (
-            <script type="application/ld+json">
-              {JSON.stringify(isEnglish ? artistSchema.faq_schema_en : artistSchema.faq_schema_es)}
             </script>
           )}
         </Helmet>
@@ -567,7 +560,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
         <div className="container mx-auto px-4 py-6">
 
         {/* "¿Dónde te sale mejor?": solo artistas con fechas en España y 2+ países (v_artist_tour_compare) */}
-        <TourCompare artistSlug={artistSlug} artistName={artistName} lang={isEnglish ? "en" : "es"} placement="artist" className="mb-6" />
+        <TourCompare artistSlug={artistSlug} artistName={artistName} lang={isEnglish ? "en" : "es"} placement="artist" content={tourContent} className="mb-6" />
 
         <ListFilters
           state={filters}
