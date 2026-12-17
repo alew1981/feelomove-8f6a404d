@@ -12,6 +12,8 @@ import { countryCode } from "./country";
 import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf, monthLabel } from "../lib/cityMonth";
 import { isNonConcert } from "../lib/nonConcert";
 import { justAnnouncedSince, pickJustAnnounced } from "../lib/justAnnounced";
+import { COMPLIANCE } from "../config/compliance";
+import { type PresaleRow, groupPresales, saleLabel, stopsText, eventHref, PRESALES_PATH } from "../lib/presales";
 import { type ExtEvent, type ExtEventContent, type ExtEventHotel, extEventPath, pick, pickFaq, paragraphs, dateRange, saleHost, hotelNightPrice, extEventJsonLd, sortByDistance } from "../lib/extEvents";
 
 const BASE = "https://feelomove.com";
@@ -787,6 +789,40 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     const head = lang === "es" ? (festival ? "Dónde dormir en otros festivales" : "Dónde dormir en otros conciertos") : festival ? "Where to stay for other festivals" : "Where to stay for other concerts";
     return `<h2>${head}</h2><ul>${list.map((e) => `<li><a href="${extEventPath(e.slug, lang)}">${esc(e.nombre)} · ${esc(e.ciudad)} · ${esc(dateRange(e.fecha_inicio, e.fecha_fin, lang))}</a></li>`).join("")}</ul>`;
   };
+
+  // ---------- Salen a la venta (radar de preventas, vista v_radar_preventas) ----------
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: pre, error } = await (supabase as any).from("v_radar_preventas").select("*").order("sale_a_la_venta").limit(300);
+    if (error) throw error;
+    const rows = (pre || []) as PresaleRow[];
+    for (const lang of ["es", "en"] as Lang[]) {
+      const es = lang === "es";
+      const li = (spain: boolean) =>
+        groupPresales(rows, { spain })
+          .map((g) => {
+            const href = eventHref(g.stops[0]?.slug ?? null, lang);
+            const name = href ? `<a href="${href}">${esc(g.artist)}</a>` : esc(g.artist);
+            return `<li>${name} · ${esc(stopsText(g.stops, lang))} · ${esc(saleLabel(g.saleAt, lang).label)}${g.minPrice ? ` · ${T[lang].from} ${fmtPrice(g.minPrice, lang)}` : ""}</li>`;
+          })
+          .join("");
+      const sp = li(true);
+      const eu = li(false);
+      const title = es ? "Conciertos que salen a la venta esta semana – Fechas de preventa | FEELOMOVE+" : "Concerts going on sale this week – Presale dates | FEELOMOVE+";
+      const description = es
+        ? "Las entradas de conciertos que salen a la venta en los próximos días en España y Europa: día y hora de la venta, fechas y precio desde."
+        : "Concert tickets going on sale in the next few days in Spain and Europe: sale day and time, show dates and prices from.";
+      const body = box(
+        `<h1>${es ? "Salen a la venta" : "On sale soon"}</h1><p>${esc(description)}</p>` +
+          (sp ? `<h2>${es ? "En España" : "In Spain"}</h2><ul>${sp}</ul>` : "") +
+          (eu ? `<h2>${es ? "En Europa" : "In Europe"}</h2><ul>${eu}</ul>` : "") +
+          (COMPLIANCE.newsletterEnabled ? `<p><a href="${es ? "/newsletter" : "/en/newsletter"}">${es ? "Avísame de las próximas ventas" : "Tell me about upcoming sales"}</a></p>` : ""),
+      );
+      put(PRESALES_PATH[lang], renderPage(template, { pathEs: PRESALES_PATH.es, pathEn: PRESALES_PATH.en, lang, title, description, bodyHtml: body }));
+    }
+  } catch (e) {
+    console.warn("⚠️ Prerender: sin página de preventas", e);
+  }
 
   // ---------- Listados principales ----------
   const concerts = listed.filter((e) => !e.isFestival);

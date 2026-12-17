@@ -1,4 +1,5 @@
 import { SEASON } from "@/lib/season";
+import { PresalesStrip } from "@/components/Presales";
 import { useQuery } from "@tanstack/react-query";
 import TrustBenefits from "@/components/TrustBenefits";
 import { getSupabase } from "@/integrations/supabase/lazyClient";
@@ -283,6 +284,9 @@ const Index = () => {
             )}
           </div>
         </section>
+
+        {/* Radar de preventas: conciertos en España que salen a la venta estos días */}
+        <PresalesStrip lang={locale === 'en' ? 'en' : 'es'} />
 
         {/* Próximos Festivales - moved up */}
         <section aria-labelledby="festivals-heading">
