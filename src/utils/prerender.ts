@@ -1,6 +1,7 @@
 // Prerender SEO estático en build (sin servidor).
 import { cityLabel } from "../lib/cityNames";
 import { heroImageUrls } from "../lib/heroImage";
+import { type VenueTravelRow, VENUE_TRAVEL_COLUMNS, showTravelBlock, travelFaq, travelFaqLd, travelSections } from "../lib/venueTravel";
 // Escribe dist/<ruta>/index.html para eventos, artistas y ciudades (ES + EN), copiando el
 // index.html de la app y cambiando <html lang>, <title>, meta description, canonical, hreflang,
 // Open Graph, JSON-LD y un contenido visible dentro de #root (H1, fecha, sala, precio, enlaces).
@@ -56,6 +57,8 @@ interface EventInfo {
   country: string;
   canonical: string | null;
   createdAt: string | null;
+  /** tm_tbl_events.id, for v_event_venue_travel */
+  id: string | null;
 }
 
 const esc = (s: string) =>
@@ -270,11 +273,19 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
 
   const evRows = await fetchAll((a, b) => supabase
     .from("tm_tbl_events")
-    .select("slug,sold_out,seats_available,cancelled,venue_address,venue_country,created_at,image_standard_url,image_large_url")
+    .select("id,slug,sold_out,seats_available,cancelled,venue_address,venue_country,created_at,image_standard_url,image_large_url")
     .gte("event_date", nowIso)
     .order("slug", { ascending: true })
     .range(a, b));
   const evBySlug = new Map((evRows || []).map((r: any) => [r.slug, r]));
+
+  // "Coming from abroad" (EN pages of events in Spain): travel texts per venue
+  const travelByEvent = new Map<string, VenueTravelRow>();
+  {
+    const { data: travelRows, error: travelError } = await supabase.from("v_event_venue_travel").select(VENUE_TRAVEL_COLUMNS);
+    if (travelError) console.warn("[prerender] v_event_venue_travel:", travelError.message);
+    for (const r of (travelRows || []) as VenueTravelRow[]) if (showTravelBlock(r)) travelByEvent.set(String(r.event_id), r);
+  }
 
   const events: EventInfo[] = ((metaRows || []) as EventRow[])
     .filter((r) => r.slug && !/(^|-)(paquetes-vip|vip)(-|$)/.test(r.slug))
@@ -300,6 +311,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         country: countryCode(ev.venue_country),
         canonical: r.canonical_url && r.canonical_url.startsWith(BASE) ? r.canonical_url : null,
         createdAt: ev.created_at || null,
+        id: ev.id != null ? String(ev.id) : null,
       };
     })
     .filter((e) => !e.cancelled)
@@ -440,6 +452,17 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
             organizer: { "@type": "Organization", name: "FEELOMOVE+", url: BASE },
           }
         : null;
+      const travel = lang === "en" && e.id ? travelByEvent.get(e.id) : undefined;
+      const travelFaqList = travel ? travelFaq(travel) : [];
+      const travelHtml = travel
+        ? `<h2>Coming from abroad?</h2>` +
+          travelSections(travel).map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.text)}</p>`).join("") +
+          (travelFaqList.length ? `<h3>Travel FAQ</h3>` + travelFaqList.map((f) => `<h4>${esc(f.q)}</h4><p>${esc(f.a)}</p>`).join("") : "")
+        : "";
+      const travelLd = travelFaqList.length ? { "@type": "FAQPage", mainEntity: travelFaqLd(travelFaqList) } : null;
+      const pageLd = travelLd
+        ? { "@context": "https://schema.org", "@graph": [...(jsonLd ? [{ ...jsonLd, "@context": undefined }] : []), travelLd] }
+        : jsonLd;
       const section = e.isFestival ? t.festivals : t.concerts;
       const sectionPath = lang === "en" ? (e.isFestival ? "/en/festivals" : "/en/tickets") : e.isFestival ? "/festivales" : "/conciertos";
       const artistPath = lang === "en" ? `/en/tickets/${artistSlugOf(e.artist)}` : `/conciertos/${artistSlugOf(e.artist)}`;
@@ -454,6 +477,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
           `<p>${date ? `${esc(date)} · ` : ""}${esc(e.venue)}${e.venue ? ", " : ""}<a href="${cityPath}">${esc(e.city)}</a></p>` +
           (e.soldOut ? `<p><strong>${t.soldOut}</strong></p>` : e.minPrice ? `<p><strong>${t.from} ${fmtPrice(e.minPrice, lang)}</strong></p>` : "") +
           `<p>${esc(description)}</p>` +
+          travelHtml +
           (others.length ? `<h2>${t.otherDates} ${esc(e.artist)}</h2>${eventList(others, lang, 20)}` : "") +
           `<p><a href="${cityPath}">${t.allIn} ${esc(e.city)}</a></p>`,
       );
@@ -468,7 +492,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
           image: e.image,
           preloadMobileImage: e.heroMobile,
           ogType: "event",
-          jsonLd,
+          jsonLd: pageLd,
           bodyHtml: body,
           canonicalEs: e.canonical,
         }),
@@ -501,7 +525,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
       const ev: EventInfo = {
         slug: r.slug, isFestival: r.event_type === "festival", name: r.name || r.slug, artist: r.primary_attraction_name || r.name || "",
         city: r.venue_city || "", venue: r.venue_name || "", date: r.event_date, minPrice: null, image: null, heroMobile: null, titleEs: "", descEs: "",
-        soldOut: false, cancelled: false, address: null, country: "", canonical: null, createdAt: null,
+        soldOut: false, cancelled: false, address: null, country: "", canonical: null, createdAt: null, id: null,
       };
       const upcoming = byArtist.get(slugify(ev.artist)) || [];
       for (const lang of ["es", "en"] as Lang[]) {
