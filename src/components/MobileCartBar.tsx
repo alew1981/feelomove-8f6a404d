@@ -36,6 +36,7 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
 
   const scrollToHotels = () => {
     track("view_hotels", { placement: "sticky_mobile", event_id: eventId });
+    track("click_sticky_mobile", { action: "hotels", event_id: eventId, can_buy: !!canBuy });
     document.getElementById("hotels-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -63,7 +64,11 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
                   href={eventUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  onClick={() => track("click_ticket", { placement: "sticky_mobile", event_id: eventId })}
+                  onClick={() => {
+                    track("click_ticket", { placement: "sticky_mobile", event_id: eventId });
+                    // Own event so the fixed bar can be measured apart from the other ticket buttons
+                    track("click_sticky_mobile", { action: "tickets", event_id: eventId });
+                  }}
                 >
                   <Ticket className="h-5 w-5 mr-1" />
                   {t('Entradas')}

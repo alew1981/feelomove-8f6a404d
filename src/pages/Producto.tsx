@@ -317,6 +317,24 @@ const Producto = ({ slugProp }: ProductoProps) => {
     return () => clearTimeout(timer);
   }, []);
 
+  // The fixed "Entradas / Ver hoteles" bar on mobile used to wait for isInteractive
+  // (4 s + idle, ~7 s measured on a phone), so many visitors never saw it.
+  // It now shows on the first scroll or touch, or after 1.5 s at the latest.
+  const [barReady, setBarReady] = useState(false);
+  useEffect(() => {
+    if (barReady) return;
+    const show = () => setBarReady(true);
+    const timer = setTimeout(show, 1500);
+    const opts: AddEventListenerOptions = { passive: true, once: true };
+    window.addEventListener("scroll", show, opts);
+    window.addEventListener("touchstart", show, opts);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", show);
+      window.removeEventListener("touchstart", show);
+    };
+  }, [barReady]);
+
   const { t, locale, localePath, formatDate: formatDateLocale } = useTranslation();
 
   // Route detection - support both singular (legacy), plural (canonical) and EN routes
@@ -2176,7 +2194,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
           </div>
         </main>
 
-        {isInteractive && (
+        {(barReady || isInteractive) && (
           <Suspense fallback={<MobileCartSkeleton />}>
             {!eventIsPast && <MobileCartBar
               eventId={eventDetails.event_id || undefined}
