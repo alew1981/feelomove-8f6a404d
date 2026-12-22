@@ -167,8 +167,10 @@
       </section>
     </div>
     
-    <!-- CRITICAL SKELETON: Visual placeholder while React loads -->
-    <div id="critical-skeleton">
+    <!-- CRITICAL SKELETON: capa fija por encima de todo mientras carga React. Al ser fija no ocupa
+         sitio en la página: quitarla no mueve nada (antes estaba en el flujo y al ocultarse la página
+         saltaba ~80 px de golpe, CLS 0,56 en móvil). La quita main.tsx tras el primer pintado de React. -->
+    <div id="critical-skeleton" style="position:fixed;inset:0;z-index:9998;background:#121212;overflow:hidden">
       <!-- Navbar skeleton -->
       <div class="navbar-critical">
         <a href="/" title="feelomove+">
@@ -198,15 +200,12 @@
     <!-- React root - skeleton hidden when React mounts -->
     <div id="root"></div>
     
-    <!-- Hide skeleton once React renders -->
+    <!-- Red de seguridad: si el JS no llega a pintar, quitar la capa a los 10 s y dejar ver el HTML estático -->
     <script>
-      // Remove critical skeleton once React hydrates (non-blocking)
-      window.addEventListener('DOMContentLoaded', function() {
-        requestAnimationFrame(function() {
-          var skeleton = document.getElementById('critical-skeleton');
-          if (skeleton) skeleton.style.display = 'none';
-        });
-      });
+      setTimeout(function() {
+        var skeleton = document.getElementById('critical-skeleton');
+        if (skeleton) skeleton.style.display = 'none';
+      }, 10000);
     </script>
     
     

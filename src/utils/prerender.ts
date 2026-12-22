@@ -1,5 +1,6 @@
 // Prerender SEO estático en build (sin servidor).
 import { cityLabel } from "../lib/cityNames";
+import { heroImageUrls } from "../lib/heroImage";
 // Escribe dist/<ruta>/index.html para eventos, artistas y ciudades (ES + EN), copiando el
 // index.html de la app y cambiando <html lang>, <title>, meta description, canonical, hreflang,
 // Open Graph, JSON-LD y un contenido visible dentro de #root (H1, fecha, sala, precio, enlaces).
@@ -45,6 +46,8 @@ interface EventInfo {
   date: string | null;
   minPrice: number | null;
   image: string | null;
+  /** Foto móvil de la ficha (misma URL que Producto.tsx) */
+  heroMobile: string | null;
   titleEs: string;
   descEs: string;
   soldOut: boolean;
@@ -106,6 +109,8 @@ interface PageSpec {
   bodyHtml: string;
   canonicalEs?: string | null;
   robots?: string;
+  /** Foto principal en móvil: preload en el <head> para que baje junto con el HTML */
+  preloadMobileImage?: string | null;
 }
 
 // La cabecera fija de index.html (fallback SEO y esqueleto) viene en inglés y la traduce un
@@ -152,6 +157,9 @@ function renderPage(template: string, p: PageSpec): string {
       ? `<script type="application/ld+json" data-rh="true">${JSON.stringify(p.jsonLd).replace(/</g, "\\u003c")}</script>`
       : "",
     p.robots ? `<meta name="robots" content="${esc(p.robots)}" data-rh="true">` : "",
+    p.preloadMobileImage
+      ? `<link rel="preload" as="image" href="${esc(p.preloadMobileImage)}" fetchpriority="high" media="(max-width: 639px)">`
+      : "",
     `<meta name="prerendered" content="true">`,
   ]
     .filter(Boolean)
@@ -262,7 +270,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
 
   const evRows = await fetchAll((a, b) => supabase
     .from("tm_tbl_events")
-    .select("slug,sold_out,seats_available,cancelled,venue_address,venue_country,created_at")
+    .select("slug,sold_out,seats_available,cancelled,venue_address,venue_country,created_at,image_standard_url,image_large_url")
     .gte("event_date", nowIso)
     .order("slug", { ascending: true })
     .range(a, b));
@@ -283,6 +291,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
         date: r.event_date,
         minPrice: am.hasPrice && am.minPrice ? Number(am.minPrice) : null,
         image: r.og_image,
+        heroMobile: heroImageUrls(ev.image_standard_url, ev.image_large_url).mobileSrc,
         titleEs: r.og_title || `Entradas ${r.name}`,
         descEs: r.meta_description || "",
         soldOut: ev.sold_out === true || ev.seats_available === false,
@@ -457,6 +466,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
           title,
           description,
           image: e.image,
+          preloadMobileImage: e.heroMobile,
           ogType: "event",
           jsonLd,
           bodyHtml: body,
@@ -490,7 +500,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     for (const r of pastRows) {
       const ev: EventInfo = {
         slug: r.slug, isFestival: r.event_type === "festival", name: r.name || r.slug, artist: r.primary_attraction_name || r.name || "",
-        city: r.venue_city || "", venue: r.venue_name || "", date: r.event_date, minPrice: null, image: null, titleEs: "", descEs: "",
+        city: r.venue_city || "", venue: r.venue_name || "", date: r.event_date, minPrice: null, image: null, heroMobile: null, titleEs: "", descEs: "",
         soldOut: false, cancelled: false, address: null, country: "", canonical: null, createdAt: null,
       };
       const upcoming = byArtist.get(slugify(ev.artist)) || [];

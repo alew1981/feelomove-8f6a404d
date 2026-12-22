@@ -11,6 +11,7 @@ import { useSlugNormalization, isVipSlug, isServiceSlug } from "@/hooks/useSlugN
 import { useEventHotels } from "@/hooks/useEventHotels";
 import HotelUpliftBlock, { useHotelUplift } from "@/components/HotelUpliftBlock";
 import TourCompare from "@/components/TourCompare";
+import { heroImageUrls as heroImageUrls_ } from "@/lib/heroImage";
 import { upliftCopy } from "@/lib/hotelUplift";
 import { usePageTracking } from "@/hooks/usePageTracking";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -497,7 +498,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
     return !!d && !String(d).startsWith("9999") && new Date(d) < new Date();
   })();
 
-  const { data: artistOtherCities } = useQuery({
+  const { data: artistOtherCities, isLoading: artistOtherCitiesLoading } = useQuery({
     queryKey: ["artist-other-cities", artistForSearch, currentCity, eventIsPast],
     queryFn: async () => {
       if (!artistForSearch) return [];
@@ -636,57 +637,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
   // ⚡ OPTIMIZACIÓN CRÍTICA #7: URLs RESPONSIVE PARA HERO IMAGE (LCP)
   // En MÓVIL: NO cargar imagen hero para mejor LCP
   // En DESKTOP: Cargar imagen con ImageKit CDN para optimización automática
-  const heroImageUrls = useMemo(() => {
-    // Priorizar image_standard_url (más liviana) sobre image_large_url
-    const rawUrl = eventDetails?.image_standard_url || (eventDetails as any)?.image_large_url || "/placeholder.svg";
-
-    // Si es placeholder, retornar directo
-    if (rawUrl === "/placeholder.svg" || rawUrl.startsWith("/")) {
-      return { src: rawUrl, srcSet: "", showOnMobile: false, mobileSrc: null as string | null };
-    }
-
-    // PASO 1: Normalizar URL de Ticketmaster a formato óptimo
-    let normalizedUrl = rawUrl;
-    const ticketmasterSuffixes = [
-      "_CUSTOM.jpg",
-      "_SOURCE.jpg",
-      "_RECOMENDATION.jpg",
-      "_TABLET_LANDSCAPE_LARGE_16_9.jpg",
-      "_TABLET_LANDSCAPE_3_2.jpg",
-    ];
-
-    for (const suffix of ticketmasterSuffixes) {
-      if (normalizedUrl.includes(suffix)) {
-        normalizedUrl = normalizedUrl.replace(suffix, "_TABLET_LANDSCAPE_16_9.jpg");
-        break;
-      }
-    }
-
-    // PASO 2: Generar URLs para DESKTOP ONLY usando ImageKit CDN
-    // Mobile NO carga imagen para LCP óptimo
-    const IMAGEKIT_ENDPOINT = "https://ik.imagekit.io/feelomove";
-    
-    // Extract path from Ticketmaster URL: https://s1.ticketm.net/dam/... → /dam/...
-    const createUrl = (width: number, quality: number = 70) => {
-      try {
-        const urlObj = new URL(normalizedUrl);
-        const path = urlObj.pathname; // e.g., /dam/a/79f/...
-        const transformations = `tr:w-${width},q-${quality},f-auto`;
-        return `${IMAGEKIT_ENDPOINT}/${transformations}${path}`;
-      } catch {
-        // Fallback to original URL if parsing fails
-        return normalizedUrl;
-      }
-    };
-
-    // Desktop/tablet: srcSet completo. Móvil: una sola imagen pequeña (480px, q60) para no penalizar el LCP.
-    return {
-      mobileSrc: createUrl(480, 60),
-      src: createUrl(640, 70), // Tablet-optimized default
-      srcSet: `${createUrl(640, 70)} 640w, ${createUrl(800, 70)} 800w, ${createUrl(1200, 70)} 1200w`,
-      showOnMobile: false, // Flag para ocultar en mobile
-    };
-  }, [eventDetails?.image_standard_url, (eventDetails as any)?.image_large_url, eventDetails?.event_id]);
+  const heroImageUrls = useMemo(
+    () => heroImageUrls_(eventDetails?.image_standard_url, (eventDetails as any)?.image_large_url),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [eventDetails?.image_standard_url, (eventDetails as any)?.image_large_url, eventDetails?.event_id]);
 
   const prevEventIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -1613,6 +1567,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
               {/* === UNAVAILABLE LAYOUT: Hotels first, then tickets === */}
               {isUnavailable ? (
                 <>
+                  {/* Hueco reservado mientras llegan las otras fechas: si aparecen de golpe empujan la ficha hacia abajo */}
+                  {artistOtherCitiesLoading && !!artistForSearch && (
+                    <div aria-hidden className="mb-2 h-[132px] rounded-2xl border-2 border-accent/30 bg-accent/5 animate-pulse" />
+                  )}
                   {/* Otras fechas disponibles del artista: primer bloque en eventos no disponibles */}
                   {artistOtherCities && artistOtherCities.length > 0 && (
                     <section className="mb-2 rounded-2xl border-2 border-accent bg-accent/10 p-4 sm:p-6">
