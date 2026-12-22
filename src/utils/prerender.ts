@@ -601,7 +601,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
               .map((r: any) => {
                 const city = lang === "es" ? r.ciudad_es || r.ciudad : r.ciudad;
                 const href = lang === "es" ? `/conciertos/${r.slug}` : `/en/tickets/${r.slug}`;
-                return `<li><a href="${href}">${esc(city)}</a> (${esc(String(r.primera_fecha).slice(0, 10))}): ${eur(r.total_pp)} · ${lang === "es" ? "entrada desde" : "ticket from"} ${eur(r.entrada_min)} · ${lang === "es" ? "habitación" : "room"} ${eur(r.hotel_mediana_1n)}</li>`;
+                return `<li><a href="${href}">${esc(city)}</a> (${esc(new Date(r.primera_fecha).toLocaleDateString(lang === "es" ? "es-ES" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Madrid" }).replace(/\./g, ""))}): ${eur(r.total_pp)} · ${lang === "es" ? "entrada desde" : "ticket from"} ${eur(r.entrada_min)} · ${lang === "es" ? "habitación" : "room"} ${eur(r.hotel_mediana_1n)}</li>`;
               })
               .join("") +
             `</ul>` +

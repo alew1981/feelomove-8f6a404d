@@ -34,9 +34,15 @@ const ES: Record<string, string> = {
   paris: "París",
 };
 
-/** Nombre de ciudad para enseñar: en español usa el nombre en español si lo hay */
+/** Ciudades españolas cuyo nombre en inglés es distinto (la BD las guarda en español) */
+const EN: Record<string, string> = {
+  sevilla: "Seville",
+};
+
+/** Nombre de ciudad para enseñar en el idioma de la página, si hay traducción */
 export function cityLabel(name: string | null | undefined, locale: string = "es"): string {
   const n = (name || "").trim();
-  if (!n || locale !== "es") return n;
-  return ES[n.toLowerCase()] ?? n;
+  if (!n) return n;
+  const map = locale === "es" ? ES : locale === "en" ? EN : null;
+  return (map && map[n.toLowerCase()]) ?? n;
 }
