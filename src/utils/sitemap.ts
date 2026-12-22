@@ -170,6 +170,32 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
       .map((r) => slugify(String(r.additional_metadata?.artist || r.name || "")))
       .filter(Boolean),
   );
+  // lastmod del artista = lo más reciente entre su última fecha nueva en la web y su texto propio
+  // (ficha de artista o gira europea). Sin lastmod, Google no volvía a rastrear las fichas tras
+  // ponerles texto (Karol G sin rastrear desde agosto, Olivia Rodrigo desconocida a 22/12).
+  const artistLastmod = new Map<string, string>();
+  const bump = (key: string, d: string | undefined) => {
+    if (!key || !d) return;
+    const day = d.slice(0, 10) <= today ? d.slice(0, 10) : today;
+    const prev = artistLastmod.get(key);
+    if (!prev || day > prev) artistLastmod.set(key, day);
+  };
+  for (const r of metaRows) {
+    if (!r.slug || isVipSlug(r.slug)) continue;
+    bump(slugify(String(r.additional_metadata?.artist || r.name || "")), createdBySlug.get(r.slug));
+  }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: ac } = await (supabase as any).from("tm_tbl_artist_content").select("artist_slug, generated_at");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const r of ac || []) bump(String(r.artist_slug || ""), r.generated_at ? String(r.generated_at) : undefined);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: tc } = await (supabase as any).from("tm_tbl_tour_content").select("artist_slug, updated_at");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const r of tc || []) bump(String(r.artist_slug || ""), r.updated_at ? String(r.updated_at) : undefined);
+  } catch (e) {
+    console.warn("Sin fechas de contenido de artista:", e);
+  }
   const artists = await fetchAll((a, b) => supabase
     .from("mv_attractions")
     .select("attraction_slug, attraction_name")
@@ -182,8 +208,13 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
   if (artists) {
     artists.forEach((artist) => {
       if (artist.attraction_slug && (eventArtistKeys.has(slugify(artist.attraction_name || "")) || eventArtistKeys.has(artist.attraction_slug))) {
-        artistUrlsEs.push({ loc: `${baseUrl}/conciertos/${artist.attraction_slug}`, changefreq: 'weekly', priority: 0.7 });
-        artistUrlsEn.push({ loc: `${baseUrl}/en/tickets/${artist.attraction_slug}`, changefreq: 'weekly', priority: 0.7 });
+        const lastmod = artistLastmod.get(artist.attraction_slug) || artistLastmod.get(slugify(artist.attraction_name || ""));
+        const es = { loc: `${baseUrl}/conciertos/${artist.attraction_slug}`, lastmod, changefreq: 'weekly' as const, priority: 0.7 };
+        const en = { loc: `${baseUrl}/en/tickets/${artist.attraction_slug}`, lastmod, changefreq: 'weekly' as const, priority: 0.7 };
+        artistUrlsEs.push(es);
+        artistUrlsEn.push(en);
+        // Fichas de artista con texto o fechas nuevas en los últimos 14 días también van a sitemap-new.xml
+        if (lastmod && lastmod >= newSince) newUrls.push(es, en);
       }
     });
   }
