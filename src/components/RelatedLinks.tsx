@@ -226,7 +226,7 @@ export const RelatedLinks = ({ slug, type, currentCity, currentGenre }: RelatedL
           // For genres where mv_genres_cards has no image (e.g. "Latino"), fallback to known storage assets.
           const imageFallbackByGenreName: Record<string, string> = {
             latino:
-              'https://wcyjuytpxxqailtixept.supabase.co/storage/v1/object/sign/Generos/world.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV8wZDZlYWM3Mi05NWIwLTQ2MDItYTZiNC01NWRmY2U1YmUyMWIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJHZW5lcm9zL3dvcmxkLmpwZyIsImlhdCI6MTc2NTg4NjQwOCwiZXhwIjoxNzk3NDIyNDA4fQ.d_WNdfAS3PGVb59oyezVR7-QZMm2hQBnAY1HM9nuR2k'
+              'https://wcyjuytpxxqailtixept.supabase.co/storage/v1/object/sign/Generos/world.jpg?token=eyJraWQiOiIwZDZlYWM3Mi05NWIwLTQ2MDItYTZiNC01NWRmY2U1YmUyMWIiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJHZW5lcm9zL3dvcmxkLmpwZyIsInNjb3BlIjoiZG93bmxvYWQiLCJpYXQiOjE3OTc5MjI2MDcsImV4cCI6MjExMzI4MjYwN30.4T2B0DuGDz6Mehn0SbWLxtSNcsp-1alCITJBXKWa7zc'
           };
 
           setFallbackGenres(
