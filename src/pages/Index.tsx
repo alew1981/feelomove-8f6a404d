@@ -19,9 +19,20 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 import { justAnnouncedSince, spainPriority } from "@/lib/justAnnounced";
 import { useDemandWeights } from "@/hooks/useDemandWeights";
+import { cityLabel } from "@/lib/cityNames";
 
 // Featured cities for display order
 const FEATURED_CITIES = ['Barcelona', 'Madrid', 'Valencia', 'Sevilla'];
+// A failed or slow query retries before the page gives up, and then offers a retry
+// instead of saying there are no events.
+const HOME_RETRY = { retry: 3, retryDelay: (attempt: number) => Math.min(1000 * 2 ** attempt, 8000) };
+// Fallback filter if there is no tour content: names that are not artists
+const HOME_NON_ARTIST_PATTERN = '(parking|fast track|koncert|park lane|premium|lounge|upgrade)';
+// A broken photo leaves the card's dark gradient instead of the browser's broken-image icon
+const hideBrokenImage = (e: React.SyntheticEvent<HTMLImageElement>) => {
+  e.currentTarget.style.visibility = 'hidden';
+};
+
 const Index = () => {
   const { t, localePath, locale } = useTranslation();
   // Fetch featured events - newest by creation date from both concerts and festivals
@@ -75,12 +86,12 @@ const Index = () => {
   });
 
   // Fetch concerts - ordered by newest first (created_at descending)
-  const { data: concerts = [], isLoading: loadingConcerts } = useQuery({
+  const { data: concerts = [], isLoading: loadingConcerts, isError: concertsError, refetch: refetchConcerts } = useQuery({
     queryKey: ["home-concerts-newest"],
     queryFn: async () => {
       const supabase = await getSupabase();
       // First get the newest event IDs from tm_tbl_events
-      const { data: newestEvents } = await supabase
+      const { data: newestEvents, error: newestError } = await supabase
         .from('tm_tbl_events')
         .select('id')
         .neq('event_type', 'festival')
@@ -89,14 +100,16 @@ const Index = () => {
         .gte('event_date', new Date().toISOString())
         .order('created_at', { ascending: false })
         .limit(50);
+      if (newestError) throw newestError;
       
       if (!newestEvents?.length) return [];
       
       // Then fetch the card data for these IDs
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('mv_concerts_cards')
         .select('*').not("name", "imatch", NON_CONCERT_PATTERN)
         .in('id', newestEvents.map(e => e.id));
+      if (error) throw error;
       
       // Maintain the order from tm_tbl_events (newest first)
       const idOrder = newestEvents.map(e => e.id);
@@ -104,16 +117,17 @@ const Index = () => {
         idOrder.indexOf(a.id) - idOrder.indexOf(b.id)
       );
     },
+    ...HOME_RETRY,
     staleTime: 5 * 60 * 1000,
   });
 
   // Fetch festivals - ordered by newest first (created_at descending)
-  const { data: festivals = [], isLoading: loadingFestivals } = useQuery({
+  const { data: festivals = [], isLoading: loadingFestivals, isError: festivalsError, refetch: refetchFestivals } = useQuery({
     queryKey: ["home-festivals-newest"],
     queryFn: async () => {
       const supabase = await getSupabase();
       // First get the newest festival IDs from tm_tbl_events
-      const { data: newestFestivals } = await supabase
+      const { data: newestFestivals, error: newestError } = await supabase
         .from('tm_tbl_events')
         .select('id')
         .eq('event_type', 'festival')
@@ -122,14 +136,16 @@ const Index = () => {
         .gte('event_date', new Date().toISOString())
         .order('created_at', { ascending: false })
         .limit(20);
+      if (newestError) throw newestError;
       
       if (!newestFestivals?.length) return [];
       
       // Then fetch the card data for these IDs
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('mv_festivals_cards')
         .select('*').not("name", "imatch", NON_CONCERT_PATTERN)
         .in('id', newestFestivals.map(e => e.id));
+      if (error) throw error;
       
       // Maintain the order from tm_tbl_events (newest first)
       const idOrder = newestFestivals.map(e => e.id);
@@ -137,47 +153,52 @@ const Index = () => {
         idOrder.indexOf(a.id) - idOrder.indexOf(b.id)
       );
     },
+    ...HOME_RETRY,
     staleTime: 5 * 60 * 1000,
   });
 
   // Fetch destinations
   const { data: destinations = [], isLoading: loadingDestinations } = useQuery({
-    queryKey: ["home-destinations"],
+    queryKey: ["home-destinations-es"],
     queryFn: async () => {
-      const supabase = await getSupabase();
-      const { data } = await supabase
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const supabase: any = await getSupabase();
+      const { data, error } = await supabase
         .from('mv_destinations_cards')
         .select('*')
+        .eq('country_code', 'ES')
         .order('event_count', { ascending: false })
         .limit(4);
+      if (error) throw error;
       return data || [];
     },
     staleTime: 5 * 60 * 1000,
   });
 
-  // Fetch artists with graceful MV error handling
+  // Artists on tour: the tours we have content for (tm_tbl_tour_content), not
+  // the biggest mv_attractions rows, which are parkings, fast tracks and venue series.
   const { data: artists = [], isLoading: loadingArtists } = useQuery({
-    queryKey: ["home-artists"],
+    queryKey: ["home-artists-tours"],
     queryFn: async () => {
-      try {
-        const supabase = await getSupabase();
-        const { data, error } = await supabase
-          .from('mv_attractions')
-          .select('*')
-          .order('event_count', { ascending: false })
-          .limit(4);
-        
-        if (error) {
-          console.warn('mv_attractions unavailable (MV may be refreshing):', error.message);
-          return [];
-        }
-        return data || [];
-      } catch (error) {
-        console.warn('Error fetching home artists:', error);
-        return [];
-      }
+      // tm_tbl_tour_content is not in the generated Supabase types yet
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const supabase: any = await getSupabase();
+      const { data: tours, error: toursError } = await supabase
+        .from('tm_tbl_tour_content')
+        .select('artist_slug');
+      if (toursError) throw toursError;
+      const slugs = (tours || []).map((t: any) => t.artist_slug).filter(Boolean);
+      let query = supabase.from('mv_attractions').select('*');
+      query = slugs.length
+        ? query.in('attraction_slug', slugs)
+        : query.not('attraction_name', 'imatch', HOME_NON_ARTIST_PATTERN);
+      const { data, error } = await query
+        .order('event_count', { ascending: false })
+        .limit(4);
+      if (error) throw error;
+      return data || [];
     },
-    retry: 1,
+    ...HOME_RETRY,
     staleTime: 5 * 60 * 1000,
   });
 
@@ -200,28 +221,59 @@ const Index = () => {
     staleTime: 5 * 60 * 1000,
   });
 
+  const { data: cityData, isLoading: loadingCities, isError: citiesError, refetch: refetchCities } = useQuery({
+    queryKey: ["home-city-events"],
+    queryFn: async () => {
+      const supabase = await getSupabase();
+      const now = new Date().toISOString();
+      const results = await Promise.all([
+        ...FEATURED_CITIES.map((city) =>
+          supabase
+            .from('mv_concerts_cards')
+            .select('*').not("name", "imatch", NON_CONCERT_PATTERN)
+            .eq('venue_city', city)
+            .gte('event_date', now)
+            .order('event_date', { ascending: true })
+            .limit(4)
+        ),
+        supabase
+          .from('mv_festivals_cards')
+          .select('*').not("name", "imatch", NON_CONCERT_PATTERN)
+          .in('venue_city', FEATURED_CITIES)
+          .gte('event_date', now)
+          .order('event_date', { ascending: true })
+          .limit(40),
+      ]);
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
+      const festivalRows = results[results.length - 1].data || [];
+      const byCity: Record<string, any[]> = {};
+      FEATURED_CITIES.forEach((city, i) => {
+        byCity[city] = [...(results[i].data || []), ...festivalRows.filter((e: any) => e.venue_city === city)]
+          .sort((a: any, b: any) => String(a.event_date).localeCompare(String(b.event_date)))
+          .slice(0, 4);
+      });
+      return byCity;
+    },
+    ...HOME_RETRY,
+    staleTime: 5 * 60 * 1000,
+  });
+
   const isLoading = loadingConcerts || loadingFestivals || loadingFeatured;
+  const retryNote = (onRetry: () => void) => (
+    <div className="col-span-full flex flex-wrap items-center gap-3 text-muted-foreground">
+      <span>{locale === 'en' ? "We couldn't load these events right now." : 'No hemos podido cargar estos eventos ahora mismo.'}</span>
+      <button type="button" onClick={onRetry} className="font-medium text-foreground underline hover:text-accent">
+        {locale === 'en' ? 'Try again' : 'Reintentar'}
+      </button>
+    </div>
+  );
 
   // All events for city sections
   const allEvents = [...concerts, ...festivals];
 
-  // City events - ensure minimum of 4 events for Valencia and Sevilla
-  const cityEvents: Record<string, any[]> = {};
-  FEATURED_CITIES.forEach(city => {
-    const cityEventsList = allEvents
-      .filter(e => e.venue_city?.toLowerCase() === city.toLowerCase())
-      .slice(0, 4);
-    
-    // If Valencia or Sevilla have fewer than 4 events, fill with other upcoming events
-    if ((city === 'Valencia' || city === 'Sevilla') && cityEventsList.length < 4) {
-      const remaining = allEvents
-        .filter(e => !cityEventsList.includes(e))
-        .slice(0, 4 - cityEventsList.length);
-      cityEvents[city] = [...cityEventsList, ...remaining];
-    } else {
-      cityEvents[city] = cityEventsList;
-    }
-  });
+  // City sections: soonest events of each featured city
+  const cityEvents: Record<string, any[]> = cityData || {};
 
   // Events with hotels
   const eventsWithHotels = allEvents.slice(0, 4);
@@ -306,6 +358,8 @@ const Index = () => {
               festivals.slice(0, 8).map((event: any) => (
                 <EventCard key={event.id} event={event} />
               ))
+            ) : festivalsError ? (
+              retryNote(() => refetchFestivals())
             ) : (
               <p className="text-muted-foreground col-span-4">{t('No hay festivales próximos')}</p>
             )}
@@ -318,7 +372,7 @@ const Index = () => {
             <div className="flex items-center justify-between mb-8">
               <div>
                 <h2 id={`city-${city.toLowerCase()}-heading`} className="text-3xl font-bold mb-2">
-                  {locale === 'en' ? `Concerts & Festivals in ${city}` : `Conciertos y Festivales en ${city}`}
+                  {locale === 'en' ? `Concerts & Festivals in ${cityLabel(city, 'en')}` : `Conciertos y Festivales en ${cityLabel(city)}`}
                 </h2>
                 <p className="text-muted-foreground">
                   {locale === 'en' ? `Tickets and hotels for events in ${city}` : `Entradas y hoteles para eventos en ${city}`}
@@ -329,12 +383,14 @@ const Index = () => {
               </Link>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {isLoading ? (
+              {loadingCities ? (
                 Array.from({ length: 4 }).map((_, i) => <EventCardSkeleton key={i} />)
               ) : cityEvents[city] && cityEvents[city].length > 0 ? (
                 cityEvents[city].map((event: any) => (
                   <EventCard key={event.id} event={event} />
                 ))
+              ) : citiesError ? (
+                retryNote(() => refetchCities())
               ) : (
                 <p className="text-muted-foreground col-span-4">
                   {locale === 'en' ? `No upcoming events in ${city}` : `No hay eventos próximos en ${city}`}
@@ -358,6 +414,8 @@ const Index = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {isLoading ? (
               Array.from({ length: 6 }).map((_, i) => <EventCardSkeleton key={i} />)
+            ) : concertsError && concerts.length === 0 ? (
+              retryNote(() => refetchConcerts())
             ) : (
               concerts.slice(0, 6).map((event: any) => (
                 <EventCard key={event.id} event={event} />
@@ -372,7 +430,7 @@ const Index = () => {
           <div className="flex items-center justify-between mb-8">
             <div>
               <h2 id="hotels-heading" className="text-3xl font-bold mb-2">{t('Hoteles para Festivales y Conciertos')}</h2>
-              <p className="text-muted-foreground">{t('Paquetes de entradas + alojamiento cerca del evento')}</p>
+              <p className="text-muted-foreground">{locale === 'en' ? 'Your ticket and a hotel near the venue, in one place' : 'Tu entrada y un hotel cerca del recinto, en un solo sitio'}</p>
             </div>
             <Link to={localePath("/conciertos")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver paquetes de eventos con hotel')}>
               {t('Ver todos')} →
@@ -381,6 +439,8 @@ const Index = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => <EventCardSkeleton key={i} />)
+            ) : (concertsError || festivalsError) && eventsWithHotels.length === 0 ? (
+              retryNote(() => { refetchConcerts(); refetchFestivals(); })
             ) : (
               eventsWithHotels.map((event: any) => (
                 <EventCard key={event.id} event={event} />
@@ -408,16 +468,17 @@ const Index = () => {
               destinations.map((destination: any) => (
                 <Link
                   key={destination.city_name}
-                  to={`/destinos/${destination.city_slug || encodeURIComponent((destination.city_name || '').toLowerCase().replace(/\s+/g, '-'))}`}
+                  to={localePath(`/destinos/${destination.city_slug || encodeURIComponent((destination.city_name || '').toLowerCase().replace(/\s+/g, '-'))}`)}
                   className="group block"
                 >
                   <Card className="overflow-hidden h-64 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 border-accent/20">
                     <div className="relative h-full" style={{ aspectRatio: '16 / 10' }}>
                       <img
-                        src={getOptimizedCardImage(destination.sample_image_url)}
-                        srcSet={generateCardSrcSet(destination.sample_image_url)}
+                        src={getOptimizedCardImage(destination.sample_image_standard_url || destination.sample_image_url)}
+                        srcSet={generateCardSrcSet(destination.sample_image_standard_url || destination.sample_image_url)}
+                        onError={hideBrokenImage}
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                        alt={`Conciertos y festivales en ${destination.city_name} - ${destination.event_count} eventos disponibles`}
+                        alt={locale === 'en' ? `Concerts and festivals in ${cityLabel(destination.city_name, 'en')}` : `Conciertos y festivales en ${cityLabel(destination.city_name)}`}
                         loading="lazy"
                         width={450}
                         height={281}
@@ -425,9 +486,9 @@ const Index = () => {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
                       <div className="absolute bottom-0 left-0 right-0 p-6">
-                        <h3 className="text-2xl font-bold text-white mb-2">{destination.city_name}</h3>
+                        <h3 className="text-2xl font-bold text-white mb-2">{cityLabel(destination.city_name, locale)}</h3>
                         <Badge className="bg-accent text-accent-foreground">
-                          {destination.event_count} eventos
+                          {destination.event_count} {locale === 'en' ? 'events' : 'eventos'}
                         </Badge>
                       </div>
                     </div>
@@ -455,13 +516,14 @@ const Index = () => {
               artists.map((artist: any) => (
                 <Link
                   key={artist.attraction_id}
-                  to={`/conciertos/${artist.attraction_slug}`}
+                  to={localePath(`/conciertos/${artist.attraction_slug}`)}
                   className="group block"
                 >
                   <Card className="overflow-hidden h-64 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 border-accent/20">
                     <div className="relative h-full">
                       <img
-                        src={artist.sample_image_url || "/placeholder.svg"}
+                        src={artist.sample_image_url || artist.sample_image_standard_url || "/placeholder.svg"}
+                        onError={hideBrokenImage}
                         alt={`${artist.attraction_name} - ${artist.event_count} conciertos en España y Europa`}
                         width={450}
                         height={281}
@@ -473,7 +535,7 @@ const Index = () => {
                       <div className="absolute bottom-0 left-0 right-0 p-6">
                         <h3 className="text-2xl font-bold text-white mb-2">{artist.attraction_name}</h3>
                         <Badge className="bg-accent text-accent-foreground">
-                          {artist.event_count} eventos
+                          {artist.event_count} {locale === 'en' ? 'events' : 'eventos'}
                         </Badge>
                       </div>
                     </div>
@@ -509,6 +571,7 @@ const Index = () => {
                       {genre.sample_image_url ? (
                         <img
                           src={genre.sample_image_url}
+                          onError={hideBrokenImage}
                           alt={`Eventos de ${genre.genre_name} - ${genre.event_count} conciertos y festivales`}
                           loading="lazy"
                           width={400}
@@ -521,7 +584,7 @@ const Index = () => {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
                       <div className="absolute bottom-0 left-0 right-0 p-6">
                         <h3 className="text-xl font-bold text-white mb-1">{genre.genre_name}</h3>
-                        <p className="text-white/80 text-sm">{genre.event_count} eventos</p>
+                        <p className="text-white/80 text-sm">{genre.event_count} {locale === 'en' ? 'events' : 'eventos'}</p>
                       </div>
                     </div>
                   </Card>
@@ -553,7 +616,7 @@ const Index = () => {
               <p>
                 Desde la reserva de <strong>hoteles para festivales</strong> hasta soluciones personalizadas de 
                 <strong> transporte para conciertos</strong>, en FEELOMOVE+ trabajamos para que la movilidad sea sostenible, 
-                segura y puntual. Descubre la forma más inteligente de viajar a tus eventos musicales favoritos en 2025.
+                segura y puntual. Descubre la forma más inteligente de viajar a tus eventos musicales favoritos.
               </p>
             </div>
           </div>

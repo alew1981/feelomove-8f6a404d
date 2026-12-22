@@ -275,7 +275,7 @@ const Footer = () => {
         </div>
 
         <div className="border-t-2 border-border pt-8 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-muted-foreground">
-          <p>&copy; 2024 <span className="font-semibold text-foreground">feelomove<span className="text-accent">+</span></span>. {t('Todos los derechos reservados.')}</p>
+          <p>&copy; {new Date().getFullYear()} <span className="font-semibold text-foreground">feelomove<span className="text-accent">+</span></span>. {t('Todos los derechos reservados.')}</p>
           <div className="flex items-center gap-4">
             <a 
               href="https://www.instagram.com/feelomove/" 

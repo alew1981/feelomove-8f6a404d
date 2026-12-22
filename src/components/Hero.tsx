@@ -415,7 +415,7 @@ const Hero = () => {
             </div>
             <div className="text-left">
               <span className="font-bold text-base block">{t('Elige entradas + hotel')}</span>
-              <span className="text-sm text-white/70">{t('Paquetes todo incluido')}</span>
+              <span className="text-sm text-white/70">{t('Reserva hotel cerca del recinto')}</span>
             </div>
           </div>
           
