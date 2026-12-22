@@ -34,6 +34,15 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>
 );
 
+// Quitar la capa de carga de index.html cuando React ya ha pintado (dos frames: el primero aplica el
+// commit, el segundo ya está en pantalla). Es una capa fija, así que quitarla no mueve la página.
+requestAnimationFrame(() =>
+  requestAnimationFrame(() => {
+    const skeleton = document.getElementById("critical-skeleton");
+    if (skeleton) skeleton.style.display = "none";
+  }),
+);
+
 // Analítica (GTM) según el consentimiento de cookies
 initAnalytics();
 
