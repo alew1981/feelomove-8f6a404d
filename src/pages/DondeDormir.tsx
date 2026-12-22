@@ -1,3 +1,4 @@
+import { cityLabel } from "@/lib/cityNames";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { MapPin, Star, Ticket, ExternalLink } from "lucide-react";
@@ -151,7 +152,7 @@ const DondeDormir = () => {
                 <MapPin className="h-4 w-4 mt-1 shrink-0" aria-hidden />
                 <span>
                   {when}
-                  {ev.recinto ? ` · ${ev.recinto}` : ""} · {ev.ciudad}
+                  {ev.recinto ? ` · ${ev.recinto}` : ""} · {cityLabel(ev.ciudad, lang)}
                 </span>
               </p>
 

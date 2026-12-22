@@ -301,23 +301,10 @@ const Breadcrumbs = ({ items: customItems, injectJsonLd = true }: BreadcrumbsPro
         .eq("event_slug", productSlug)
         .maybeSingle();
       
+      // Not an event (e.g. an artist page under /conciertos/<slug>): no extra lookup.
+      // The old fallback asked lovable_mv_event_product_page, which no longer exists (404 on every visit).
       if (error || !data) {
-        // Fallback to generic view
-        const { data: fallbackData } = await (supabase
-          .from("lovable_mv_event_product_page" as any)
-          .select(`
-            event_name, 
-            event_slug,
-            primary_subcategory_name, 
-            primary_category_name, 
-            primary_attraction_name,
-            primary_attraction_id,
-            venue_city,
-            event_type
-          `) as any)
-          .eq("event_slug", productSlug)
-          .maybeSingle();
-        return fallbackData;
+        return null;
       }
       return data;
     },
