@@ -15,6 +15,7 @@ import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf, monthLabel } from "..
 import { isNonConcert } from "../lib/nonConcert";
 import { justAnnouncedSince, pickJustAnnounced } from "../lib/justAnnounced";
 import { COMPLIANCE } from "../config/compliance";
+import { FESTIVALS_SPAIN_FAQ, FESTIVALS_SPAIN_INTRO, FESTIVALS_SPAIN_PATH, FESTIVALS_SPAIN_SEO, fetchFestivalCards, festivalDates, festivalsSpainJsonLd } from "../lib/festivalsSpain";
 import { type PresaleRow, groupPresales, saleLabel, stopsText, eventHref, PRESALES_PATH } from "../lib/presales";
 import { type ExtEvent, type ExtEventContent, type ExtEventHotel, extEventPath, pick, pickFaq, paragraphs, dateRange, saleHost, hotelNightPrice, extEventJsonLd, sortByDistance } from "../lib/extEvents";
 
@@ -112,6 +113,8 @@ interface PageSpec {
   bodyHtml: string;
   canonicalEs?: string | null;
   robots?: string;
+  /** Page that only exists in English: no "es" alternate, x-default = EN */
+  enOnly?: boolean;
   /** Foto principal en móvil: preload en el <head> para que baje junto con el HTML */
   preloadMobileImage?: string | null;
 }
@@ -143,9 +146,9 @@ function renderPage(template: string, p: PageSpec): string {
   const canonical = p.lang === "es" && p.canonicalEs ? p.canonicalEs : `${BASE}${path}`;
   const head = [
     `<link rel="canonical" href="${esc(canonical)}" data-rh="true">`,
-    `<link rel="alternate" hreflang="es" href="${esc(BASE + p.pathEs)}" data-rh="true">`,
+    ...(p.enOnly ? [] : [`<link rel="alternate" hreflang="es" href="${esc(BASE + p.pathEs)}" data-rh="true">`]),
     `<link rel="alternate" hreflang="en" href="${esc(BASE + p.pathEn)}" data-rh="true">`,
-    `<link rel="alternate" hreflang="x-default" href="${esc(BASE + p.pathEs)}" data-rh="true">`,
+    `<link rel="alternate" hreflang="x-default" href="${esc(BASE + (p.enOnly ? p.pathEn : p.pathEs))}" data-rh="true">`,
     `<meta property="og:title" content="${esc(p.title)}" data-rh="true">`,
     `<meta property="og:description" content="${esc(p.description)}" data-rh="true">`,
     `<meta property="og:url" content="${esc(canonical)}" data-rh="true">`,
@@ -910,6 +913,38 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     console.warn("⚠️ Prerender: sin página de preventas", e);
   }
 
+  // ---------- Festivals in Spain (solo EN) ----------
+  try {
+    const cards = await fetchFestivalCards(supabase);
+    const items = cards
+      .map(
+        (c) =>
+          `<li><h2><a href="${c.href}">${esc(c.name)}</a></h2><p>${esc(festivalDates(c.start, c.end))} · ${esc(c.city)} · ${esc(c.genre)}</p><p>Nearest airport: ${esc(c.airport)}</p>${c.hotelFrom ? `<p>Hotels from ${fmtPrice(c.hotelFrom, "en")} a night</p>` : ""}</li>`,
+      )
+      .join("");
+    const faq = FESTIVALS_SPAIN_FAQ.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("");
+    const body = box(
+      `<nav><a href="/en">Home</a> · <a href="/en/festivals">Festivals</a></nav>` +
+        `<h1>${esc(FESTIVALS_SPAIN_SEO.h1)}</h1><p>${esc(FESTIVALS_SPAIN_INTRO)}</p><ul>${items}</ul>` +
+        `<h2>Frequently asked questions</h2>${faq}`,
+    );
+    put(
+      FESTIVALS_SPAIN_PATH,
+      renderPage(template, {
+        pathEs: FESTIVALS_SPAIN_PATH,
+        pathEn: FESTIVALS_SPAIN_PATH,
+        lang: "en",
+        enOnly: true,
+        title: FESTIVALS_SPAIN_SEO.title,
+        description: FESTIVALS_SPAIN_SEO.description,
+        jsonLd: cards.length ? (festivalsSpainJsonLd(cards, BASE) as Record<string, unknown>) : null,
+        bodyHtml: body,
+      }),
+    );
+  } catch (e) {
+    console.warn("⚠️ Prerender: sin Festivals in Spain", e);
+  }
+
   // ---------- Listados principales ----------
   const concerts = listed.filter((e) => !e.isFestival);
   const fests = listed.filter((e) => e.isFestival);
@@ -928,7 +963,8 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   ];
   for (const [pathEs, pathEn, lang, title, description, list] of hubs) {
     const body = box(
-      `<h1>${esc(title.split(" – ")[0])}</h1><p>${esc(description)}</p>` + eventList(list, lang, 500) + extLinks(lang, pathEs === "/festivales"),
+      `<h1>${esc(title.split(" – ")[0])}</h1><p>${esc(description)}</p>` + eventList(list, lang, 500) + extLinks(lang, pathEs === "/festivales") +
+        (lang === "en" && pathEs === "/festivales" ? `<p><a href="${FESTIVALS_SPAIN_PATH}">${esc(FESTIVALS_SPAIN_SEO.h1)}</a></p>` : ""),
     );
     put(lang === "es" ? pathEs : pathEn, renderPage(template, { pathEs, pathEn, lang, title, description, bodyHtml: body }));
   }
@@ -955,7 +991,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     ["/destinos", "/en/destinations", "en", "Destinations: Concerts and Festivals by City – Tickets + Hotel | FEELOMOVE+", `Concerts and festivals in ${cityLinks.length} cities in Spain and Europe. ${T.en.hotel}`, cityUl("en", 400)],
     ["/about", "/en/about", "es", "Quiénes somos – FEELOMOVE+", "FEELOMOVE+ reúne entradas para conciertos y festivales en España y Europa y hoteles cerca del recinto, para que solo pienses en disfrutar.", ""],
     ["/about", "/en/about", "en", "About us – FEELOMOVE+", "FEELOMOVE+ brings together concert and festival tickets in Spain and Europe with hotels near the venue, so you only have to enjoy the show.", ""],
-    ["/", "/en", "en", "FEELOMOVE+ | Concert & Festival Tickets + Hotels in Spain and Europe", `${listed.length} upcoming concerts and festivals in Spain and Europe. ${T.en.hotel}`, justAnnouncedHtml(listed, "en", "Just announced") + `<h2>${T.en.upcoming}</h2>` + eventList(listed, "en", 100)],
+    ["/", "/en", "en", "FEELOMOVE+ | Concert & Festival Tickets + Hotels in Spain and Europe", `${listed.length} upcoming concerts and festivals in Spain and Europe. ${T.en.hotel}`, justAnnouncedHtml(listed, "en", "Just announced") + `<p><a href="${FESTIVALS_SPAIN_PATH}">${esc(FESTIVALS_SPAIN_SEO.h1)}</a></p><h2>${T.en.upcoming}</h2>` + eventList(listed, "en", 100)],
   ];
   for (const [pathEs, pathEn, lang, title, description, extra] of fixed) {
     const t = T[lang];

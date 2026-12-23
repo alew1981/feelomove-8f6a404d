@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { SEASON } from "@/lib/season";
 import { cleanFestivalName } from "@/lib/festivalName";
 import { isNonConcert } from "@/lib/nonConcert";
@@ -550,6 +551,12 @@ const Festivales = () => {
             <h1 className="text-xl font-bold text-foreground">{t("Festivales en España y Europa")}</h1>
             <p className="text-sm text-muted-foreground">{totalCount} {t("festivales disponibles")}</p>
           </div>
+
+          {locale === 'en' && (
+            <Link to="/en/festivals-in-spain-2027" className="block mb-4 rounded-2xl bg-muted px-4 py-3 text-sm font-bold hover:underline">
+              Coming to Spain? See all the big festivals in Spain 2027, with dates, airports and hotels →
+            </Link>
+          )}
 
           {/* Desktop H2 */}
           <h2 className="hidden md:block text-2xl font-semibold text-foreground mt-6 mb-4">

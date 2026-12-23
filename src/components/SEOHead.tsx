@@ -31,6 +31,8 @@ interface SEOHeadProps {
   isVipEvent?: boolean;
   /** Artist name for VIP title formatting */
   artistName?: string;
+  /** Page that only exists in English: no "es" alternate, x-default points to the EN URL */
+  enOnly?: boolean;
 }
 
 // Parameters that should trigger noindex
@@ -293,7 +295,8 @@ export const SEOHead = ({
   noindexNoFollow = false,
   noindexFollow = false,
   isVipEvent = false,
-  artistName
+  artistName,
+  enOnly = false
 }: SEOHeadProps) => {
   const location = useLocation();
   const { locale } = useLanguage();
@@ -418,9 +421,9 @@ export const SEOHead = ({
       {fullCanonical && <link rel="canonical" href={fullCanonical} />}
       
       {/* CRITICAL i18n: Hreflang tags - bidirectional + x-default */}
-      <link rel="alternate" hrefLang="es" href={esUrl} />
+      {!enOnly && <link rel="alternate" hrefLang="es" href={esUrl} />}
       <link rel="alternate" hrefLang="en" href={enUrl} />
-      <link rel="alternate" hrefLang="x-default" href={esUrl} />
+      <link rel="alternate" hrefLang="x-default" href={enOnly ? enUrl : esUrl} />
       
       {/* Open Graph / Facebook - Optimized 1200x630 */}
       <meta property="og:type" content={ogType} />

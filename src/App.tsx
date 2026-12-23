@@ -24,6 +24,7 @@ const Destinos = lazy(() => import("./pages/Destinos"));
 const DestinoDetalle = lazy(() => import("./pages/DestinoDetalle"));
 const Preventas = lazy(() => import("./pages/Preventas"));
 const DondeDormir = lazy(() => import("./pages/DondeDormir"));
+const FestivalsSpain = lazy(() => import("./pages/FestivalsSpain"));
 const DestinoMes = lazy(() => import("./pages/DestinoDetalle").then((m) => ({ default: m.DestinoMes })));
 const PaisDetalle = lazy(() => import("./pages/PaisDetalle"));
 const Generos = lazy(() => import("./pages/Musica"));
@@ -296,6 +297,9 @@ const App = () => (
                 <Route path="/en/country/:pais" element={<PaisDetalle />} />
                 <Route path="/en/artists" element={<Artistas />} />
                 <Route path="/en/where-to-stay/:slug" element={<DondeDormir />} />
+                <Route path="/en/festivals-in-spain-2027" element={<FestivalsSpain />} />
+                {/* EN-only page: the ES switch lands on the Spanish festivals list */}
+                <Route path="/festivals-in-spain-2027" element={<Navigate to="/festivales" replace />} />
                 <Route path="/en/presales" element={<Preventas />} />
                 <Route path="/en/favorites" element={<Favoritos />} />
                 <Route path="/en/ticket-and-hotel" element={<Navigate to="/en/tickets" replace />} />
