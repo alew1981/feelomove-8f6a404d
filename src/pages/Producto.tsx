@@ -10,6 +10,7 @@ import { useEventData } from "@/hooks/useEventData";
 import { useSlugNormalization, isVipSlug, isServiceSlug } from "@/hooks/useSlugNormalization";
 import { useEventHotels } from "@/hooks/useEventHotels";
 import HotelUpliftBlock, { useHotelUplift } from "@/components/HotelUpliftBlock";
+import VenueTravelBlock from "@/components/VenueTravelBlock";
 import TourCompare from "@/components/TourCompare";
 import { heroImageUrls as heroImageUrls_ } from "@/lib/heroImage";
 import { upliftCopy } from "@/lib/hotelUplift";
@@ -1628,6 +1629,13 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   {/* Hotels block — promoted to first position (no en eventos ya celebrados) */}
                   {!eventIsPast && (eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
                     <div id="hotels-section" className="scroll-mt-32">
+                      {!isServiceEvent && locale === 'en' && !eventIsPast && (
+                        <VenueTravelBlock
+                          eventId={eventDetails.event_id}
+                          minTicket={isEventAvailable && !isUnavailable ? Number(minPrice) : null}
+                          minRoom={minHotelPrice && minHotelPrice < Infinity ? minHotelPrice : null}
+                        />
+                      )}
                       {!isServiceEvent && <HotelUpliftBlock eventId={eventDetails.event_id} row={hotelUplift} availableHotels={hotels.length} lang={locale === 'en' ? 'en' : 'es'} />}
                       <div className="mb-6">
                         <div className="flex items-center gap-3 mb-4">
@@ -1926,6 +1934,13 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
                   {(eventDetails?.venue_city || (eventDetails?.venue_latitude && eventDetails?.venue_longitude)) && (
                     <div id="hotels-section" className="scroll-mt-32">
+                      {!isServiceEvent && locale === 'en' && !eventIsPast && (
+                        <VenueTravelBlock
+                          eventId={eventDetails.event_id}
+                          minTicket={isEventAvailable && !isUnavailable ? Number(minPrice) : null}
+                          minRoom={minHotelPrice && minHotelPrice < Infinity ? minHotelPrice : null}
+                        />
+                      )}
                       {!isServiceEvent && <HotelUpliftBlock eventId={eventDetails.event_id} row={hotelUplift} availableHotels={hotels.length} lang={locale === 'en' ? 'en' : 'es'} />}
                       <div id="hotels-list" className="scroll-mt-32" />
                       <Suspense fallback={<HotelsSkeleton />}>
