@@ -257,6 +257,12 @@ const DondeDormir = () => {
                 </section>
               )}
 
+              {lang === "en" && ev.tipo === "festival" && (
+                <p className="mb-8">
+                  <Link to="/en/festivals-in-spain-2027" className="font-bold underline">All music festivals in Spain 2027 →</Link>
+                </p>
+              )}
+
               {faq.length > 0 && (
                 <section className="mb-8">
                   <h2 className="text-xl font-black mb-3">{t.faq}</h2>

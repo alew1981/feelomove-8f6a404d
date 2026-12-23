@@ -277,6 +277,9 @@ const cityEvents = await fetchAll((a, b) => (supabase as any)
     { loc: `${baseUrl}/preventas`, changefreq: 'daily', priority: 0.7 },
     { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: 0.5 },
   ];
+  // Página solo EN "Festivals in Spain" (publicada el 23/12): también en sitemap-new mientras sea nueva
+  const FESTIVALS_SPAIN_LASTMOD = '2026-12-23';
+  if (FESTIVALS_SPAIN_LASTMOD >= newSince) newUrls.push({ loc: `${baseUrl}/en/festivals-in-spain-2027`, lastmod: FESTIVALS_SPAIN_LASTMOD, changefreq: 'weekly', priority: 0.8 });
   const staticPagesEn: SitemapUrl[] = [
     { loc: `${baseUrl}/en/`, changefreq: 'daily', priority: 1.0 },
     { loc: `${baseUrl}/en/tickets`, changefreq: 'daily', priority: 0.9 },
@@ -284,6 +287,7 @@ const cityEvents = await fetchAll((a, b) => (supabase as any)
     { loc: `${baseUrl}/en/artists`, changefreq: 'daily', priority: 0.9 },
     { loc: `${baseUrl}/en/destinations`, changefreq: 'weekly', priority: 0.8 },
     { loc: `${baseUrl}/en/presales`, changefreq: 'daily', priority: 0.6 },
+    { loc: `${baseUrl}/en/festivals-in-spain-2027`, lastmod: FESTIVALS_SPAIN_LASTMOD, changefreq: 'weekly', priority: 0.8 },
     { loc: `${baseUrl}/en/about`, changefreq: 'monthly', priority: 0.5 },
   ];
 

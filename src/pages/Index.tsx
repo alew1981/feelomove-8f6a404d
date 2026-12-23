@@ -346,6 +346,9 @@ const Index = () => {
             <div>
               <h2 id="festivals-heading" className="text-3xl font-bold mb-2">{t('Festivales de Música en España y Europa')}</h2>
               <p className="text-muted-foreground">{t('Los mejores festivales con hoteles cerca del recinto')}</p>
+              {locale === 'en' && (
+                <Link to="/en/festivals-in-spain-2027" className="text-sm font-bold underline hover:text-accent">Festivals in Spain 2027: dates, airports and hotels</Link>
+              )}
             </div>
             <Link to={localePath("/festivales")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los festivales de música')}>
               {t('Ver todos')} →
