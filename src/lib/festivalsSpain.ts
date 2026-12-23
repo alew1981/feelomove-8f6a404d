@@ -60,13 +60,13 @@ export const FESTIVALS_SPAIN: FestivalDef[] = [
   { key: "vina-rock", name: "Viña Rock", city: "Villarrobledo", genre: "Rock / rap", airport: "Valencia (VLC) or Madrid (MAD)", ext: "vina-rock-2027" },
   { key: "primavera", name: "Primavera Sound", city: "Barcelona", genre: "Indie / pop", airport: "Barcelona-El Prat (BCN)", ext: "primavera-sound-2027" },
   { key: "sonar", name: "Sónar", city: "Barcelona", genre: "Electronic", airport: "Barcelona-El Prat (BCN)", ext: "sonar-2027" },
-  { key: "iconica", name: "Icónica Sevilla Fest", city: "Seville", genre: "Pop / Latin", airport: "Seville (SVQ)", tm: { name: /ic[oó]nica/i, city: "Sevilla" } },
+  { key: "iconica", name: "Icónica Sevilla Fest", city: "Seville", genre: "Pop / various", airport: "Seville (SVQ)", tm: { name: /ic[oó]nica/i, city: "Sevilla" } },
   { key: "resurrection", name: "Resurrection Fest", city: "Viveiro", genre: "Metal", airport: "A Coruña (LCG) or Santiago (SCQ)", ext: "resurrection-fest-2027" },
   { key: "mad-cool", name: "Mad Cool", city: "Madrid", genre: "Rock / indie", airport: "Madrid-Barajas (MAD)", ext: "mad-cool-2027" },
   { key: "bbk", name: "Bilbao BBK Live", city: "Bilbao", genre: "Indie / rock", airport: "Bilbao (BIO)", ext: "bbk-live-2027" },
   { key: "starlite", name: "Starlite", city: "Marbella", genre: "Pop / various", airport: "Málaga (AGP)", tm: { name: /starlite/i, venue: /starlite/i, city: "Marbella" } },
-  { key: "fib", name: "FIB Benicàssim", city: "Benicàssim", genre: "Indie / pop", airport: "Valencia (VLC)", ext: "fib-2027" },
-  { key: "arenal", name: "Arenal Sound", city: "Burriana", genre: "Pop / urban", airport: "Valencia (VLC)", ext: "arenal-sound-2027" },
+  { key: "fib", name: "FIB Benicàssim", city: "Benicàssim", genre: "Indie / pop", airport: "Valencia (VLC) or Castellón (CDT)", ext: "fib-2027" },
+  { key: "arenal", name: "Arenal Sound", city: "Burriana", genre: "Pop / urban", airport: "Valencia (VLC) or Castellón (CDT)", ext: "arenal-sound-2027" },
   { key: "concert-music", name: "Concert Music Festival", city: "Chiclana", genre: "Pop / various", airport: "Jerez (XRY) or Seville (SVQ)", tm: { name: /concert music festival/i, city: "Chiclana de la Frontera" }, hotelPrice: false },
 ];
 
