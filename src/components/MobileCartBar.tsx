@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { packSummary, formatEur } from "@/lib/packPricing";
+import { packSummary, formatEur, perPersonPrice } from "@/lib/packPricing";
 import { ShoppingCart, ChevronUp, ChevronDown, Trash2, Check, Building2, Ticket, ArrowDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/contexts/CartContext";
@@ -14,9 +14,21 @@ interface MobileCartBarProps {
   eventName?: string;
   canBuy?: boolean;
   minPrice?: number;
+  /** Cheapest room (double, 1 night) near the venue: shows "ticket + hotel from X per person" */
+  minRoom?: number | null;
+  /** Cheapest ticket including fees (the pack price uses it, not the face value) */
+  minTicketWithFees?: number;
 }
 
-const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPrice }: MobileCartBarProps) => {
+/** Cheapest pack per person for the bar: (2 tickets + room) / 2, Alex's rule. Null without both prices. */
+export const barPackFrom = (minTicket?: number | null, minRoom?: number | null): number | null => {
+  const t = Number(minTicket);
+  const r = Number(minRoom);
+  if (!(t > 0) || !(r > 0) || !Number.isFinite(t) || !Number.isFinite(r)) return null;
+  return perPersonPrice(t, r);
+};
+
+const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPrice, minRoom, minTicketWithFees }: MobileCartBarProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const { t, locale } = useTranslation();
   const eur = (n: number) => formatEur(n, locale);
@@ -36,7 +48,7 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
 
   const scrollToHotels = () => {
     track("view_hotels", { placement: "sticky_mobile", event_id: eventId });
-    track("click_sticky_mobile", { action: "hotels", event_id: eventId, can_buy: !!canBuy });
+    track("click_sticky_mobile", { action: "hotels", event_id: eventId, can_buy: !!canBuy, pack_price: !!barPackFrom(minTicketWithFees, minRoom) });
     document.getElementById("hotels-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -44,6 +56,7 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
   // En portátiles (lg+) no se muestra: tapaba los botones "+" de las entradas.
   if (!isCurrentEventCart || !hasItems) {
     const showTickets = !!(canBuy && eventUrl);
+    const packFrom = barPackFrom(minTicketWithFees, minRoom);
     return (
       <>
       <div aria-hidden="true" className="h-28 lg:hidden" />
@@ -51,7 +64,13 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
         <div className="bg-foreground text-background border-t-2 border-accent shadow-2xl rounded-t-2xl px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3 min-w-0">
             <p className="text-sm opacity-80 line-clamp-1 min-w-0">{eventName}</p>
-            {showTickets && minPrice && minPrice > 0 ? (
+            {showTickets && packFrom ? (
+              <p className="text-sm shrink-0 text-right leading-tight">
+                <span className="block text-xs opacity-80">{locale === "en" ? "Ticket + hotel from" : "Entrada + hotel desde"}</span>
+                <span className="font-bold text-lg text-accent">{eur(packFrom)}</span>
+                <span className="text-xs opacity-80">{locale === "en" ? "/person" : "/pers."}</span>
+              </p>
+            ) : showTickets && minPrice && minPrice > 0 ? (
               <p className="text-sm shrink-0">
                 {t('Desde')} <span className="font-bold text-lg text-accent">{eur(minPrice)}</span>
               </p>
@@ -67,7 +86,7 @@ const MobileCartBar = ({ eventId, eventUrl, hotelUrl, eventName, canBuy, minPric
                   onClick={() => {
                     track("click_ticket", { placement: "sticky_mobile", event_id: eventId });
                     // Own event so the fixed bar can be measured apart from the other ticket buttons
-                    track("click_sticky_mobile", { action: "tickets", event_id: eventId });
+                    track("click_sticky_mobile", { action: "tickets", event_id: eventId, pack_price: !!packFrom });
                   }}
                 >
                   <Ticket className="h-5 w-5 mr-1" />
