@@ -1059,6 +1059,10 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
   const minPrice = ticketPrices[0]?.price || (eventDetails as any).price_min_incl_fees || 0;
   const maxPrice = ticketPrices[ticketPrices.length - 1]?.price || minPrice;
+  // Cheapest ticket WITH fees, for "per person" pack prices (Alex's rule: tickets with fees + room)
+  const minTicketWithFees = ticketPrices[0]
+    ? ticketPrices[0].price + (ticketPrices[0].fees || 0)
+    : Number((eventDetails as any).price_min_incl_fees || 0);
 
   // Fecha formateada para SEO: "10 Jul" (ES) / "Jul 10" (EN)
   const seoDateShort = hasValidDate
@@ -1632,7 +1636,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       {!isServiceEvent && locale === 'en' && !eventIsPast && (
                         <VenueTravelBlock
                           eventId={eventDetails.event_id}
-                          minTicket={isEventAvailable && !isUnavailable ? Number(minPrice) : null}
+                          minTicket={isEventAvailable && !isUnavailable ? minTicketWithFees : null}
                           minRoom={minHotelPrice && minHotelPrice < Infinity ? minHotelPrice : null}
                         />
                       )}
@@ -1937,7 +1941,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                       {!isServiceEvent && locale === 'en' && !eventIsPast && (
                         <VenueTravelBlock
                           eventId={eventDetails.event_id}
-                          minTicket={isEventAvailable && !isUnavailable ? Number(minPrice) : null}
+                          minTicket={isEventAvailable && !isUnavailable ? minTicketWithFees : null}
                           minRoom={minHotelPrice && minHotelPrice < Infinity ? minHotelPrice : null}
                         />
                       )}
@@ -2218,6 +2222,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
               eventName={eventDetails.event_name || undefined}
               canBuy={isEventAvailable && !isUnavailable && !!(eventDetails as any).event_url}
               minPrice={minPrice}
+              minTicketWithFees={minTicketWithFees}
+              minRoom={minHotelPrice && minHotelPrice < Infinity ? minHotelPrice : null}
             />}
           </Suspense>
         )}
