@@ -6,14 +6,11 @@ import { getEventUrl } from "@/lib/eventUtils";
 import { usePrefetchEvent } from "@/hooks/useEventData";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/hooks/useTranslation";
+import { formatEur } from "@/lib/packPricing";
+import { track } from "@/lib/track";
 import { parseDate, isFuture, isPast, isPlaceholderDate as isPlaceholder, formatDay, formatMonth, formatYear } from "@/lib/dateUtils";
 
 // Inline SVGs for critical icons (aria-hidden for accessibility)
-const ChevronRightIcon = () => (
-  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="m9 18 6-6-6-6"/>
-  </svg>
-);
 
 const ClockIcon = () => (
   <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -77,6 +74,8 @@ interface FestivalListCardProps {
     events?: any[];
   };
   priority?: boolean;
+  /** GA4 click_list_card position */
+  position?: number;
 }
 
 /**
@@ -87,7 +86,7 @@ interface FestivalListCardProps {
  * - Festival name + city + artist count in center
  * - Arrow CTA on right
  */
-const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardProps) => {
+const FestivalListCard = memo(({ festival, priority = false, position }: FestivalListCardProps) => {
   const [isInView, setIsInView] = useState(priority);
   const [imageLoaded, setImageLoaded] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -166,6 +165,14 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
   const eventCount = festival.event_count || festival.events?.length || 0;
 
   // Prefetch on hover/touch
+  // Cheapest ticket with fees across the festival's dates
+  const priceCandidates = [
+    (festival as any).price_min_incl_fees,
+    (festival as any).min_price,
+    ...((festival.events || []).map((e: any) => e?.price_min_incl_fees)),
+  ].map(Number).filter((n) => n > 0 && Number.isFinite(n));
+  const minPrice = priceCandidates.length ? Math.min(...priceCandidates) : 0;
+
   const prefetchEvent = usePrefetchEvent();
   const handleInteraction = useCallback(() => {
     if (festivalSlug) {
@@ -180,6 +187,7 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
       title={`Ver ${festivalName}`}
       onMouseEnter={handleInteraction}
       onTouchStart={handleInteraction}
+      onClick={() => track("click_list_card", { list: "festivales", position, has_pack: false, has_price: minPrice > 0, slug: festivalSlug })}
     >
       <div 
         ref={cardRef}
@@ -192,11 +200,6 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
           "active:bg-accent/10",
           (isSoldOut || isEventPast) && "opacity-60"
         )}
-        style={{
-          // CSS containment for off-viewport performance
-          contentVisibility: priority ? 'visible' : 'auto',
-          containIntrinsicSize: '0 100px',
-        }}
       >
         {/* a. Date Block - Left - Black background with white text */}
         <div className={cn(
@@ -297,17 +300,19 @@ const FestivalListCard = memo(({ festival, priority = false }: FestivalListCardP
           </div>
         </div>
 
-        {/* d. Action Button - Right */}
-        <div className={cn(
-          "flex-shrink-0 w-10 h-10",
-          "flex items-center justify-center",
-          "rounded-full",
-          "bg-accent text-accent-foreground",
-          "transition-transform duration-200",
-          "group-hover:scale-110 group-active:scale-95"
-        )}>
-          <ChevronRightIcon />
-        </div>
+        {/* d. Price - Right (redesign phase 1): "desde X" instead of the arrow */}
+        {!isSoldOut && !isEventPast && (
+          <div className="flex-shrink-0 text-right">
+            {minPrice > 0 ? (
+              <>
+                <p className="text-xs text-muted-foreground leading-tight">{locale === 'en' ? 'from' : 'desde'}</p>
+                <p className="text-base font-black text-foreground leading-tight">{formatEur(minPrice, locale)}</p>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">{locale === 'en' ? 'Price soon' : 'Precio pronto'}</p>
+            )}
+          </div>
+        )}
       </div>
     </Link>
   );
@@ -334,8 +339,8 @@ export const FestivalListCardSkeleton = memo(() => (
       <div className="h-3 w-1/2 rounded bg-gradient-to-r from-muted via-muted-foreground/10 to-muted animate-shimmer bg-[length:200%_100%]" />
     </div>
     
-    {/* Button */}
-    <div className="w-10 h-10 rounded-full flex-shrink-0 bg-gradient-to-r from-muted via-muted-foreground/10 to-muted animate-shimmer bg-[length:200%_100%]" />
+    {/* Price */}
+    <div className="w-12 h-8 rounded flex-shrink-0 bg-gradient-to-r from-muted via-muted-foreground/10 to-muted animate-shimmer bg-[length:200%_100%]" />
   </div>
 ));
 

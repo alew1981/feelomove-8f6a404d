@@ -3,6 +3,7 @@ import { NavLink } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useFavorites } from "@/hooks/useFavorites";
 import { cn } from "@/lib/utils";
+import { track } from "@/lib/track";
 
 /**
  * Barra de navegación inferior para móvil (< md). Fase 2 del rediseño mobile-first.
@@ -37,6 +38,8 @@ const MobileTabBar = ({ onSearch }: MobileTabBarProps) => {
   }, []);
 
   const item = "flex flex-col items-center justify-center gap-0.5 h-14 text-xs font-semibold";
+  // Medición: qué botón de la barra se toca (para decidir si se queda, se esconde o cambia)
+  const tap = (tab: string) => () => track("click_tabbar", { tab, path: window.location.pathname });
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     cn(item, isActive ? "text-accent" : "text-background/85");
 
@@ -46,23 +49,23 @@ const MobileTabBar = ({ onSearch }: MobileTabBarProps) => {
       className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-foreground border-t border-background/10 pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-5">
-        <NavLink to={localePath('/')} end className={linkClass}>
+        <NavLink to={localePath('/')} end className={linkClass} onClick={tap("home")}>
           <Icon d={ICONS.home} className="h-6 w-6" />
           {t('Inicio')}
         </NavLink>
-        <NavLink to={localePath('/conciertos')} className={linkClass}>
+        <NavLink to={localePath('/conciertos')} className={linkClass} onClick={tap("conciertos")}>
           <Icon d={ICONS.concerts} className="h-6 w-6" />
           {t('Conciertos')}
         </NavLink>
-        <NavLink to={localePath('/festivales')} className={linkClass}>
+        <NavLink to={localePath('/festivales')} className={linkClass} onClick={tap("festivales")}>
           <Icon d={ICONS.festivals} className="h-6 w-6" />
           {t('Festivales')}
         </NavLink>
-        <button type="button" onClick={onSearch} className={cn(item, "text-background/85")}>
+        <button type="button" onClick={() => { tap("buscar")(); onSearch(); }} className={cn(item, "text-background/85")}>
           <Icon d={ICONS.search} className="h-6 w-6" />
           {t('Buscar')}
         </button>
-        <NavLink to={localePath('/favoritos')} className={linkClass}>
+        <NavLink to={localePath('/favoritos')} className={linkClass} onClick={tap("favoritos")}>
           <span className="relative">
             <Icon d={ICONS.heart} className="h-6 w-6" />
             {favorites.length > 0 && (

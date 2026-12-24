@@ -1,4 +1,5 @@
-import { useMemo, useCallback } from "react";
+import { useMemo, useCallback, useState } from "react";
+import { cn } from "@/lib/utils";
 import { cityLabel } from "@/lib/cityNames";
 import { useParams, Navigate, useLocation } from "react-router-dom";
 import { foldSpecialChars } from "@/lib/slugFold";
@@ -28,7 +29,8 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { DestinationFAQSchema } from "@/components/DestinationFAQSchema";
 import ShareButton from "@/components/ShareButton";
 import { Link } from "react-router-dom";
-import { parseMonthSlug, monthSlug, monthLabel, cityMonthPath, CITY_MONTH_MIN_EVENTS } from "@/lib/cityMonth";
+import { parseMonthSlug, monthSlug, monthLabel, cityMonthPath, monthKeyOf, CITY_MONTH_MIN_EVENTS } from "@/lib/cityMonth";
+import { usePackMap } from "@/lib/listPack";
 
 // Normalize slug by removing accents for DB matching
 const normalizeSlug = (slug: string): string => {
@@ -356,6 +358,8 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
   const cityPath = lang === "en" ? `/en/destinations/${citySlug}` : `/destinos/${citySlug}`;
   // Enlaces a las páginas por mes (solo en la página de la ciudad)
   const monthLinks = monthKey ? [] : monthOpts.slice(0, 12);
+  const packMap = usePackMap(events.map((e) => e.id));
+  const [introOpen, setIntroOpen] = useState(false);
 
    return (
     <>
@@ -402,6 +406,8 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
           {/* CRITICAL SEO: Static semantic text ALWAYS visible */}
           {/* Google sees this content immediately, even during loading */}
           {/* This prevents Soft 404 by providing substantial text content */}
+          {/* Mobile (redesign phase 1): the text stays in the HTML but is folded to 3 lines, so the list starts sooner */}
+          <div className={cn("relative", !introOpen && "max-md:max-h-28 max-md:overflow-hidden")}>
            <div className="mb-6 p-5 bg-muted/30 rounded-xl border border-border/50">
             <h2 className="text-lg font-semibold text-foreground mb-2">
               {locale === 'en' ? `Concerts and festivals in ${cityName}` : `Conciertos y festivales en ${cityName}`}
@@ -440,6 +446,13 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
               ? [`concerts ${cityName}`, `festivals ${cityName}`, `events ${cityName}`, ...artists.slice(0, 3).map(a => `${a} ${cityName}`)]
               : (seoContent?.metaKeywords || [`conciertos ${cityName}`, `festivales ${cityName}`, `eventos ${cityName}`, ...artists.slice(0, 3).map(a => `${a} ${cityName}`)])}
           />
+          {!introOpen && <div aria-hidden="true" className="md:hidden absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-background to-transparent" />}
+          </div>
+          {!introOpen && (
+            <button type="button" onClick={() => setIntroOpen(true)} className="md:hidden mb-4 text-sm font-semibold underline underline-offset-2">
+              {lang === "en" ? "Read more" : "Leer más"}
+            </button>
+          )}
 
         <ListFilters
           state={filters}
@@ -481,15 +494,34 @@ const DestinoDetalle = ({ monthKey }: { monthKey?: string } = {}) => {
           </div>
         ) : (
           <>
-            {/* Mobile: Compact List View */}
+            {/* Mobile: month chips (real links to the city+month pages) */}
+            {monthLinks.length > 1 && (
+              <nav aria-label={lang === "en" ? "Months" : "Meses"} className="md:hidden flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-3">
+                {monthLinks.map((m) => (
+                  <Link key={m.value} to={cityMonthPath(citySlug, m.value, lang)} className="shrink-0 h-10 px-4 inline-flex items-center rounded-full border border-border bg-card text-sm font-semibold capitalize">
+                    {m.label}
+                  </Link>
+                ))}
+              </nav>
+            )}
+
+            {/* Mobile: list grouped by month */}
             <div className="md:hidden space-y-0 -mx-4">
-              {events.map((event, index) => (
-                <EventListCard 
-                  key={event.id} 
-                  event={event} 
-                  priority={index < 5} 
-                />
-              ))}
+              {events.map((event, index) => {
+                const mk = monthKeyOf(event.event_date);
+                const prevMk = index > 0 ? monthKeyOf(events[index - 1].event_date) : null;
+                const showHeader = !monthKey && mk && mk !== prevMk;
+                return (
+                  <div key={event.id}>
+                    {showHeader && (
+                      <h3 className="px-4 pt-4 pb-1 text-sm font-black uppercase tracking-wide text-muted-foreground">
+                        {monthLabel(mk, lang).replace(" de ", " ")}
+                      </h3>
+                    )}
+                    <EventListCard event={event} priority={index < 5} pack={packMap?.get(String(event.id))} list="destino" position={index + 1} />
+                  </div>
+                );
+              })}
             </div>
             
             {/* Desktop: Grid View */}

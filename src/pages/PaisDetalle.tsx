@@ -8,6 +8,7 @@ import PageHero from "@/components/PageHero";
 import { SEOHead } from "@/components/SEOHead";
 import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
+import { usePackMap } from "@/lib/listPack";
 import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard";
 import DestinationListCard, { DestinationListCardSkeleton } from "@/components/DestinationListCard";
 import { supabase } from "@/integrations/supabase/client";
@@ -98,6 +99,7 @@ const PaisDetalle = () => {
     () => (events || []).filter((e) => !e.sold_out).slice(0, EVENTS_SHOWN),
     [events],
   );
+  const packMap = usePackMap(upcoming.map((e: any) => e.id));
 
   if (!valid) return <Navigate to={localePath("/destinos")} replace />;
 
@@ -204,7 +206,7 @@ const PaisDetalle = () => {
             ) : (
               <>
                 <div className="md:hidden -mx-4">
-                  {upcoming.map((event, i) => <EventListCard key={event.id} event={event} priority={i < 4} />)}
+                  {upcoming.map((event, i) => <EventListCard key={event.id} event={event} priority={i < 4} pack={packMap?.get(String(event.id))} list="pais" position={i + 1} />)}
                 </div>
                 <div className="hidden md:grid grid-cols-2 lg:grid-cols-4 gap-6">
                   {upcoming.map((event, i) => <EventCard key={event.id} event={event} priority={i < 4} />)}

@@ -57,6 +57,8 @@ const ListFilters = ({
   const { t, locale } = useTranslation();
   const { values, set, activeCount, clear } = state;
   const [open, setOpen] = useState(false);
+  // En móvil "Con entradas disponibles" va dentro del panel: también cuenta en el botón
+  const panelCount = activeCount + (showAvailable && values.available ? 1 : 0);
 
   const showCountries = countries.length > 1;
 
@@ -176,36 +178,46 @@ const ListFilters = ({
 
   return (
     <div className={className}>
-      {/* Móvil */}
-      <div className="md:hidden space-y-3 mb-4">
-        {search(false)}
-        {countryChips}
-        {eventCities && <CityChips eventCities={eventCities} value={values.city} onChange={(c) => set("city", c)} />}
-        {showAvailable && <AvailableToggle checked={values.available} onChange={(v) => set("available", v)} className="h-11 w-full justify-between" />}
-        {mobileSelects.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setOpen(!open)}
-            aria-expanded={open}
-            className="flex items-center justify-between w-full px-4 h-11 bg-card border border-border rounded-lg text-sm font-medium"
-          >
-            <span className="flex items-center gap-2">
-              <SlidersHorizontal className="h-4 w-4" />
-              {t("Filtros")}
-              {activeCount > 0 && <span className="bg-accent text-accent-foreground text-xs px-2 py-0.5 rounded-full">{activeCount}</span>}
-            </span>
-            {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </button>
-        )}
+      {/* Móvil (rediseño fase 1, 24/12): buscador + botón de filtros en una línea, ciudades debajo;
+          países, disponibles y el resto van dentro del panel. La barra queda fija bajo la cabecera. */}
+      <div className="md:hidden mb-3">
+        <div className="sticky top-16 z-30 -mx-4 px-4 pt-1 pb-2 bg-background/95 backdrop-blur space-y-2">
+          <div className="flex gap-2">
+            <div className="flex-1 min-w-0">{search(false)}</div>
+            <button
+              type="button"
+              onClick={() => setOpen(!open)}
+              aria-expanded={open}
+              aria-label={t("Filtros")}
+              className={cn(
+                "shrink-0 inline-flex items-center gap-1.5 h-11 px-3 rounded-xl border text-sm font-semibold max-w-[46%]",
+                open || panelCount > 0 ? "border-foreground bg-foreground text-background" : "border-border bg-card",
+              )}
+            >
+              <SlidersHorizontal className="h-4 w-4 shrink-0" />
+              <span className="truncate">{showCountries && values.country !== "all" ? countryName(values.country, locale) : t("Filtros")}</span>
+              {panelCount > 0 && <span className="bg-accent text-accent-foreground text-xs px-1.5 rounded-full">{panelCount}</span>}
+              {open ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
+            </button>
+          </div>
+          {eventCities && <CityChips eventCities={eventCities} value={values.city} onChange={(c) => set("city", c)} />}
+        </div>
         {open && (
-          <div className="p-3 bg-card border border-border rounded-lg space-y-2">
-            <div className="grid grid-cols-2 gap-2">{mobileSelects}</div>
+          <div className="mt-2 p-3 bg-card border border-border rounded-lg space-y-3">
+            {countryChips}
+            {showAvailable && <AvailableToggle checked={values.available} onChange={(v) => set("available", v)} className="h-11 w-full justify-between" />}
+            {mobileSelects.length > 0 && <div className="grid grid-cols-2 gap-2">{mobileSelects}</div>}
             {vipChip}
-            {activeCount > 0 && (
-              <button type="button" onClick={() => { clear(); setOpen(false); }} className="text-sm text-destructive hover:underline w-full text-center h-11">
-                {t("Limpiar filtros")}
+            <div className="flex gap-2">
+              {activeCount > 0 && (
+                <button type="button" onClick={() => { clear(); setOpen(false); }} className="flex-1 h-11 rounded-lg border border-border text-sm font-semibold">
+                  {t("Limpiar filtros")}
+                </button>
+              )}
+              <button type="button" onClick={() => setOpen(false)} className="flex-1 h-11 rounded-lg bg-foreground text-background text-sm font-semibold">
+                {locale === "en" ? "Show results" : "Ver resultados"}
               </button>
-            )}
+            </div>
           </div>
         )}
       </div>

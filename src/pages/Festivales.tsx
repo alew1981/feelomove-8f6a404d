@@ -612,6 +612,7 @@ const Festivales = () => {
                     key={it.key}
                     festival={it.item as any}
                     priority={index < 6}
+                    position={index + 1}
                   />
                 ))}
               </div>

@@ -10,6 +10,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { SEOText } from "@/components/SEOText";
 import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
+import { usePackMap } from "@/lib/listPack";
 import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -355,6 +356,7 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
   const displayedEvents = useMemo(() => {
     return filteredAndSortedEvents.slice(0, displayCount);
   }, [filteredAndSortedEvents, displayCount]);
+  const packMap = usePackMap(displayedEvents.map((e: any) => e.id));
 
   // SEO Gold Format: [Artista]: Conciertos, Gira y Entradas 2026 | FEELOMOVE+
   const currentYear = new Date().getFullYear();
@@ -602,6 +604,9 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
                     key={event.id} 
                     event={event} 
                     priority={index < 5} 
+                    pack={packMap?.get(String(event.id))}
+                    list="artista"
+                    position={index + 1}
                   />
                 ))}
               </div>
