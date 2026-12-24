@@ -11,6 +11,7 @@ import Footer from "@/components/Footer";
 import PageHero from "@/components/PageHero";
 import EventCard from "@/components/EventCard";
 import EventCardSkeleton from "@/components/EventCardSkeleton";
+import { usePackMap } from "@/lib/listPack";
 import EventListCard, { EventListCardSkeleton } from "@/components/EventListCard";
 
 import { SEOHead } from "@/components/SEOHead";
@@ -40,6 +41,7 @@ const Conciertos = () => {
   const monthYearOptions = useMemo(() => monthOptions(facets?.months ?? [], locale), [facets, locale]);
   const filteredAndSortedEvents = events;
   const displayedEvents = events;
+  const packMap = usePackMap(displayedEvents.map((e: any) => e.id));
 
   // Generate JSON-LD for concerts list (ItemList with complete Event objects for Google)
   const jsonLd = events && events.length > 0 ? {
@@ -185,7 +187,7 @@ const Conciertos = () => {
               {/* Mobile: Compact List View */}
               <div className="md:hidden -mx-4">
                 {displayedEvents.map((event, index) => (
-                  <EventListCard key={event.id} event={event} priority={index < 6} />
+                  <EventListCard key={event.id} event={event} priority={index < 6} pack={packMap?.get(String(event.id))} list="conciertos" position={index + 1} />
                 ))}
               </div>
 

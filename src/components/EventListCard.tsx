@@ -5,13 +5,11 @@ import { getEventUrl } from "@/lib/eventUtils";
 import { usePrefetchEvent } from "@/hooks/useEventData";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/hooks/useTranslation";
+import { getOptimizedUrl } from "@/lib/imagekitUtils";
+import { formatEur } from "@/lib/packPricing";
+import { track } from "@/lib/track";
 
 // Inline SVG icons (eliminate lucide-react for mobile perf)
-const IconChevronRight = () => (
-  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="m9 18 6-6-6-6"/>
-  </svg>
-);
 const IconClock = () => (
   <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
@@ -20,6 +18,7 @@ const IconClock = () => (
 
 // Native date formatting (eliminate date-fns for mobile perf)
 const MONTHS_SHORT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const MONTHS_SHORT_EN = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
 const parseDate = (dateStr: string | null | undefined): Date | null => {
   if (!dateStr || dateStr.startsWith('9999')) return null;
@@ -27,7 +26,6 @@ const parseDate = (dateStr: string | null | undefined): Date | null => {
 };
 
 const formatDay = (d: Date) => String(d.getDate());
-const formatMonth = (d: Date) => MONTHS_SHORT[d.getMonth()];
 const formatYear = (d: Date) => String(d.getFullYear());
 const isFutureDate = (d: Date) => d.getTime() > Date.now();
 const isPastDate = (d: Date) => d.getTime() < Date.now();
@@ -62,17 +60,19 @@ interface EventListCardProps {
   };
   priority?: boolean;
   forceConcierto?: boolean;
+  /** Ticket + hotel per person (2 tickets with fees + room) / 2, from usePackMap */
+  pack?: number | null;
+  /** GA4 click_list_card: which list and the row position */
+  list?: string;
+  position?: number;
 }
 
 /**
- * Ultra-optimized mobile list card - NO IMAGES for maximum performance
- * - Fixed 88px height for density
- * - Date block on left (black bg)
- * - Event info in center
- * - Arrow CTA on right
- * - Zero image loading = instant LCP
+ * Mobile list row (redesign phase 1, 24/12): thumbnail with the date, name, place,
+ * "desde X" and "+ hotel X/pers." when there are enough hotels. The whole row is a real <a href>.
+ * Thumbnail: fixed 64x64 (no layout shift), lazy below the first screen.
  */
-const EventListCard = memo(({ event, priority = false, forceConcierto = false }: EventListCardProps) => {
+const EventListCard = memo(({ event, priority = false, forceConcierto = false, pack, list, position }: EventListCardProps) => {
   // Normalize field names
   const eventName = event.name || event.event_name || '';
   const eventSlug = event.slug || event.event_slug;
@@ -80,9 +80,11 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false }:
 
   // Parse date with native JS (no date-fns)
   const eventDate = parseDate(event.event_date);
-  const dayNumber = eventDate ? formatDay(eventDate) : '--';
-  const monthName = eventDate ? formatMonth(eventDate).toUpperCase() : '';
-  const year = eventDate ? formatYear(eventDate) : '';
+  const { locale } = useTranslation();
+  const en = locale === 'en';
+  const dayNumber = eventDate ? formatDay(eventDate) : '';
+  const monthName = eventDate ? (en ? MONTHS_SHORT_EN : MONTHS_SHORT)[eventDate.getMonth()].toUpperCase() : '';
+  const yearShort = eventDate && eventDate.getFullYear() !== new Date().getFullYear() ? ` ${formatYear(eventDate).slice(2)}` : '';
 
   // Status checks
   const isSoldOut = event.sold_out === true || event.seats_available === false;
@@ -91,16 +93,19 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false }:
   const isEventPast = eventDate && isPastDate(eventDate);
 
   // Determine route
-  const { locale } = useTranslation();
   const isFestival = forceConcierto ? false : (event.is_festival === true || event.event_type === 'festival');
   const eventUrl = getEventUrl(eventSlug || '', isFestival, locale);
 
   // Display name - for concerts show artist, for festivals show event name
   const displayName = isFestival ? eventName : (artistName || eventName);
-  
+
   // Extra info for festivals
   const artistCount = event.attraction_names?.length || event.festival_lineup_artists?.length || 0;
-  const festivalExtraInfo = isFestival && artistCount > 1 ? `${artistCount} artistas` : '';
+  const festivalExtraInfo = isFestival && artistCount > 1 ? (en ? `${artistCount} artists` : `${artistCount} artistas`) : '';
+
+  const price = Number(event.price_min_incl_fees ?? event.ticket_price_min ?? 0);
+  const rawImage = event.image_standard_url || event.event_image_standard || event.image_large_url || event.event_image_large;
+  const thumb = rawImage ? getOptimizedUrl(rawImage, { width: 128, quality: 60 }) : null;
 
   // Prefetch on interaction
   const prefetchEvent = usePrefetchEvent();
@@ -108,47 +113,80 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false }:
     if (eventSlug) prefetchEvent(eventSlug, isFestival);
   }, [eventSlug, isFestival, prefetchEvent]);
 
+  const onClick = useCallback(() => {
+    track("click_list_card", { list: list || "list", position, has_pack: !!pack, has_price: price > 0, slug: eventSlug });
+  }, [list, position, pack, price, eventSlug]);
+
   return (
-    <Link 
-      to={eventUrl} 
-      className="block touch-manipulation active:bg-accent/10" 
+    <Link
+      to={eventUrl}
+      className="block touch-manipulation active:bg-accent/10"
       onMouseEnter={handleInteraction}
       onTouchStart={handleInteraction}
+      onClick={onClick}
     >
-      <div 
+      <div
         className={cn(
           "flex items-center gap-3 px-3 h-[88px] border-b border-border/40",
-          (isSoldOut || isEventPast) && "opacity-50"
+          (isSoldOut || isEventPast) && "opacity-60"
         )}
       >
-        {/* Date Block - compact */}
-        <div className="flex-shrink-0 w-[50px] h-[66px] flex flex-col items-center justify-center bg-foreground rounded-lg">
-          <span className="text-xl font-black text-background leading-none">{dayNumber}</span>
-          <span className="text-xs font-bold text-background/90 uppercase tracking-wide mt-0.5">{monthName}</span>
-          <span className="text-[8px] font-medium text-background/60 mt-0.5">{year}</span>
+        {/* Thumbnail with the date on it */}
+        <div className="relative flex-shrink-0 w-16 h-16 rounded-lg overflow-hidden bg-foreground">
+          {thumb && (
+            <img
+              src={thumb}
+              alt=""
+              width={64}
+              height={64}
+              loading={priority ? "eager" : "lazy"}
+              decoding="async"
+              className="w-full h-full object-cover"
+              onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+            />
+          )}
+          <span className="absolute inset-x-0 bottom-0 bg-foreground/85 text-background text-xs font-black text-center leading-5 whitespace-nowrap">
+            {eventDate ? `${dayNumber} ${monthName}${yearShort}` : en ? 'TBC' : 'Sin fecha'}
+          </span>
         </div>
 
-        {/* Info - NO IMAGE for perf */}
-        <div className="flex-1 min-w-0 py-2">
+        {/* Info */}
+        <div className="flex-1 min-w-0">
           <h3 className="text-sm font-bold text-foreground truncate leading-tight">{displayName}</h3>
           <p className="text-xs text-muted-foreground truncate mt-0.5">
             {cityLabel(event.venue_city, locale)}{event.venue_name && ` · ${event.venue_name}`}
           </p>
           {isNotYetOnSale ? (
-            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-500 mt-1">
-              <IconClock />Pronto
+            <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-amber-600 mt-1">
+              <IconClock />{en ? 'Soon' : 'Pronto'}
             </span>
+          ) : isSoldOut && !isEventPast ? (
+            <span className="text-xs font-semibold text-muted-foreground mt-1 block truncate">{en ? 'Sold out · see other dates' : 'Agotado · ver otras fechas'}</span>
           ) : isEventPast ? (
-            <span className="text-xs font-bold text-muted-foreground uppercase mt-1">Pasado</span>
+            <span className="text-xs font-bold text-muted-foreground uppercase mt-1">{en ? 'Past' : 'Pasado'}</span>
           ) : festivalExtraInfo ? (
             <span className="text-xs text-muted-foreground mt-1">{festivalExtraInfo}</span>
           ) : null}
         </div>
 
-        {/* Arrow CTA */}
-        <div className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <IconChevronRight />
-        </div>
+        {/* Price */}
+        {!isSoldOut && !isEventPast && (
+          <div className="flex-shrink-0 text-right max-w-[38%]">
+            {price > 0 ? (
+              <>
+                <p className="text-xs text-muted-foreground leading-tight">{en ? 'from' : 'desde'}</p>
+                <p className="text-base font-black text-foreground leading-tight">{formatEur(price, locale)}</p>
+                {pack ? (
+                  <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 leading-tight mt-0.5 whitespace-nowrap">
+                    + hotel {formatEur(pack, locale)}{en ? ' pp' : '/pers.'}
+                  </p>
+                ) : null}
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">{en ? 'Price soon' : 'Precio pronto'}</p>
+            )}
+          </div>
+        )}
       </div>
     </Link>
   );
@@ -161,12 +199,12 @@ export default EventListCard;
 /** Skeleton - matches compact 88px height */
 export const EventListCardSkeleton = memo(() => (
   <div className="flex items-center gap-3 px-3 h-[88px] border-b border-border/40">
-    <div className="w-[50px] h-[66px] rounded-lg flex-shrink-0 bg-muted animate-pulse" />
+    <div className="w-16 h-16 rounded-lg flex-shrink-0 bg-muted animate-pulse" />
     <div className="flex-1 flex flex-col gap-2">
       <div className="h-4 w-3/4 rounded bg-muted animate-pulse" />
       <div className="h-3 w-1/2 rounded bg-muted animate-pulse" />
     </div>
-    <div className="w-9 h-9 rounded-full flex-shrink-0 bg-muted animate-pulse" />
+    <div className="w-14 h-8 rounded flex-shrink-0 bg-muted animate-pulse" />
   </div>
 ));
 
