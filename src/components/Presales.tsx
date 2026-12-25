@@ -122,14 +122,14 @@ export const PresalesStrip = ({ lang }: { lang: PresaleLang }) => {
   if (!list.length) return null;
   return (
     <section aria-labelledby="presales-heading">
-      <div className="flex items-end justify-between gap-3 mb-6">
+      <div className="flex items-end justify-between gap-3 mb-3 md:mb-6">
         <div>
-          <h2 id="presales-heading" className="text-3xl font-bold mb-1">{t.title}</h2>
-          <p className="text-muted-foreground">{t.homeSub}</p>
+          <h2 id="presales-heading" className="text-xl md:text-3xl font-bold md:mb-1">{t.title}</h2>
+          <p className="max-md:hidden text-muted-foreground">{t.homeSub}</p>
         </div>
         <Link to={PRESALES_PATH[lang]} className="text-sm font-bold underline shrink-0">{t.seeAll}</Link>
       </div>
-      <ul className="grid gap-3 md:grid-cols-2">
+      <ul className="grid gap-3 md:grid-cols-2 max-md:[&>li:nth-child(n+3)]:hidden">
         {list.map((g) => (
           <PresaleCard key={`${g.domain}-${g.artist}`} g={g} lang={lang} placement="home" />
         ))}

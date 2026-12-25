@@ -256,14 +256,23 @@ const Hero = () => {
       </div>
 
       {/* Content */}
-      <div className="container mx-auto px-4 z-10 text-center pt-24 pb-6 md:pt-32 md:pb-20">
+      <div className="container mx-auto px-4 z-10 text-center pt-20 pb-5 md:pt-32 md:pb-20">
         <div className="animate-fade-in">
-          <h1 className="text-[32px] leading-tight md:text-6xl lg:text-7xl font-extrabold mb-3 md:mb-6 text-white tracking-tight">
-            {t('Entradas para Conciertos y Festivales en España y Europa')}
-            <br />
-            <span className="text-accent">{t('+ Hotel. Todo Resuelto.')}</span>
+          {/* Móvil (fase 2): titular corto de Contenido a la vista; el titular completo sigue en el H1 para Google y lectores de pantalla */}
+          <h1 className="text-[26px] leading-tight md:text-6xl lg:text-7xl font-extrabold mb-1.5 md:mb-6 text-white tracking-tight">
+            <span className="md:hidden" aria-hidden="true">
+              {locale === 'en' ? <>Your gig and your hotel, <span className="text-accent">in one place</span></> : <>Tu concierto y tu hotel, <span className="text-accent">en un sitio</span></>}
+            </span>
+            <span className="max-md:sr-only">
+              {t('Entradas para Conciertos y Festivales en España y Europa')}
+              <br />
+              <span className="text-accent">{t('+ Hotel. Todo Resuelto.')}</span>
+            </span>
           </h1>
-          <p className="text-base md:text-xl text-white/90 mb-5 md:mb-12 max-w-3xl mx-auto font-medium">
+          <p className="md:hidden text-sm text-white/80 mb-4 font-medium">
+            {locale === 'en' ? 'Tickets and hotels near the venue in Spain and Europe' : 'Entradas y hoteles cerca del recinto en España y Europa'}
+          </p>
+          <p className="max-md:hidden text-base md:text-xl text-white/90 mb-5 md:mb-12 max-w-3xl mx-auto font-medium">
             {t('Compra entradas y reserva hotel cerca del evento. Ahorra tiempo y dinero con Feelomove+')}
           </p>
         </div>
@@ -273,11 +282,11 @@ const Hero = () => {
           ref={searchRef}
           className="max-w-3xl mx-auto mb-4 md:mb-16 animate-fade-in animation-delay-150 relative"
         >
-          <div className="bg-white rounded-2xl p-2 shadow-2xl flex flex-col md:flex-row gap-2">
+          <div className="bg-white rounded-2xl p-1.5 md:p-2 shadow-2xl flex flex-row gap-2">
             <div className="relative flex-1">
               <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
-                placeholder={t('Buscar por evento, artista, destino, género o mes...')}
+                placeholder={isMobile ? (locale === 'en' ? 'Search artist, city or festival' : 'Busca artista, ciudad o festival') : t('Buscar por evento, artista, destino, género o mes...')}
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -285,7 +294,7 @@ const Hero = () => {
                 }}
                 onFocus={() => setShowResults(true)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                className="pl-12 pr-10 h-14 md:h-16 text-base border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent text-foreground placeholder:text-muted-foreground"
+                className="pl-12 pr-10 h-12 md:h-16 text-base border-0 focus-visible:ring-0 focus-visible:ring-offset-0 bg-transparent text-foreground placeholder:text-muted-foreground"
               />
               {searchQuery && (
                 <button
@@ -301,9 +310,11 @@ const Hero = () => {
             </div>
             <Button
               onClick={handleSearch}
-              className="h-12 md:h-16 px-12 bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-base rounded-xl shadow-lg hover:shadow-xl transition-all"
+              aria-label={t('Buscar')}
+              className="h-12 md:h-16 px-4 md:px-12 bg-accent hover:bg-accent/90 text-accent-foreground font-bold text-base rounded-xl shadow-lg hover:shadow-xl transition-all"
             >
-              {t('Buscar')}
+              <IconSearch className="md:hidden h-5 w-5" />
+              <span className="max-md:hidden">{t('Buscar')}</span>
             </Button>
           </div>
 
