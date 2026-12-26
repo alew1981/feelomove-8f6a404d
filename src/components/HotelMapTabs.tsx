@@ -82,7 +82,7 @@ const HotelMapTabs = ({
   const [starFilter, setStarFilter] = useState<number | null>(null);
 
   const isMobile = useIsMobile();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   
   // Determine if we have hotel card data to show
   const hasHotelCards = hotels.length > 0;
@@ -336,6 +336,16 @@ const HotelMapTabs = ({
           <div>
             {hotels.length > 0 ? (
               <>
+                {(() => {
+                  // Ventas (fase 3): aviso si quedan menos de 8 hoteles con precio esa noche
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  const priced = hotels.filter((h: any) => Number(h.selling_price || h.price || 0) > 0).length;
+                  return priced > 0 && priced < 8 ? (
+                    <p className="mb-3 text-sm font-semibold text-foreground">
+                      {locale === 'en' ? 'Few hotels left that night' : 'Quedan pocos hoteles esa noche'}
+                    </p>
+                  ) : null;
+                })()}
                 <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
                   {/* Star filter */}
                   <div className="flex items-center gap-2 flex-wrap">
