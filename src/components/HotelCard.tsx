@@ -107,16 +107,16 @@ const HotelCard = ({
     ? `https://ik.imagekit.io/feelomove/Cupidhotels/${hotel.hotel_main_photo.split('?')[0]}?tr=w-600,h-400,fo-auto`
     : getOptimizedCardImage(hotel.hotel_main_photo);
 
-  console.log("DEBUG HOTEL IMG:", imageUrl);
-
   const pricePerNight = Number(hotel.selling_price || hotel.price || 0);
   const reviewScore = hotel.hotel_rating || hotel.hotel_stars;
   const reviewCount = hotel.hotel_reviews || 0;
 
-  const defaultDesc = t("Hotel confortable cerca del venue");
+  const defaultDesc = locale === "en" ? "Comfortable hotel near the venue" : "Hotel cómodo cerca del recinto";
   const rawDescription = stripHtml(hotel.hotel_description) || defaultDesc;
   const shortDescription = rawDescription.length > 100 ? rawDescription.substring(0, 100) + "..." : rawDescription;
-  const distanceText = hotel.distance_km > 0 ? `${hotel.distance_km.toFixed(1)} km` : "";
+  const distanceText = hotel.distance_km > 0 ? `${hotel.distance_km.toLocaleString(locale === "en" ? "en-GB" : "es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km` : "";
+  // Ventas (fase 3): minutos andando si está a 2 km o menos (unos 12 min por km)
+  const walkMin = hotel.distance_km > 0 && hotel.distance_km <= 2 ? Math.max(1, Math.round(hotel.distance_km * 12)) : null;
 
   const renderStars = (starCount: number) => {
     const stars = [];
@@ -165,7 +165,7 @@ const HotelCard = ({
           <div className="flex flex-col leading-none">
             <span className="font-bold text-foreground text-xs whitespace-nowrap">{getRatingText(reviewScore)}</span>
             {reviewCount > 0 && (
-              <span className="text-xs font-bold text-muted-foreground">({reviewCount.toLocaleString()})</span>
+              <span className="text-xs font-bold text-muted-foreground">{reviewCount.toLocaleString(locale === "en" ? "en-GB" : "es-ES")} {locale === "en" ? "reviews" : "opiniones"}</span>
             )}
           </div>
         </div>
@@ -195,17 +195,17 @@ const HotelCard = ({
         )}
 
         {distanceText && (
-          <div className="text-sm text-muted-foreground mt-1 leading-snug">
-            <strong className="font-bold">
-              <MapPin className="h-3 w-3 inline-block mr-1" />{locale === "en" ? `${distanceText} from:` : `a ${distanceText} de:`}
-            </strong>
-            {eventName && (
-              <span className="block text-muted-foreground font-normal mt-0.5 leading-tight">{eventName}</span>
-            )}
-          </div>
+          <p className="text-sm text-foreground mt-1 leading-snug flex items-center gap-1">
+            <MapPin className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span>
+              {locale === "en" ? `${distanceText} from the venue` : `a ${distanceText} del recinto`}
+              {walkMin && <span className="text-muted-foreground">{locale === "en" ? ` · ${walkMin} min walk` : ` · ${walkMin} min a pie`}</span>}
+            </span>
+          </p>
         )}
+        {eventName && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">{eventName}</p>}
 
-        <div className="pt-2.5 mt-2.5 border-t border-border leading-relaxed">
+        <div className="max-sm:hidden pt-2.5 mt-2.5 border-t border-border leading-relaxed">
           {showFullDescription ? (
             <div className="text-sm text-muted-foreground">
               {rawDescription}
@@ -234,53 +234,47 @@ const HotelCard = ({
         </div>
       </div>
 
-      <div className="bg-muted p-3 sm:p-4 flex justify-end">
-        <div className="text-right flex flex-col items-end w-full">
-          <span className="text-2xl sm:text-3xl font-bold text-foreground block mb-0.5">
-            {formatEur(pricePerNight, locale)}
-          </span>
-          <span className="text-xs text-muted-foreground block leading-tight">
-            {t("1 habitación x 1 noche impuestos incluidos")}
-          </span>
-          {showTicketHint && (
-            <span className="text-xs text-accent font-medium block mt-0.5">{t("+ entradas seleccionadas")}</span>
-          )}
-          <div className="mt-2 grid grid-cols-2 gap-2 w-full">
-          {bookUrl && (
-            <Button asChild variant="outline" className="h-11 font-bold text-sm border-2">
-              <a
-                href={bookUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => track("click_hotel", { placement: "hotel_card", hotel_name: hotel.hotel_name, hotel_price: pricePerNight })}
-              >
-                {t("Reservar")}
-              </a>
-            </Button>
-          )}
-          <Button
-            size="sm"
-            className={`h-11 font-bold text-sm px-3 rounded transition-all ${bookUrl ? "" : "col-span-2"} ${
-              isAdded
-                ? "bg-accent/20 text-accent border-2 border-accent cursor-default"
-                : "bg-accent text-accent-foreground hover:bg-accent/90"
-            }`}
-            onClick={handleAddClick}
-            disabled={isLoading || isAdded}
-          >
-            {isLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : isAdded ? (
-              <>
-                <Check className="h-4 w-4 mr-1" />
-                {t("Añadido")}
-              </>
-            ) : (
-              t("Añadir al pack")
-            )}
+      {/* Fase 3 (Ventas + Contenido): precio de la noche, UN botón principal y "Añadir al plan" como enlace de texto */}
+      <div className="bg-muted p-3 sm:p-4">
+        {pricePerNight > 0 ? (
+          <p className="flex items-baseline justify-between gap-2">
+            <span className="text-2xl sm:text-3xl font-bold text-foreground whitespace-nowrap">{formatEur(pricePerNight, locale)}</span>
+            <span className="text-xs text-muted-foreground text-right leading-tight">
+              {locale === "en" ? "per night, 1 room, taxes included" : "la noche, 1 habitación, impuestos incluidos"}
+            </span>
+          </p>
+        ) : (
+          <p className="text-sm font-semibold text-muted-foreground">{locale === "en" ? "Rate not published yet" : "Precio aún no publicado"}</p>
+        )}
+        {showTicketHint && (
+          <span className="text-xs text-accent font-medium block mt-0.5">{t("+ entradas seleccionadas")}</span>
+        )}
+        {bookUrl && (
+          <Button asChild className="mt-2 w-full h-11 font-bold text-sm bg-accent text-accent-foreground hover:bg-accent/90">
+            <a
+              href={bookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track("click_hotel", { placement: "hotel_card_primary", hotel_name: hotel.hotel_name, hotel_price: pricePerNight })}
+            >
+              {locale === "en" ? "View hotel" : "Ver hotel"}
+            </a>
           </Button>
-          </div>
-        </div>
+        )}
+        <button
+          type="button"
+          onClick={handleAddClick}
+          disabled={isLoading || isAdded}
+          className={`mt-2 w-full text-center text-sm font-semibold underline-offset-2 ${isAdded ? "text-accent-foreground dark:text-accent no-underline cursor-default" : "underline hover:text-accent"} ${bookUrl ? "" : "h-11 rounded bg-accent text-accent-foreground no-underline"}`}
+        >
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin inline" />
+          ) : isAdded ? (
+            <><Check className="h-4 w-4 mr-1 inline" />{locale === "en" ? "Added to your plan" : "Añadido al plan"}</>
+          ) : (
+            locale === "en" ? "Add to plan" : "Añadir al plan"
+          )}
+        </button>
       </div>
     </div>
   );
