@@ -1,5 +1,6 @@
 // Prerender SEO estático en build (sin servidor).
 import { cityLabel } from "../lib/cityNames";
+import { NEUTRAL_COMPARATIVA, comparativaIsStale } from "../lib/tourCompare";
 import { heroImageUrls } from "../lib/heroImage";
 import { type VenueTravelRow, VENUE_TRAVEL_COLUMNS, showTravelBlock, travelFaq, travelFaqLd, travelSections } from "../lib/venueTravel";
 // Escribe dist/<ruta>/index.html para eventos, artistas y ciudades (ES + EN), copiando el
@@ -359,7 +360,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   const compareByKey = new Map<string, any[]>();
   try {
     const [{ data: tours }, { data: cmp }] = await Promise.all([
-      (supabase as any).from("tm_tbl_tour_content").select("*").limit(1000),
+      (supabase as any).from("v_tour_content_live").select("*").limit(1000),
       (supabase as any)
         .from("v_artist_tour_compare")
         .select("artist_slug,artista,ciudad,ciudad_es,es_espana,primera_fecha,slug,entrada_min,hotel_mediana_1n,total_pp,puesto")
@@ -598,7 +599,10 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
           ? `Entradas para ${a.attraction_name}: ${list.length} fechas en ${cities.slice(0, 4).map((c) => cityLabel(c, "es")).join(", ")}${isFinite(minPrice) ? ` desde ${Math.round(minPrice)} €` : ""}. ${t.hotel}`
           : `${a.attraction_name} tickets: ${list.length} dates in ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` from €${Math.round(minPrice)}` : ""}. ${t.hotel}`;
       const tour = tourByKey.get(a.attraction_slug) || tourByKey.get(slugify(a.attraction_name || "")) || null;
-      const TL = (k: string): string => (tour && typeof tour[`${k}_${lang}`] === "string" ? tour[`${k}_${lang}`].trim() : "");
+      const TL = (k: string): string =>
+        k === "comparativa" && comparativaIsStale(tour)
+          ? NEUTRAL_COMPARATIVA[lang as "es" | "en"]
+          : tour && typeof tour[`${k}_${lang}`] === "string" ? tour[`${k}_${lang}`].trim() : "";
       const tourFaqList: { q: string; a: string }[] = tour && Array.isArray(tour[`faq_${lang}`]) ? tour[`faq_${lang}`].filter((f: any) => f?.q && f?.a) : [];
       const cmpRows = (compareByKey.get(a.attraction_slug) || compareByKey.get(slugify(a.attraction_name || "")) || [])
         .filter((r: any) => Number(r.total_pp) > 0)
