@@ -511,6 +511,9 @@ const Producto = ({ slugProp }: ProductoProps) => {
   const tourCompareSlug = normalizeSearch(primaryAttractionForSearch || mainArtist || "")
     .replace(/&/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
   const currentCity = eventDetails?.venue_city || "";
+  // Fase 3 (navegación): slug de la página de la ciudad (mismo cálculo que el de artista; DestinoDetalle redirige variantes)
+  const cityPageSlug = normalizeSearch(currentCity)
+    .replace(/&/g, "").replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "");
   // Evento ya celebrado: mismo trato que uno agotado (primero otras fechas del artista, también en la misma ciudad)
   const eventIsPast = (() => {
     const d = eventDetails?.event_date;
@@ -1426,6 +1429,32 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   </a>
                 </div>
               )}
+
+              {/* Fase 3 (navegación): caminos a otras fechas del artista y a la ciudad, ya en la primera pantalla */}
+              {((!eventDetails.is_festival && artistPageSlug) || cityPageSlug) && (
+                <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4">
+                  {!eventDetails.is_festival && artistPageSlug && (
+                    <Link
+                      to={localePath(`/conciertos/${artistPageSlug}`)}
+                      onClick={() => track("click_event_nav", { to: "artist", slug })}
+                      className="shrink-0 h-9 px-3 rounded-full border border-border text-sm font-semibold flex items-center gap-1"
+                    >
+                      {locale === 'en' ? `More ${mainArtist} dates` : `Más fechas de ${mainArtist}`}
+                      <IconChevronRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                  {cityPageSlug && (
+                    <Link
+                      to={localePath(`/destinos/${cityPageSlug}`)}
+                      onClick={() => track("click_event_nav", { to: "city", slug })}
+                      className="shrink-0 h-9 px-3 rounded-full border border-border text-sm font-semibold flex items-center gap-1"
+                    >
+                      {locale === 'en' ? `Concerts in ${cityLabel(currentCity, 'en')}` : `Conciertos en ${cityLabel(currentCity)}`}
+                      <IconChevronRight className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -1988,6 +2017,18 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 >
                   <span className="text-sm font-semibold text-foreground">
                     {t('Ver todos los conciertos de')} {mainArtist}
+                  </span>
+                  <IconChevronRight className="h-4 w-4 shrink-0" />
+                </Link>
+              )}
+              {cityPageSlug && (
+                <Link
+                  to={localePath(`/destinos/${cityPageSlug}`)}
+                  onClick={() => track("click_event_nav", { to: "city_bottom", slug })}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 min-h-[44px] hover:border-muted-foreground/50 transition-colors"
+                >
+                  <span className="text-sm font-semibold text-foreground">
+                    {locale === 'en' ? `All concerts in ${cityLabel(currentCity, 'en')}` : `Todos los conciertos en ${cityLabel(currentCity)}`}
                   </span>
                   <IconChevronRight className="h-4 w-4 shrink-0" />
                 </Link>
