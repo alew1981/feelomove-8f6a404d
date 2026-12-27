@@ -102,9 +102,26 @@ export interface TourContent {
   faq_es?: { q: string; a: string }[] | null;
   faq_en?: { q: string; a: string }[] | null;
   espana_mejor?: boolean | null;
+  /** v_tour_content_live: ¿la ciudad más barata de la gira está hoy en España? (calculado en cada consulta) */
+  espana_mejor_live?: boolean | null;
 }
 
+/**
+ * Texto neutro de Contenido (el mismo que ya llevan las giras sin afirmación de precio).
+ * Se usa cuando el texto escrito dice lo contrario de lo que da hoy el comparador
+ * (p. ej. "Madrid es la apuesta segura" con otra ciudad más barata).
+ */
+export const NEUTRAL_COMPARATIVA: Record<CompareLang, string> = {
+  es: "Nuestro comparador suma, para cada ciudad, la entrada más barata y la mediana de una noche de hotel la noche del concierto, por persona y con dos personas por habitación. Los precios se actualizan cada día y el orden de las ciudades cambia, así que mira el comparador antes de decidir. Ojo: no incluye el vuelo ni el tren. Si la fecha española se agota, las demás ciudades son tu plan B.",
+  en: "Our comparison adds up, for each city, the cheapest ticket and the median price of one hotel night on the concert night, per person with two sharing a room. Prices update every day and the ranking of cities changes, so check the comparison before deciding. Note that it does not include flights or trains. If the Spanish date sells out, the other cities are your plan B.",
+};
+
+/** true si el texto se escribió con una conclusión (España mejor / peor) que el cálculo de hoy ya no da */
+export const comparativaIsStale = (c: Pick<TourContent, "espana_mejor" | "espana_mejor_live"> | null | undefined): boolean =>
+  !!c && typeof c.espana_mejor === "boolean" && typeof c.espana_mejor_live === "boolean" && c.espana_mejor !== c.espana_mejor_live;
+
 export const tourText = (c: TourContent | null | undefined, field: "seo_title" | "meta_description" | "intro" | "comparativa", lang: CompareLang): string => {
+  if (field === "comparativa" && comparativaIsStale(c)) return NEUTRAL_COMPARATIVA[lang];
   const v = c?.[`${field}_${lang}` as keyof TourContent];
   return typeof v === "string" ? v.trim() : "";
 };
