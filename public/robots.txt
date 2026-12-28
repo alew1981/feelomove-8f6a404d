@@ -53,6 +53,11 @@ Allow: /*.css
 Allow: /images/
 Allow: /assets/
 
+# Rastreador de IA de Meta: ejecuta el JS y gastaba buena parte de la cuota de Supabase (28/12).
+# NO afecta a facebookexternalhit (vistas previas de enlaces en Facebook e Instagram), que sigue con la regla general.
+User-agent: meta-externalagent
+Disallow: /
+
 # Sitemaps
 Sitemap: https://feelomove.com/sitemap.xml
 Sitemap: https://feelomove.com/sitemap-en.xml
