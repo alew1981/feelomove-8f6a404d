@@ -6,6 +6,7 @@ import { resolve } from 'path';
 import { slugify } from './prerender';
 import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf } from '../lib/cityMonth';
 import { NON_CONCERT_PATTERN } from "../lib/nonConcert";
+import { isServiceOnly } from "../lib/serviceOnly";
 
 interface SitemapUrl {
   loc: string;
@@ -77,7 +78,23 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
     .gte("event_date", new Date().toISOString())
     .order("slug", { ascending: true })
     .range(a, b));
-  const indexable = metaRows.filter((r) => r.slug && !isVipSlug(r.slug) && (!r.canonical_url || String(r.canonical_url).endsWith(`/${r.slug}`)));
+  // Fichas solo de servicio (parking, bus, Fast Track, upgrades sin entrada): el prerender las marca noindex
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const transportRows = await fetchAll((a, b) => (supabase as any)
+    .from("tm_tbl_events")
+    .select("slug")
+    .eq("is_transport", true)
+    .gte("event_date", new Date().toISOString())
+    .order("slug", { ascending: true })
+    .range(a, b));
+  const transportSlugs = new Set<string>(transportRows.map((r) => r.slug).filter(Boolean));
+  const indexable = metaRows.filter(
+    (r) =>
+      r.slug &&
+      !isVipSlug(r.slug) &&
+      !isServiceOnly({ name: r.name, is_transport: transportSlugs.has(r.slug) }) &&
+      (!r.canonical_url || String(r.canonical_url).endsWith(`/${r.slug}`)),
+  );
   const concerts = indexable.filter((r) => r.event_type === "concert");
 
   // lastmod = fecha en que el evento entró en la web (tm_tbl_events.created_at), nunca la fecha
@@ -134,6 +151,8 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
   if (festivalPages) {
     const seenSlugs = new Set<string>();
     festivalPages.forEach((festival) => {
+      // Tarjetas de "festival" que son solo un servicio (p. ej. fast-track-forum-karlin-prague)
+      if (festival.canonical_slug && isServiceOnly({ name: festival.canonical_slug.replace(/-/g, " ") })) return;
       if (festival.canonical_slug && !seenSlugs.has(festival.canonical_slug)) {
         seenSlugs.add(festival.canonical_slug);
         festivalUrlsEs.push({ loc: `${baseUrl}/festivales/${festival.canonical_slug}`, changefreq: 'weekly', priority: 0.7 });
@@ -168,7 +187,7 @@ const metaRows = await fetchAll((a, b) => (supabase as any)
   // sirve el HTML genérico sin canónica (p. ej. festivales que están en mv_attractions)
   const eventArtistKeys = new Set(
     metaRows
-      .filter((r) => r.slug && !isVipSlug(r.slug))
+      .filter((r) => r.slug && !isVipSlug(r.slug) && !isServiceOnly({ name: r.name, is_transport: transportSlugs.has(r.slug) }))
       .map((r) => slugify(String(r.additional_metadata?.artist || r.name || "")))
       .filter(Boolean),
   );

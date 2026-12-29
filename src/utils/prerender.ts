@@ -1,6 +1,7 @@
 // Prerender SEO estático en build (sin servidor).
 import { cityLabel } from "../lib/cityNames";
 import { NEUTRAL_COMPARATIVA, comparativaIsStale } from "../lib/tourCompare";
+import { isServiceOnly } from "../lib/serviceOnly";
 import { heroImageUrls } from "../lib/heroImage";
 import { type VenueTravelRow, VENUE_TRAVEL_COLUMNS, showTravelBlock, travelFaq, travelFaqLd, travelSections } from "../lib/venueTravel";
 // Escribe dist/<ruta>/index.html para eventos, artistas y ciudades (ES + EN), copiando el
@@ -298,7 +299,7 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
 
   const evRows = await fetchAll((a, b) => supabase
     .from("tm_tbl_events")
-    .select("id,slug,sold_out,seats_available,cancelled,venue_address,venue_country,created_at,image_standard_url,image_large_url")
+    .select("id,slug,sold_out,seats_available,cancelled,venue_address,venue_country,created_at,image_standard_url,image_large_url,is_transport")
     .gte("event_date", nowIso)
     .order("slug", { ascending: true })
     .range(a, b));
@@ -313,8 +314,13 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
   }
 
   if ((metaRows || []).length < minEvents) throw new Error(`Prerender: solo ${(metaRows || []).length} eventos descargados (mínimo ${minEvents})`);
+  // Fichas solo de servicio (parking, bus, Fast Track, upgrades sin entrada): fuera de la lista de
+  // eventos (listados, artista, ciudad, sitemap) y con su propia página noindex más abajo.
+  const isServiceRow = (r: EventRow) => isServiceOnly({ name: r.name, is_transport: (evBySlug.get(r.slug) as any)?.is_transport });
+  const serviceRows = ((metaRows || []) as EventRow[]).filter((r) => r.slug && isServiceRow(r));
   const events: EventInfo[] = ((metaRows || []) as EventRow[])
     .filter((r) => r.slug && !/(^|-)(paquetes-vip|vip)(-|$)/.test(r.slug))
+    .filter((r) => !isServiceRow(r))
     .map((r) => {
       const am = r.additional_metadata || {};
       const ev: any = evBySlug.get(r.slug) || {};
@@ -592,6 +598,40 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
     }
   } catch (e) {
     console.warn("⚠️ Prerender: sin eventos pasados", e);
+  }
+
+  // ---------- Fichas solo de servicio: noindex, follow ----------
+  // Antes salían como una ficha normal indexable (p. ej. jennifer-lopez-parking-ticket-prague, ya indexada).
+  let servicePages = 0;
+  for (const r of serviceRows) {
+    const am = (r as any).additional_metadata || {};
+    const ev: EventInfo = {
+      slug: r.slug, isFestival: r.event_type === "festival", name: r.name || r.slug, artist: am.artist || "",
+      city: am.city || "", venue: am.venue || "", date: r.event_date, minPrice: null, image: null, heroMobile: null,
+      titleEs: r.og_title || r.name || r.slug, descEs: r.meta_description || "", soldOut: false, cancelled: false,
+      address: null, country: "", canonical: null, createdAt: null, id: null,
+    };
+    for (const lang of ["es", "en"] as Lang[]) {
+      const t = T[lang];
+      const date = fmtDate(ev.date, lang);
+      const artistPath = ev.artist ? (lang === "en" ? `/en/tickets/${artistSlugOf(ev.artist)}` : `/conciertos/${artistSlugOf(ev.artist)}`) : null;
+      const title = `${ev.name}${date ? ` · ${date}` : ""} | FEELOMOVE+`;
+      const description =
+        lang === "es"
+          ? `Servicio adicional para ${ev.artist || ev.name}${ev.city ? ` en ${cityLabel(ev.city, "es")}` : ""}. No incluye entrada al concierto.`
+          : `Add-on service for ${ev.artist || ev.name}${ev.city ? ` in ${ev.city}` : ""}. Concert ticket not included.`;
+      const body = box(
+        `<nav aria-label="breadcrumb"><a href="${lang === "en" ? "/en" : "/"}">${t.home}</a>${artistPath ? ` › <a href="${artistPath}">${esc(ev.artist)}</a>` : ""}</nav>` +
+          `<h1>${esc(ev.name)}</h1>` +
+          `<p>${esc(description)}</p>` +
+          (artistPath ? `<p><a href="${artistPath}">${esc(lang === "es" ? `Entradas de ${ev.artist}` : `${ev.artist} tickets`)}</a></p>` : ""),
+      );
+      put(
+        eventPath(ev, lang),
+        renderPage(template, { pathEs: eventPath(ev, "es"), pathEn: eventPath(ev, "en"), lang, title, description, robots: "noindex, follow", bodyHtml: body }),
+      );
+      servicePages++;
+    }
   }
 
   // ---------- Artistas ----------
@@ -1061,5 +1101,5 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
     redirect(`/${e.isFestival ? "conciertos" : "festivales"}/${e.slug}`, right);
   }
 
-  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes, ${redirects} redirecciones, ${pastPages} de eventos pasados, ${extPages} de dónde dormir)`);
+  console.log(`✅ Prerender SEO: ${count} páginas estáticas generadas (${monthPages} de ciudad + mes, ${redirects} redirecciones, ${pastPages} de eventos pasados, ${servicePages} de servicios noindex, ${extPages} de dónde dormir)`);
 }
