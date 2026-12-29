@@ -1330,20 +1330,23 @@ const Producto = ({ slugProp }: ProductoProps) => {
           {/* === MOBILE HERO (Fase 1 mobile-first) ===
               Imagen ligera + título + fecha/lugar + precios de entradas y hotel en la primera pantalla. */}
           <div className="sm:hidden -mx-4 mb-3">
-            <div className="relative aspect-[16/9] bg-foreground/90 overflow-hidden">
+            {/* Foto con el nombre, recinto y fecha encima (idea de Alex, 29/12): el texto sigue en HTML
+                y un degradado oscuro lo hace legible con fotos claras o sin foto. */}
+            <div className="relative aspect-[4/3] bg-foreground overflow-hidden">
               {heroImageUrls.mobileSrc && (
                 <img
                   src={heroImageUrls.mobileSrc}
                   alt={eventDetails.event_name || "Evento"}
                   className="w-full h-full object-cover"
                   width={480}
-                  height={270}
+                  height={360}
                   loading="eager"
                   decoding="async"
                   fetchPriority="high"
                 />
               )}
-              <div className="absolute inset-x-0 bottom-0 p-3 flex items-end justify-between gap-2">
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" aria-hidden="true" />
+              <div className="absolute inset-x-0 top-0 p-3 flex items-start justify-between gap-2">
                 {isUnavailable ? (
                   <span className="px-3 py-1.5 rounded-full text-xs font-bold uppercase bg-foreground text-background">
                     {unavailableReason === 'cancelled' ? t('Evento cancelado') : unavailableReason === 'offsale' ? t('Venta cerrada') : soldOutOrPastLabel}
@@ -1357,7 +1360,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                     {t('A la venta')}
                   </span>
                 ) : <span />}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                 <ShareButton
                   title={eventDetails.event_name || ""}
                   text={shareText}
@@ -1385,33 +1388,36 @@ const Producto = ({ slugProp }: ProductoProps) => {
                 </button>
                 </div>
               </div>
-            </div>
-
-            <div className="px-4 pt-4 space-y-3">
-              <div className="space-y-1">
-                <p className="text-[28px] font-black tracking-tight leading-tight text-foreground" aria-hidden="true">
+              <div className="absolute inset-x-0 bottom-0 px-4 pb-3 space-y-1 text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">
+                <p className="text-[26px] font-black tracking-tight leading-[1.1] line-clamp-3" aria-hidden="true">
                   {displayTitle}
                 </p>
                 {displaySubtitle && (
-                  <p className="text-sm text-muted-foreground font-medium" aria-hidden="true">{displaySubtitle}</p>
+                  <p className="text-sm text-white/85 font-medium truncate" aria-hidden="true">{displaySubtitle}</p>
                 )}
-                <p className="text-[15px] text-muted-foreground flex items-center gap-1.5 min-w-0">
+                <p className="text-[15px] text-white/90 flex items-center gap-1.5 min-w-0">
                   <IconMapPin className="h-4 w-4 flex-shrink-0" />
                   <span className="truncate">
                     {eventDetails.venue_name ? `${eventDetails.venue_name} · ` : ""}{cityLabel(eventDetails.venue_city, locale)}
                   </span>
                 </p>
-                {hasValidDate && (
-                  <p className="text-[15px] font-bold text-foreground capitalize">
-                    {eventDate.toLocaleDateString(locale === 'en' ? 'en-GB' : 'es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
-                    {formattedTime ? ` · ${formattedTime}h` : ""}
+                {(hasValidDate || hasVipTickets) && (
+                  <p className="text-[15px] font-bold flex items-center gap-2">
+                    {hasValidDate && (
+                      <span className="capitalize">
+                        {eventDate.toLocaleDateString(locale === 'en' ? 'en-GB' : 'es-ES', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                        {formattedTime ? ` · ${formattedTime}h` : ""}
+                      </span>
+                    )}
+                    {hasVipTickets && (
+                      <span className="px-2 py-0.5 rounded border border-white/70 text-xs font-bold [text-shadow:none]">VIP</span>
+                    )}
                   </p>
                 )}
-                {hasVipTickets && (
-                  <span className="inline-block mt-1 px-2 py-0.5 rounded border border-border text-xs font-bold">VIP</span>
-                )}
               </div>
+            </div>
 
+            <div className="px-4 pt-3 space-y-3">
               {(Number(minPrice) > 0 || minHotelPriceStr) && (
                 <div className="grid grid-cols-2 gap-2">
                   <a
