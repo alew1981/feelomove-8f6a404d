@@ -1,4 +1,5 @@
 // Prerender SEO estático en build (sin servidor).
+import { eventSeoOverride } from "../lib/eventSeoOverrides";
 import { cityLabel } from "../lib/cityNames";
 import { NEUTRAL_COMPARATIVA, comparativaIsStale } from "../lib/tourCompare";
 import { isServiceOnly } from "../lib/serviceOnly";
@@ -443,11 +444,12 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
     for (const lang of ["es", "en"] as Lang[]) {
       const t = T[lang];
       const date = fmtDate(e.date, lang);
-      const title =
+      const ov = eventSeoOverride(e.slug, lang);
+      const title = ov ? `${ov.title} | FEELOMOVE+` :
         lang === "es"
           ? e.titleEs
           : `${e.artist || e.name} Tickets ${e.city} ${validDate ? year : ""}${e.minPrice ? ` — From €${e.minPrice.toFixed(2)}` : ""}`.replace(/\s+/g, " ").trim();
-      const description =
+      const description = ov ? ov.description :
         lang === "es"
           ? e.descEs
           : `Buy tickets for ${e.artist || e.name} in ${e.city}${date ? ` on ${date}` : ""}. ${e.venue}.${e.minPrice ? ` Tickets from €${e.minPrice.toFixed(2)}.` : ""} ${t.hotel}`.replace(/\s+/g, " ").trim();
@@ -491,7 +493,12 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
           travelSections(travel).map((x) => `<h3>${esc(x.title)}</h3><p>${esc(x.text)}</p>`).join("") +
           (travelFaqList.length ? `<h3>Travel FAQ</h3>` + travelFaqList.map((f) => `<h4>${esc(f.q)}</h4><p>${esc(f.a)}</p>`).join("") : "")
         : "";
-      const travelLd = travelFaqList.length ? { "@type": "FAQPage", mainEntity: travelFaqLd(travelFaqList) } : null;
+      const faqList = [...(ov ? ov.faq : []), ...travelFaqList];
+      const travelLd = faqList.length ? { "@type": "FAQPage", mainEntity: travelFaqLd(faqList) } : null;
+      const ovHtml = ov
+        ? `<h2>${lang === "es" ? "Sobre el concierto" : "About the concert"}</h2><p>${esc(ov.intro)}</p>` +
+          `<h2>${lang === "es" ? "Preguntas frecuentes" : "FAQ"}</h2>` + ov.faq.map((f) => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join("")
+        : "";
       const pageLd = travelLd
         ? { "@context": "https://schema.org", "@graph": [...(jsonLd ? [{ ...jsonLd, "@context": undefined }] : []), travelLd] }
         : jsonLd;
@@ -509,6 +516,7 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
           `<p>${date ? `${esc(date)} · ` : ""}${esc(e.venue)}${e.venue ? ", " : ""}<a href="${cityPath}">${esc(e.city)}</a></p>` +
           (e.soldOut ? `<p><strong>${t.soldOut}</strong></p>` : e.minPrice ? `<p><strong>${t.from} ${fmtPrice(e.minPrice, lang)}</strong></p>` : "") +
           `<p>${esc(description)}</p>` +
+          ovHtml +
           travelHtml +
           (others.length ? `<h2>${t.otherDates} ${esc(e.artist)}</h2>${eventList(others, lang, 20)}` : "") +
           `<p><a href="${cityPath}">${t.allIn} ${esc(e.city)}</a></p>`,
