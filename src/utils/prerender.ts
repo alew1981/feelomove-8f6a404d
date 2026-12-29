@@ -9,6 +9,7 @@ import { type VenueTravelRow, VENUE_TRAVEL_COLUMNS, showTravelBlock, travelFaq, 
 // React reemplaza ese contenido al montar y react-helmet-async borra los tags con data-rh.
 // Si algo falla, el build sigue: solo se pierde el prerender.
 import { createClient } from "@supabase/supabase-js";
+import { buildFetch } from "./buildSnapshot";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { countryCode } from "./country";
@@ -268,7 +269,7 @@ async function fetchAll<T = any>(query: (from: number, to: number) => PromiseLik
 export const MIN_FUTURE_EVENTS = 1000;
 
 export async function assertBuildDataAvailable(): Promise<void> {
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, { global: { fetch: buildFetch } });
   const { count, error } = await supabase
     .from("mv_events_meta_tags")
     .select("slug", { count: "exact", head: true })
@@ -283,7 +284,7 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
   const templatePath = resolve(distDir, "index.html");
   if (!existsSync(templatePath)) return;
   const template = readFileSync(templatePath, "utf8");
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, { global: { fetch: buildFetch } });
   const nowIso = new Date().toISOString();
 
   // ---------- Datos ----------
