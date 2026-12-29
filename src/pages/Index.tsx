@@ -20,6 +20,9 @@ import { NON_CONCERT_PATTERN } from "@/lib/nonConcert";
 import { justAnnouncedSince, spainPriority } from "@/lib/justAnnounced";
 import { useDemandWeights } from "@/hooks/useDemandWeights";
 import { cityLabel } from "@/lib/cityNames";
+import HomeRow from "@/components/HomeRow";
+import { usePackMap } from "@/lib/listPack";
+import { useState } from "react";
 
 // Featured cities for display order
 const FEATURED_CITIES = ['Barcelona', 'Madrid', 'Valencia', 'Sevilla'];
@@ -278,6 +281,15 @@ const Index = () => {
   // Events with hotels
   const eventsWithHotels = allEvents.slice(0, 4);
 
+  // Móvil (fase 2): "+ hotel X/pers." en las filas de la portada (mv_list_packs, ≥5 hoteles)
+  const packMap = usePackMap([
+    ...featuredEvents, ...festivals.slice(0, 8), ...concerts.slice(0, 8),
+    ...FEATURED_CITIES.flatMap((c) => cityEvents[c] || []),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ].map((e: any) => e?.id));
+  const [seoOpen, setSeoOpen] = useState(false);
+  const es = locale !== 'en';
+
   // Generate JSON-LD for homepage
   const jsonLd = {
     "@context": "https://schema.org",
@@ -309,22 +321,34 @@ const Index = () => {
         
         <Hero />
 
-      <main className="container mx-auto px-4 py-8 md:py-12 space-y-16">
+      <main className="container mx-auto px-4 pt-0 pb-8 md:py-12 space-y-8 md:space-y-16">
         {/* Confianza: entradas oficiales vía Ticketmaster + ventajas de reservar aquí */}
-        <TrustBenefits />
+        <TrustBenefits className="max-md:hidden" />
+        {/* Móvil: las ventajas en una línea (textos de Contenido) */}
+        <ul className="md:hidden -mx-4 px-4 flex gap-2 overflow-x-auto scrollbar-hide text-xs font-semibold" aria-label={es ? 'Por qué reservar con feelomove+' : 'Why book with feelomove+'}>
+          {(es
+            ? ['Entrada + hotel cerca', 'Precio por persona claro', 'Pago en la web de cada vendedor']
+            : ['Ticket + hotel nearby', 'Clear price per person', "Pay on each seller's site"]
+          ).map((txt) => (
+            <li key={txt} className="shrink-0 flex items-center gap-1.5 rounded-full bg-muted px-3 py-1.5">
+              <span className="text-accent-foreground dark:text-accent" aria-hidden="true">✓</span>{txt}
+            </li>
+          ))}
+        </ul>
 
         {/* Feelomove + love - Featured Events */}
         <section aria-labelledby="featured-heading">
-           <div className="flex items-center justify-between mb-8">
+           <div className="flex items-center justify-between gap-3 mb-3 md:mb-8">
             <div>
-              <h2 id="featured-heading" className="text-3xl font-bold mb-1 flex items-center gap-2">
+              <h2 id="featured-heading" className="text-xl md:text-3xl font-bold md:mb-1 flex items-center gap-2">
                 {locale === 'en' ? 'Just announced' : 'Recién anunciados'}
                 <Heart className="h-5 w-5 text-accent fill-accent" aria-hidden="true" />
               </h2>
-              <p className="text-muted-foreground">{locale === 'en' ? 'The latest concerts and festivals added to feelomove+' : 'Los últimos conciertos y festivales que hemos añadido'}</p>
+              <p className="max-md:hidden text-muted-foreground">{locale === 'en' ? 'The latest concerts and festivals added to feelomove+' : 'Los últimos conciertos y festivales que hemos añadido'}</p>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <HomeRow events={featuredEvents} list="home_new" packMap={packMap} priority loading={isLoading && featuredEvents.length === 0} />
+          <div className="max-md:hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => <EventCardSkeleton key={i} />)
             ) : featuredEvents && featuredEvents.length > 0 ? (
@@ -342,19 +366,20 @@ const Index = () => {
 
         {/* Próximos Festivales - moved up */}
         <section aria-labelledby="festivals-heading">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between gap-3 mb-3 md:mb-8">
             <div>
-              <h2 id="festivals-heading" className="text-3xl font-bold mb-2">{t('Festivales de Música en España y Europa')}</h2>
-              <p className="text-muted-foreground">{t('Los mejores festivales con hoteles cerca del recinto')}</p>
+              <h2 id="festivals-heading" className="text-xl md:text-3xl font-bold md:mb-2">{t('Festivales de Música en España y Europa')}</h2>
+              <p className="max-md:hidden text-muted-foreground">{t('Los mejores festivales con hoteles cerca del recinto')}</p>
               {locale === 'en' && (
                 <Link to="/en/festivals-in-spain-2027" className="text-sm font-bold underline hover:text-accent">Festivals in Spain 2027: dates, airports and hotels</Link>
               )}
             </div>
-            <Link to={localePath("/festivales")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los festivales de música')}>
+            <Link to={localePath("/festivales")} className="shrink-0 text-foreground hover:text-accent hover:underline font-medium transition-colors max-md:text-sm" aria-label={t('Ver todos los festivales de música')}>
               {t('Ver todos')} →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <HomeRow events={festivals.slice(0, 8)} list="home_festivals" packMap={packMap} loading={isLoading && festivals.length === 0} />
+          <div className="max-md:hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => <EventCardSkeleton key={i} />)
             ) : festivals && festivals.length > 0 ? (
@@ -372,20 +397,21 @@ const Index = () => {
         {/* City-specific sections */}
         {FEATURED_CITIES.map((city) => (
           <section key={city} aria-labelledby={`city-${city.toLowerCase()}-heading`}>
-            <div className="flex items-center justify-between mb-8">
+            <div className="flex items-center justify-between gap-3 mb-3 md:mb-8">
               <div>
-                <h2 id={`city-${city.toLowerCase()}-heading`} className="text-3xl font-bold mb-2">
+                <h2 id={`city-${city.toLowerCase()}-heading`} className="text-xl md:text-3xl font-bold md:mb-2">
                   {locale === 'en' ? `Concerts & Festivals in ${cityLabel(city, 'en')}` : `Conciertos y Festivales en ${cityLabel(city)}`}
                 </h2>
-                <p className="text-muted-foreground">
+                <p className="max-md:hidden text-muted-foreground">
                   {locale === 'en' ? `Tickets and hotels for events in ${city}` : `Entradas y hoteles para eventos en ${city}`}
                 </p>
               </div>
-              <Link to={localePath(`/destinos/${city.toLowerCase().replace(/\s+/g, '-')}`)} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={locale === 'en' ? `See all events in ${city}` : `Ver todos los eventos en ${city}`}>
+              <Link to={localePath(`/destinos/${city.toLowerCase().replace(/\s+/g, '-')}`)} className="shrink-0 text-foreground hover:text-accent hover:underline font-medium transition-colors max-md:text-sm" aria-label={locale === 'en' ? `See all events in ${city}` : `Ver todos los eventos en ${city}`}>
                 {t('Ver todos')} →
               </Link>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <HomeRow events={cityEvents[city] || []} list={`home_city_${city.toLowerCase()}`} packMap={packMap} loading={loadingCities} />
+          <div className="max-md:hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {loadingCities ? (
                 Array.from({ length: 4 }).map((_, i) => <EventCardSkeleton key={i} />)
               ) : cityEvents[city] && cityEvents[city].length > 0 ? (
@@ -405,16 +431,17 @@ const Index = () => {
 
         {/* Próximos Conciertos */}
         <section aria-labelledby="concerts-heading">
-          <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center justify-between gap-3 mb-3 md:mb-8">
             <div>
-              <h2 id="concerts-heading" className="text-3xl font-bold mb-2">{t('Conciertos en España y Europa')} {SEASON}</h2>
-              <p className="text-muted-foreground">{t('Compra entradas para los conciertos más esperados')}</p>
+              <h2 id="concerts-heading" className="text-xl md:text-3xl font-bold md:mb-2">{t('Conciertos en España y Europa')} {SEASON}</h2>
+              <p className="max-md:hidden text-muted-foreground">{t('Compra entradas para los conciertos más esperados')}</p>
             </div>
-            <Link to={localePath("/conciertos")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los conciertos en España y Europa')}>
+            <Link to={localePath("/conciertos")} className="shrink-0 text-foreground hover:text-accent hover:underline font-medium transition-colors max-md:text-sm" aria-label={t('Ver todos los conciertos en España y Europa')}>
               {t('Ver todos')} →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <HomeRow events={concerts.slice(0, 8)} list="home_concerts" packMap={packMap} loading={isLoading && concerts.length === 0} />
+          <div className="max-md:hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {isLoading ? (
               Array.from({ length: 6 }).map((_, i) => <EventCardSkeleton key={i} />)
             ) : concertsError && concerts.length === 0 ? (
@@ -429,13 +456,13 @@ const Index = () => {
 
 
         {/* Eventos con Hotel */}
-        <section aria-labelledby="hotels-heading">
-          <div className="flex items-center justify-between mb-8">
+        <section aria-labelledby="hotels-heading" className="max-md:hidden">
+          <div className="flex items-center justify-between gap-3 mb-3 md:mb-8">
             <div>
-              <h2 id="hotels-heading" className="text-3xl font-bold mb-2">{t('Hoteles para Festivales y Conciertos')}</h2>
-              <p className="text-muted-foreground">{locale === 'en' ? 'Your ticket and a hotel near the venue, in one place' : 'Tu entrada y un hotel cerca del recinto, en un solo sitio'}</p>
+              <h2 id="hotels-heading" className="text-xl md:text-3xl font-bold md:mb-2">{t('Hoteles para Festivales y Conciertos')}</h2>
+              <p className="max-md:hidden text-muted-foreground">{locale === 'en' ? 'Your ticket and a hotel near the venue, in one place' : 'Tu entrada y un hotel cerca del recinto, en un solo sitio'}</p>
             </div>
-            <Link to={localePath("/conciertos")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver paquetes de eventos con hotel')}>
+            <Link to={localePath("/conciertos")} className="shrink-0 text-foreground hover:text-accent hover:underline font-medium transition-colors max-md:text-sm" aria-label={t('Ver paquetes de eventos con hotel')}>
               {t('Ver todos')} →
             </Link>
           </div>
@@ -454,13 +481,13 @@ const Index = () => {
 
         {/* Destinos Populares */}
         <section aria-labelledby="destinations-heading">
-          <div className="flex items-center justify-between mb-8">
-            <h2 id="destinations-heading" className="text-3xl font-bold">{t('Ciudades con Eventos Musicales')}</h2>
-            <Link to={localePath("/destinos")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los destinos con eventos')}>
+          <div className="flex items-center justify-between gap-3 mb-3 md:mb-8">
+            <h2 id="destinations-heading" className="text-xl md:text-3xl font-bold">{t('Ciudades con Eventos Musicales')}</h2>
+            <Link to={localePath("/destinos")} className="shrink-0 text-foreground hover:text-accent hover:underline font-medium transition-colors max-md:text-sm" aria-label={t('Ver todos los destinos con eventos')}>
               {t('Ver todos')} →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-md:flex max-md:gap-3 max-md:overflow-x-auto max-md:snap-x max-md:scroll-px-4 max-md:scrollbar-hide max-md:-mx-4 max-md:px-4">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <Card key={i} className="h-64 overflow-hidden">
@@ -472,9 +499,9 @@ const Index = () => {
                 <Link
                   key={destination.city_name}
                   to={localePath(`/destinos/${destination.city_slug || encodeURIComponent((destination.city_name || '').toLowerCase().replace(/\s+/g, '-'))}`)}
-                  className="group block"
+                  className="group block max-md:snap-start max-md:shrink-0 max-md:w-[40vw]"
                 >
-                  <Card className="overflow-hidden h-64 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 border-accent/20">
+                  <Card className="overflow-hidden h-64 max-md:h-32 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 border-accent/20">
                     <div className="relative h-full" style={{ aspectRatio: '16 / 10' }}>
                       <img
                         src={getOptimizedCardImage(destination.sample_image_standard_url || destination.sample_image_url)}
@@ -488,9 +515,9 @@ const Index = () => {
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                      <div className="absolute bottom-0 left-0 right-0 p-6">
-                        <h3 className="text-2xl font-bold text-white mb-2">{cityLabel(destination.city_name, locale)}</h3>
-                        <Badge className="bg-accent text-accent-foreground">
+                      <div className="absolute bottom-0 left-0 right-0 p-3 md:p-6">
+                        <h3 className="text-base md:text-2xl font-bold text-white mb-1 md:mb-2 leading-tight">{cityLabel(destination.city_name, locale)}</h3>
+                        <Badge className="bg-accent text-accent-foreground max-md:text-[11px] max-md:px-2 max-md:py-0">
                           {destination.event_count} {locale === 'en' ? 'events' : 'eventos'}
                         </Badge>
                       </div>
@@ -504,13 +531,13 @@ const Index = () => {
 
         {/* Artistas */}
         <section aria-labelledby="artists-heading">
-          <div className="flex items-center justify-between mb-8">
-            <h2 id="artists-heading" className="text-3xl font-bold">{t('Artistas en Gira por España y Europa')}</h2>
-            <Link to={localePath("/artistas")} className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Ver todos los artistas con conciertos')}>
+          <div className="flex items-center justify-between gap-3 mb-3 md:mb-8">
+            <h2 id="artists-heading" className="text-xl md:text-3xl font-bold">{t('Artistas en Gira por España y Europa')}</h2>
+            <Link to={localePath("/artistas")} className="shrink-0 text-foreground hover:text-accent hover:underline font-medium transition-colors max-md:text-sm" aria-label={t('Ver todos los artistas con conciertos')}>
               {t('Ver todos')} →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-md:flex max-md:gap-3 max-md:overflow-x-auto max-md:snap-x max-md:scroll-px-4 max-md:scrollbar-hide max-md:-mx-4 max-md:px-4">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <Card key={i} className="h-64 animate-pulse bg-muted" />
@@ -520,9 +547,9 @@ const Index = () => {
                 <Link
                   key={artist.attraction_id}
                   to={localePath(`/conciertos/${artist.attraction_slug}`)}
-                  className="group block"
+                  className="group block max-md:snap-start max-md:shrink-0 max-md:w-[40vw]"
                 >
-                  <Card className="overflow-hidden h-64 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 border-accent/20">
+                  <Card className="overflow-hidden h-64 max-md:h-32 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 border-accent/20">
                     <div className="relative h-full">
                       <img
                         src={artist.sample_image_url || artist.sample_image_standard_url || "/placeholder.svg"}
@@ -535,9 +562,9 @@ const Index = () => {
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                      <div className="absolute bottom-0 left-0 right-0 p-6">
-                        <h3 className="text-2xl font-bold text-white mb-2">{artist.attraction_name}</h3>
-                        <Badge className="bg-accent text-accent-foreground">
+                      <div className="absolute bottom-0 left-0 right-0 p-3 md:p-6">
+                        <h3 className="text-base md:text-2xl font-bold text-white mb-1 md:mb-2 leading-tight">{artist.attraction_name}</h3>
+                        <Badge className="bg-accent text-accent-foreground max-md:text-[11px] max-md:px-2 max-md:py-0">
                           {artist.event_count} {locale === 'en' ? 'events' : 'eventos'}
                         </Badge>
                       </div>
@@ -551,13 +578,13 @@ const Index = () => {
 
         {/* Géneros */}
         <section aria-labelledby="genres-heading">
-          <div className="flex items-center justify-between mb-8">
-            <h2 id="genres-heading" className="text-3xl font-bold">{t('Géneros Musicales')}</h2>
-            <Link to="/musica" className="text-foreground hover:text-accent hover:underline font-medium transition-colors" aria-label={t('Explorar todos los géneros musicales')}>
+          <div className="flex items-center justify-between gap-3 mb-3 md:mb-8">
+            <h2 id="genres-heading" className="text-xl md:text-3xl font-bold">{t('Géneros Musicales')}</h2>
+            <Link to="/musica" className="shrink-0 text-foreground hover:text-accent hover:underline font-medium transition-colors max-md:text-sm" aria-label={t('Explorar todos los géneros musicales')}>
               {t('Ver todos')} →
             </Link>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-md:flex max-md:gap-3 max-md:overflow-x-auto max-md:snap-x max-md:scroll-px-4 max-md:scrollbar-hide max-md:-mx-4 max-md:px-4">
             {isLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
                 <Card key={i} className="h-48 animate-pulse bg-muted" />
@@ -567,9 +594,9 @@ const Index = () => {
                 <Link
                   key={genre.genre_id}
                   to={`/generos/${encodeURIComponent(genre.genre_name || '')}`}
-                  className="group block"
+                  className="group block max-md:snap-start max-md:shrink-0 max-md:w-[40vw]"
                 >
-                  <Card className="overflow-hidden h-48 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 border-accent/20">
+                  <Card className="overflow-hidden h-48 max-md:h-24 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl border-2 border-accent/20">
                     <div className="relative h-full">
                       {genre.sample_image_url ? (
                         <img
@@ -585,8 +612,8 @@ const Index = () => {
                         <div className="w-full h-full bg-gradient-to-br from-accent/20 via-accent/10 to-background" />
                       )}
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent" />
-                      <div className="absolute bottom-0 left-0 right-0 p-6">
-                        <h3 className="text-xl font-bold text-white mb-1">{genre.genre_name}</h3>
+                      <div className="absolute bottom-0 left-0 right-0 p-3 md:p-6">
+                        <h3 className="text-base md:text-xl font-bold text-white mb-1 leading-tight">{genre.genre_name}</h3>
                         <p className="text-white/80 text-sm">{genre.event_count} {locale === 'en' ? 'events' : 'eventos'}</p>
                       </div>
                     </div>
@@ -598,12 +625,12 @@ const Index = () => {
         </section>
 
         {/* SEO Content Section - Contenido para eliminar Thin Content */}
-        <section className="mt-20 pt-16 pb-8 border-t border-border bg-muted/30" aria-labelledby="seo-content-heading">
+        <section className="mt-10 pt-8 md:mt-20 md:pt-16 pb-8 border-t border-border bg-muted/30" aria-labelledby="seo-content-heading">
           <div className="max-w-4xl mx-auto">
-            <h2 id="seo-content-heading" className="text-2xl md:text-3xl font-bold mb-8 text-foreground">
+            <h2 id="seo-content-heading" className="text-xl md:text-3xl font-bold mb-4 md:mb-8 text-foreground">
               {t('La forma más inteligente de vivir la música en España y Europa')}
             </h2>
-            <div className="space-y-6 text-base md:text-lg leading-relaxed text-muted-foreground">
+            <div className={`relative space-y-6 text-base md:text-lg leading-relaxed text-muted-foreground ${seoOpen ? "" : "max-md:max-h-28 max-md:overflow-hidden"}`}>
               <p>
                 En <strong className="text-foreground">FEELOMOVE+</strong> redefinimos la <strong>gestión de movilidad</strong> para 
                 que tu única preocupación sea disfrutar del espectáculo. Somos especialistas en conectar a los amantes de la música 
@@ -621,7 +648,13 @@ const Index = () => {
                 <strong> transporte para conciertos</strong>, en FEELOMOVE+ trabajamos para que la movilidad sea sostenible, 
                 segura y puntual. Descubre la forma más inteligente de viajar a tus eventos musicales favoritos.
               </p>
+              {!seoOpen && <div className="md:hidden pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-muted to-transparent" />}
             </div>
+            {!seoOpen && (
+              <button type="button" onClick={() => setSeoOpen(true)} className="md:hidden mt-2 text-sm font-bold underline">
+                {es ? 'Leer más' : 'Read more'}
+              </button>
+            )}
           </div>
         </section>
       </main>

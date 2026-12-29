@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { NavLink } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
-import { useFavorites } from "@/hooks/useFavorites";
 import { cn } from "@/lib/utils";
 import { track } from "@/lib/track";
 
@@ -24,12 +23,11 @@ const ICONS = {
   concerts: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm12-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
   festivals: "M4 21 12 3l8 18M7.5 13.5h9",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm9 2-4-4",
-  heart: "M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z",
+  city: "M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
 };
 
 const MobileTabBar = ({ onSearch }: MobileTabBarProps) => {
-  const { t, localePath } = useTranslation();
-  const { favorites } = useFavorites();
+  const { t, localePath, locale } = useTranslation();
 
   // Reserva sitio abajo para que la barra no tape el final de la página
   useEffect(() => {
@@ -65,16 +63,10 @@ const MobileTabBar = ({ onSearch }: MobileTabBarProps) => {
           <Icon d={ICONS.search} className="h-6 w-6" />
           {t('Buscar')}
         </button>
-        <NavLink to={localePath('/favoritos')} className={linkClass} onClick={tap("favoritos")}>
-          <span className="relative">
-            <Icon d={ICONS.heart} className="h-6 w-6" />
-            {favorites.length > 0 && (
-              <span className="absolute -top-1.5 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-accent text-accent-foreground text-xs font-bold flex items-center justify-center">
-                {favorites.length}
-              </span>
-            )}
-          </span>
-          {t('Favoritos')}
+        {/* Antes "Favoritos": 0 visitas a /favoritos en 60 días (25/12). Siguen en el menú y en cada ficha. */}
+        <NavLink to={localePath('/destinos')} className={linkClass} onClick={tap("ciudades")}>
+          <Icon d={ICONS.city} className="h-6 w-6" />
+          {locale === 'en' ? 'Cities' : 'Ciudades'}
         </NavLink>
       </div>
     </nav>
