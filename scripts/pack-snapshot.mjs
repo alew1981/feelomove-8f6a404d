@@ -91,6 +91,32 @@ const write = (rel, rows) => {
 if (existsSync(OUT)) rmSync(OUT, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 
+/**
+ * Fotos de ciudades y géneros: son URL firmadas de Supabase Storage, que también cae con el bloqueo de cuota.
+ * Se cambian por la foto de un evento (Ticketmaster) de esa ciudad o género, para no dejar huecos.
+ */
+const isStorageUrl = (u) => typeof u === "string" && u.includes(".supabase.co/storage/");
+const eventPhoto = { city: new Map(), genre: new Map() };
+for (const cardsFile of ["mv_concerts_cards.json", "mv_festivals_cards.json"]) {
+  const cardsPath = join(srcDir, cardsFile);
+  if (existsSync(cardsPath)) {
+    const cards = JSON.parse(readFileSync(cardsPath, "utf8"))
+      .filter((c) => c.image_large_url || c.image_standard_url)
+      .sort((a, b) => String(a.event_date).localeCompare(String(b.event_date)));
+    for (const c of cards) {
+      const img = c.image_large_url || c.image_standard_url;
+      if (c.venue_city && !eventPhoto.city.has(c.venue_city)) eventPhoto.city.set(c.venue_city, img);
+      if (c.genre && !eventPhoto.genre.has(c.genre)) eventPhoto.genre.set(c.genre, img);
+    }
+  }
+}
+const PHOTO_FIX = {
+  // La exportación solo saca hoteles con precio y todos están activos (comprobado 29/12); la web filtra active=true.
+  v_lite_tbl_hotels: (r) => ({ active: true, ...r }),
+  lite_tbl_city_mapping: (r) => (isStorageUrl(r.imagen_ciudad) ? { ...r, imagen_ciudad: eventPhoto.city.get(r.ticketmaster_city) || null } : r),
+  mv_genres_cards: (r) => (isStorageUrl(r.image_genres) ? { ...r, image_genres: eventPhoto.genre.get(r.genre_name) || null } : r),
+};
+
 const manifest = { generated_at: generatedAt || new Date().toISOString(), tables: {} };
 let total = 0;
 for (const [table, cfg] of Object.entries(TABLES)) {
@@ -103,7 +129,15 @@ for (const [table, cfg] of Object.entries(TABLES)) {
     console.warn(`⚠️  falta ${table}.json (va vacía)`);
     rows = [];
   } else rows = JSON.parse(readFileSync(src, "utf8"));
+  // Eventos ya celebrados con visitas de Google (an_v_gsc_past_event_slugs): el prerender los pinta con noindex
+  // y las próximas fechas del artista. La exportación solo trae futuros, así que van aparte.
+  const pastSrc = join(srcDir, "tm_tbl_events_past.json");
+  if (table === "tm_tbl_events" && existsSync(pastSrc)) {
+    const seen = new Set(rows.map((r) => r.slug));
+    rows = rows.concat(JSON.parse(readFileSync(pastSrc, "utf8")).filter((r) => !seen.has(r.slug)));
+  }
   if (!Array.isArray(rows)) throw new Error(`${table}: no es un array`);
+  if (PHOTO_FIX[table]) rows = rows.map(PHOTO_FIX[table]);
   if (cfg.keep) rows = rows.map((r) => pick(r, cfg.keep));
   if (cfg.drop) rows = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !cfg.drop.includes(k))));
 
@@ -130,5 +164,6 @@ for (const [table, cfg] of Object.entries(TABLES)) {
 }
 writeFileSync(join(OUT, "manifest.json"), JSON.stringify(manifest, null, 2));
 const extra = readdirSync(srcDir).filter((f) => f.endsWith(".json") && !TABLES[f.replace(/\.json$/, "")]);
+extra.splice(0, extra.length, ...extra.filter((f) => f !== "tm_tbl_events_past.json"));
 if (extra.length) console.log(`(no incluidas a propósito: ${extra.join(", ")})`);
 console.log(`✅ Copia en public/snapshot: ${(total / 1e6).toFixed(1)} MB, fecha ${manifest.generated_at}`);

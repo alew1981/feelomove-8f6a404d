@@ -47,6 +47,9 @@ dump v_lite_tbl_hotels "select id, name, main_photo, thumbnail, hotel_descriptio
   from v_lite_tbl_hotels where id in (select hotel_id from lite_tbl_event_hotel_prices where is_available and $EVF)"
 
 dump an_v_gsc_past_event_slugs "select slug from an_v_gsc_past_event_slugs"
+# Eventos ya celebrados con visitas de Google: el prerender les hace página noindex con las próximas fechas
+dump tm_tbl_events_past "select id, slug, name, event_type, event_date, venue_city, venue_name, primary_attraction_name, domain, is_package, is_transport
+  from tm_tbl_events where slug in (select slug from an_v_gsc_past_event_slugs) and event_date < now() - interval '1 day'"
 
 # Código de dos funciones para reproducirlas en el navegador
 dump funciones "select p.proname, pg_get_functiondef(p.oid) def from pg_proc p join pg_namespace n on n.oid=p.pronamespace
