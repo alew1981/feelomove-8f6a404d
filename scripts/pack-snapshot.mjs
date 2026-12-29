@@ -61,7 +61,8 @@ const TABLES = {
   ext_event_hotels: {},
   v_radar_preventas: {},
   v_event_venue_travel: {},
-  v_event_hotel_uplift: {},
+  // Vacía a propósito: con precios congelados la "subida esa noche" podría ser falsa (Ventas, 29/12).
+  v_event_hotel_uplift: { empty: true },
   v_event_cheapest_hotel: {},
   an_v_gsc_past_event_slugs: { keep: ["slug"] },
   v_lite_tbl_hotels: { shard: ["id", 16] },
@@ -96,11 +97,12 @@ for (const [table, cfg] of Object.entries(TABLES)) {
   let src = join(srcDir, `${table}.json`);
   // tm_tbl_tour_content = v_tour_content_live sin las columnas calculadas (la vista es t.* + extras)
   if (!existsSync(src) && table === "tm_tbl_tour_content") src = join(srcDir, "v_tour_content_live.json");
-  if (!existsSync(src)) {
-    console.warn(`⚠️  falta ${table}.json (la web la tratará como vacía)`);
-    continue;
-  }
-  let rows = JSON.parse(readFileSync(src, "utf8"));
+  let rows;
+  if (cfg.empty) rows = [];
+  else if (!existsSync(src)) {
+    console.warn(`⚠️  falta ${table}.json (va vacía)`);
+    rows = [];
+  } else rows = JSON.parse(readFileSync(src, "utf8"));
   if (!Array.isArray(rows)) throw new Error(`${table}: no es un array`);
   if (cfg.keep) rows = rows.map((r) => pick(r, cfg.keep));
   if (cfg.drop) rows = rows.map((r) => Object.fromEntries(Object.entries(r).filter(([k]) => !cfg.drop.includes(k))));
