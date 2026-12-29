@@ -7,6 +7,7 @@ import { useState, useEffect, useMemo, useRef, lazy, Suspense, memo } from "reac
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useEventData } from "@/hooks/useEventData";
+import SnapshotNotice from "@/components/SnapshotNotice";
 import { useSlugNormalization, isVipSlug, isServiceSlug } from "@/hooks/useSlugNormalization";
 import { useEventHotels } from "@/hooks/useEventHotels";
 import HotelUpliftBlock, { useHotelUplift } from "@/components/HotelUpliftBlock";
@@ -1429,6 +1430,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   </a>
                 </div>
               )}
+              <SnapshotNotice locale={locale} />
 
               {/* Fase 3 (navegación): caminos a otras fechas del artista y a la ciudad, ya en la primera pantalla */}
               {((!eventDetails.is_festival && artistPageSlug) || cityPageSlug) && (

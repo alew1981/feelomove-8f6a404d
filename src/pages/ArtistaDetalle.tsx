@@ -110,35 +110,51 @@ const ArtistaDetalle = ({ slugProp }: ArtistaDetalleProps) => {
             .order("id", { ascending: true })
             .range(from, to)
         ),
+        // Festivales: antes se bajaban TODOS con select=* en cada visita (~250 kB, ~195 MB/día de cuota
+        // de Supabase, sobre todo bots). Ahora un índice ligero y luego solo las filas del artista.
         fetchAll<any>((from, to) =>
           supabase
             .from("mv_festivals_cards")
-            .select("*")
+            .select("id, main_attraction, attraction_names")
             .gte("event_date", now)
             .order("event_date", { ascending: true })
             .order("id", { ascending: true })
             .range(from, to)
-        ),
+        ).then(async (index) => {
+          const ids = index
+            .filter((e: any) => isArtist(e.main_attraction || "") || (e.attraction_names || []).some((n: string) => isArtist(n)))
+            .map((e: any) => e.id);
+          if (!ids.length) return [];
+          const { data, error } = await supabase.from("mv_festivals_cards").select("*").in("id", ids);
+          if (error) throw error;
+          return data || [];
+        }),
       ]);
 
       let concerts = directConcerts.filter((e: any) => isArtist(e.artist_name || ''));
       if (concerts.length === 0) {
-        // Nombres con tildes o signos que el slug no recoge ("André Rieu"): búsqueda completa de antes
-        const concertIndex = await fetchAll<any>((from, to) =>
-          supabase
-            .from("mv_concerts_cards")
-            .select("id, artist_name")
-            .gte("event_date", now)
-            .order("id", { ascending: true })
-            .range(from, to)
-        );
-        const concertIds = concertIndex.filter((e: any) => isArtist(e.artist_name || '')).map((e: any) => e.id);
-        const concertChunks: any[][] = [];
-        for (let i = 0; i < concertIds.length; i += 200) concertChunks.push(concertIds.slice(i, i + 200));
-        const concertPages = await Promise.all(
-          concertChunks.map((ids) => supabase.from("mv_concerts_cards").select("*").in("id", ids))
-        );
-        concerts = concertPages.flatMap((r) => { if (r.error) throw r.error; return r.data || []; });
+        // Nombres con tildes o signos que el slug no recoge ("André Rieu"): el nombre real sale de
+        // mv_attractions por su slug. Antes se bajaba el índice entero de conciertos (~5.700 filas en
+        // 6 páginas, ~90 MB/día de cuota), también para cada URL inexistente que pedían los bots.
+        const { data: attraction } = await supabase
+          .from("mv_attractions")
+          .select("attraction_name")
+          .eq("attraction_slug", slugLower)
+          .limit(1)
+          .maybeSingle();
+        const realName = (attraction as any)?.attraction_name as string | undefined;
+        if (realName) {
+          concerts = await fetchAll<any>((from, to) =>
+            supabase
+              .from("mv_concerts_cards")
+              .select("*")
+              .gte("event_date", now)
+              .ilike("artist_name", realName.replace(/[%_]/g, (c) => `\\${c}`))
+              .order("id", { ascending: true })
+              .range(from, to)
+          );
+          concerts = concerts.filter((e: any) => isArtist(e.artist_name || "") || normalizeSearch(e.artist_name || "") === normalizeSearch(realName));
+        }
       }
       // Fuera suplementos que no son el concierto (Premium Packages, palcos, upgrades...)
       concerts = concerts.filter((e: any) => !isNonConcert(e.name));

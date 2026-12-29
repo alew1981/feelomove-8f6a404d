@@ -27,7 +27,7 @@ describe("prerender de artista con ficha", () => {
     const { prerenderSeoPages } = await import("@/utils/prerender");
     const dir = mkdtempSync(join(tmpdir(), "pr-"));
     writeFileSync(join(dir, "index.html"), '<!doctype html><html lang="es"><head><title>x</title></head><body><div id="root"></div></body></html>');
-    await prerenderSeoPages(dir);
+    await prerenderSeoPages(dir, { minEvents: 0 });
     const html = readFileSync(join(dir, "conciertos/hombres-g/index.html"), "utf8");
     expect(html).toContain("<title>Hombres G: entradas</title>");
     expect(html).toContain("Intro &lt;b&gt;ES&lt;/b&gt;");

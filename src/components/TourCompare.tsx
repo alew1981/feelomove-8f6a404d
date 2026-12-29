@@ -18,8 +18,8 @@ export function useTourContent(artistSlug?: string | null) {
       // La tabla aún no está en los tipos generados de Supabase
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabase as any)
-        .from("tm_tbl_tour_content")
-        .select("artist_slug, artist_name, seo_title_es, seo_title_en, meta_description_es, meta_description_en, intro_es, intro_en, comparativa_es, comparativa_en, faq_es, faq_en, espana_mejor")
+        .from("v_tour_content_live")
+        .select("artist_slug, artist_name, seo_title_es, seo_title_en, meta_description_es, meta_description_en, intro_es, intro_en, comparativa_es, comparativa_en, faq_es, faq_en, espana_mejor, espana_mejor_live")
         .eq("artist_slug", artistSlug)
         .maybeSingle();
       if (error) throw error;

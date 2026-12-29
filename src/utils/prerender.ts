@@ -1,5 +1,6 @@
 // Prerender SEO estático en build (sin servidor).
 import { cityLabel } from "../lib/cityNames";
+import { NEUTRAL_COMPARATIVA, comparativaIsStale } from "../lib/tourCompare";
 import { heroImageUrls } from "../lib/heroImage";
 import { type VenueTravelRow, VENUE_TRAVEL_COLUMNS, showTravelBlock, travelFaq, travelFaqLd, travelSections } from "../lib/venueTravel";
 // Escribe dist/<ruta>/index.html para eventos, artistas y ciudades (ES + EN), copiando el
@@ -8,6 +9,7 @@ import { type VenueTravelRow, VENUE_TRAVEL_COLUMNS, showTravelBlock, travelFaq, 
 // React reemplaza ese contenido al montar y react-helmet-async borra los tags con data-rh.
 // Si algo falla, el build sigue: solo se pierde el prerender.
 import { createClient } from "@supabase/supabase-js";
+import { buildFetch } from "./buildSnapshot";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { countryCode } from "./country";
@@ -20,8 +22,8 @@ import { type PresaleRow, groupPresales, saleLabel, stopsText, eventHref, PRESAL
 import { type ExtEvent, type ExtEventContent, type ExtEventHotel, extEventPath, pick, pickFaq, paragraphs, dateRange, saleHost, hotelNightPrice, extEventJsonLd, sortByDistance } from "../lib/extEvents";
 
 const BASE = "https://feelomove.com";
-const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
-const SUPABASE_ANON =
+export const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
+export const SUPABASE_ANON =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndjeWp1eXRweHhxYWlsdGl4ZXB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDMzMzksImV4cCI6MjA4MDE3OTMzOX0.hp94Zif6FlBkKEa3vXVGUOVeesjDnBQWvNb0uktgj2I";
 
 type Lang = "es" | "en";
@@ -258,11 +260,31 @@ async function fetchAll<T = any>(query: (from: number, to: number) => PromiseLik
   return out;
 }
 
-export async function prerenderSeoPages(distDir: string): Promise<void> {
+/**
+ * Mínimo de eventos futuros para dar por buena la descarga (hoy hay ~6.000). Si Supabase no responde
+ * (p. ej. 402 por cuota agotada el 28/12) o devuelve casi nada, el build debe FALLAR: un build
+ * "correcto" sin datos sustituiría las ~27.000 páginas prerenderizadas por el index.html genérico
+ * y dejaría los sitemaps vacíos. Con el build fallido, el hosting mantiene la versión anterior.
+ */
+export const MIN_FUTURE_EVENTS = 1000;
+
+export async function assertBuildDataAvailable(): Promise<void> {
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, { global: { fetch: buildFetch } });
+  const { count, error } = await supabase
+    .from("mv_events_meta_tags")
+    .select("slug", { count: "exact", head: true })
+    .gte("event_date", new Date().toISOString());
+  if (error) throw new Error(`Supabase no responde (${error.code || ""} ${error.message || JSON.stringify(error)}): build cancelado para no publicar la web sin fichas`);
+  if ((count ?? 0) < MIN_FUTURE_EVENTS) throw new Error(`Solo ${count ?? 0} eventos futuros (mínimo ${MIN_FUTURE_EVENTS}): build cancelado para no publicar la web sin fichas`);
+  console.log(`✅ Datos disponibles: ${count} eventos futuros`);
+}
+
+export async function prerenderSeoPages(distDir: string, opts: { minEvents?: number } = {}): Promise<void> {
+  const minEvents = opts.minEvents ?? MIN_FUTURE_EVENTS;
   const templatePath = resolve(distDir, "index.html");
   if (!existsSync(templatePath)) return;
   const template = readFileSync(templatePath, "utf8");
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, { global: { fetch: buildFetch } });
   const nowIso = new Date().toISOString();
 
   // ---------- Datos ----------
@@ -290,6 +312,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     for (const r of (travelRows || []) as VenueTravelRow[]) if (showTravelBlock(r)) travelByEvent.set(String(r.event_id), r);
   }
 
+  if ((metaRows || []).length < minEvents) throw new Error(`Prerender: solo ${(metaRows || []).length} eventos descargados (mínimo ${minEvents})`);
   const events: EventInfo[] = ((metaRows || []) as EventRow[])
     .filter((r) => r.slug && !/(^|-)(paquetes-vip|vip)(-|$)/.test(r.slug))
     .map((r) => {
@@ -359,7 +382,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
   const compareByKey = new Map<string, any[]>();
   try {
     const [{ data: tours }, { data: cmp }] = await Promise.all([
-      (supabase as any).from("tm_tbl_tour_content").select("*").limit(1000),
+      (supabase as any).from("v_tour_content_live").select("*").limit(1000),
       (supabase as any)
         .from("v_artist_tour_compare")
         .select("artist_slug,artista,ciudad,ciudad_es,es_espana,primera_fecha,slug,entrada_min,hotel_mediana_1n,total_pp,puesto")
@@ -598,7 +621,10 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
           ? `Entradas para ${a.attraction_name}: ${list.length} fechas en ${cities.slice(0, 4).map((c) => cityLabel(c, "es")).join(", ")}${isFinite(minPrice) ? ` desde ${Math.round(minPrice)} €` : ""}. ${t.hotel}`
           : `${a.attraction_name} tickets: ${list.length} dates in ${cities.slice(0, 4).join(", ")}${isFinite(minPrice) ? ` from €${Math.round(minPrice)}` : ""}. ${t.hotel}`;
       const tour = tourByKey.get(a.attraction_slug) || tourByKey.get(slugify(a.attraction_name || "")) || null;
-      const TL = (k: string): string => (tour && typeof tour[`${k}_${lang}`] === "string" ? tour[`${k}_${lang}`].trim() : "");
+      const TL = (k: string): string =>
+        k === "comparativa" && comparativaIsStale(tour)
+          ? NEUTRAL_COMPARATIVA[lang as "es" | "en"]
+          : tour && typeof tour[`${k}_${lang}`] === "string" ? tour[`${k}_${lang}`].trim() : "";
       const tourFaqList: { q: string; a: string }[] = tour && Array.isArray(tour[`faq_${lang}`]) ? tour[`faq_${lang}`].filter((f: any) => f?.q && f?.a) : [];
       const cmpRows = (compareByKey.get(a.attraction_slug) || compareByKey.get(slugify(a.attraction_name || "")) || [])
         .filter((r: any) => Number(r.total_pp) > 0)
