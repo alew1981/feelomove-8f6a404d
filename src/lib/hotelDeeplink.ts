@@ -6,15 +6,14 @@
  */
 const WL_BASE = "https://feelomove.nuitee.link";
 
-export function nuiteeHotelUrl(opts: {
-  hotelId?: string | null;
-  checkin?: string | null;
-  checkout?: string | null;
-  adults?: number;
-  locale?: string;
-}): string | undefined {
-  const { hotelId, checkin, checkout, adults = 2, locale = "es" } = opts;
-  if (!hotelId) return undefined;
+/** Slug de la ficha actual (para clientReference: saber de qué ficha viene cada reserva) */
+const currentSlug = (): string | null => {
+  if (typeof window === "undefined") return null;
+  const last = window.location.pathname.split("/").filter(Boolean).pop();
+  return last ? decodeURIComponent(last).slice(0, 120) : null;
+};
+
+function commonParams(checkin?: string | null, checkout?: string | null, adults = 2, locale = "es", reference?: string | null) {
   const params = new URLSearchParams();
   if (checkin) params.set("checkin", checkin.slice(0, 10));
   if (checkout) params.set("checkout", checkout.slice(0, 10));
@@ -25,5 +24,37 @@ export function nuiteeHotelUrl(opts: {
   }
   params.set("language", locale === "en" ? "en" : "es");
   params.set("currency", "EUR");
+  const ref = reference === undefined ? currentSlug() : reference;
+  if (ref) params.set("clientReference", ref);
+  return params;
+}
+
+/** Búsqueda de hoteles de una ciudad en Nuitee (place_id de Google, de lite_tbl_city_mapping). */
+export function nuiteeCityUrl(opts: {
+  placeId?: string | null;
+  checkin?: string | null;
+  checkout?: string | null;
+  adults?: number;
+  locale?: string;
+  reference?: string | null;
+}): string | undefined {
+  const { placeId, checkin, checkout, adults = 2, locale = "es", reference } = opts;
+  if (!placeId) return undefined;
+  const params = commonParams(checkin, checkout, adults, locale, reference);
+  params.set("placeId", placeId);
+  return `${WL_BASE}/hotels?${params.toString()}`;
+}
+
+export function nuiteeHotelUrl(opts: {
+  hotelId?: string | null;
+  checkin?: string | null;
+  checkout?: string | null;
+  adults?: number;
+  locale?: string;
+  reference?: string | null;
+}): string | undefined {
+  const { hotelId, checkin, checkout, adults = 2, locale = "es", reference } = opts;
+  if (!hotelId) return undefined;
+  const params = commonParams(checkin, checkout, adults, locale, reference);
   return `${WL_BASE}/hotels/${encodeURIComponent(hotelId)}?${params.toString()}`;
 }
