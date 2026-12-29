@@ -1,0 +1,165 @@
+{
+  "generated_at": "2026-12-28T22:13:00Z",
+  "tables": {
+    "mv_concerts_cards": {
+      "file": "mv_concerts_cards.json"
+    },
+    "mv_festivals_cards": {
+      "file": "mv_festivals_cards.json"
+    },
+    "mv_list_events": {
+      "file": "mv_list_events.json"
+    },
+    "mv_list_packs": {
+      "file": "mv_list_packs.json"
+    },
+    "mv_destinations_cards": {
+      "file": "mv_destinations_cards.json"
+    },
+    "mv_attractions": {
+      "file": "mv_attractions.json"
+    },
+    "mv_genres_cards": {
+      "file": "mv_genres_cards.json"
+    },
+    "mv_internal_links": {
+      "file": "mv_internal_links.json"
+    },
+    "mv_artists_seo_content": {
+      "file": "mv_artists_seo_content.json"
+    },
+    "mv_cities_seo_content": {
+      "file": "mv_cities_seo_content.json"
+    },
+    "mv_genres_seo_content": {
+      "file": "mv_genres_seo_content.json"
+    },
+    "mv_artists_schema_org": {
+      "file": "mv_artists_schema_org.json"
+    },
+    "tm_tbl_artist_content": {
+      "file": "tm_tbl_artist_content.json"
+    },
+    "tm_tbl_city_content": {
+      "file": "tm_tbl_city_content.json"
+    },
+    "tm_tbl_tour_content": {
+      "file": "tm_tbl_tour_content.json"
+    },
+    "v_tour_content_live": {
+      "file": "v_tour_content_live.json"
+    },
+    "v_artist_tour_compare": {
+      "file": "v_artist_tour_compare.json"
+    },
+    "tm_tbl_festival_details": {
+      "file": "tm_tbl_festival_details.json"
+    },
+    "slug_redirects": {
+      "file": "slug_redirects.json"
+    },
+    "lite_tbl_city_mapping": {
+      "file": "lite_tbl_city_mapping.json"
+    },
+    "tm_translations": {
+      "file": "tm_translations.json"
+    },
+    "ext_events": {
+      "file": "ext_events.json"
+    },
+    "ext_event_content": {
+      "file": "ext_event_content.json"
+    },
+    "ext_event_hotels": {
+      "file": "ext_event_hotels.json"
+    },
+    "v_radar_preventas": {
+      "file": "v_radar_preventas.json"
+    },
+    "v_event_venue_travel": {
+      "file": "v_event_venue_travel.json"
+    },
+    "v_event_hotel_uplift": {
+      "file": "v_event_hotel_uplift.json"
+    },
+    "v_event_cheapest_hotel": {
+      "file": "v_event_cheapest_hotel.json"
+    },
+    "an_v_gsc_past_event_slugs": {
+      "file": "an_v_gsc_past_event_slugs.json"
+    },
+    "v_lite_tbl_hotels": {
+      "shardKey": "id",
+      "shards": 16,
+      "dir": "v_lite_tbl_hotels"
+    },
+    "mv_events_meta_tags": {
+      "shardKey": "slug",
+      "shards": 64,
+      "dir": "mv_events_meta_tags",
+      "index": "mv_events_meta_tags.index.json",
+      "indexColumns": [
+        "slug",
+        "event_type",
+        "name",
+        "event_date",
+        "noindex",
+        "canonical_url"
+      ]
+    },
+    "mv_events_schema_org": {
+      "shardKey": "slug",
+      "shards": 64,
+      "dir": "mv_events_schema_org"
+    },
+    "tm_tbl_events": {
+      "shardKey": "slug",
+      "shards": 128,
+      "dir": "tm_tbl_events",
+      "index": "tm_tbl_events.index.json",
+      "indexColumns": [
+        "id",
+        "slug",
+        "event_type",
+        "name",
+        "venue_name",
+        "venue_city",
+        "event_date",
+        "created_at",
+        "is_package",
+        "is_transport",
+        "domain",
+        "url",
+        "price_min_incl_fees",
+        "image_standard_url"
+      ]
+    },
+    "lovable_mv_event_product_page_conciertos": {
+      "shardKey": "event_slug",
+      "shards": 128,
+      "dir": "lovable_mv_event_product_page_conciertos",
+      "index": "lovable_mv_event_product_page_conciertos.index.json",
+      "indexColumns": [
+        "event_slug",
+        "event_type",
+        "event_date"
+      ]
+    },
+    "lovable_mv_event_product_page_festivales": {
+      "shardKey": "event_slug",
+      "shards": 64,
+      "dir": "lovable_mv_event_product_page_festivales",
+      "index": "lovable_mv_event_product_page_festivales.index.json",
+      "indexColumns": [
+        "event_slug",
+        "event_type",
+        "event_date"
+      ]
+    },
+    "lite_tbl_event_hotel_prices": {
+      "shardKey": "event_id",
+      "shards": 128,
+      "dir": "lite_tbl_event_hotel_prices"
+    }
+  }
+}
