@@ -1,0 +1,51 @@
+# Copia estática de los datos (public/snapshot) para que la web y el build no llamen a la API de Supabase.
+# Lee la base por conexión directa de Postgres (solo lectura) con el secreto DATABASE_URL
+# (Supabase > Project Settings > Database > Connection string > "Session pooler").
+# Abre/actualiza un PR con la copia nueva: se publica en la subida diaria como cualquier PR.
+name: Copia de datos (snapshot)
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Rama sobre la que dejar la copia"
+        required: false
+        default: "main"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.base }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Exportar de Postgres (solo lectura)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OUT: snapshot-export
+        run: |
+          test -n "$DATABASE_URL" || { echo "Falta el secreto DATABASE_URL"; exit 1; }
+          sudo apt-get -qq install -y postgresql-client >/dev/null
+          bash scripts/export-snapshot.sh
+      - name: Empaquetar en public/snapshot
+        run: node scripts/pack-snapshot.mjs snapshot-export "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      - name: Commit en la rama data/snapshot y PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "feelomove-snapshot"
+          git config user.email "snapshot@users.noreply.github.com"
+          git checkout -B data/snapshot
+          git add public/snapshot
+          git commit -q -m "Copia de datos $(date -u +%Y-%m-%d)" || { echo "Sin cambios"; exit 0; }
+          git push -f origin data/snapshot
+          gh pr view data/snapshot --json number >/dev/null 2>&1 || \
+            gh pr create --head data/snapshot --base "${{ inputs.base }}" --title "Copia de datos $(date -u +%Y-%m-%d)" --body "Copia estática generada por la tarea «Copia de datos». Revisar tamaños en el registro de la tarea."
