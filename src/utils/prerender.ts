@@ -10,6 +10,7 @@ import { type VenueTravelRow, VENUE_TRAVEL_COLUMNS, showTravelBlock, travelFaq, 
 // React reemplaza ese contenido al montar y react-helmet-async borra los tags con data-rh.
 // Si algo falla, el build sigue: solo se pierde el prerender.
 import { createClient } from "@supabase/supabase-js";
+import { buildFetch } from "./buildSnapshot";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { countryCode } from "./country";
@@ -22,8 +23,8 @@ import { type PresaleRow, groupPresales, saleLabel, stopsText, eventHref, PRESAL
 import { type ExtEvent, type ExtEventContent, type ExtEventHotel, extEventPath, pick, pickFaq, paragraphs, dateRange, saleHost, hotelNightPrice, extEventJsonLd, sortByDistance } from "../lib/extEvents";
 
 const BASE = "https://feelomove.com";
-const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
-const SUPABASE_ANON =
+export const SUPABASE_URL = "https://wcyjuytpxxqailtixept.supabase.co";
+export const SUPABASE_ANON =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndjeWp1eXRweHhxYWlsdGl4ZXB0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDMzMzksImV4cCI6MjA4MDE3OTMzOX0.hp94Zif6FlBkKEa3vXVGUOVeesjDnBQWvNb0uktgj2I";
 
 type Lang = "es" | "en";
@@ -260,11 +261,31 @@ async function fetchAll<T = any>(query: (from: number, to: number) => PromiseLik
   return out;
 }
 
-export async function prerenderSeoPages(distDir: string): Promise<void> {
+/**
+ * Mínimo de eventos futuros para dar por buena la descarga (hoy hay ~6.000). Si Supabase no responde
+ * (p. ej. 402 por cuota agotada el 28/12) o devuelve casi nada, el build debe FALLAR: un build
+ * "correcto" sin datos sustituiría las ~27.000 páginas prerenderizadas por el index.html genérico
+ * y dejaría los sitemaps vacíos. Con el build fallido, el hosting mantiene la versión anterior.
+ */
+export const MIN_FUTURE_EVENTS = 1000;
+
+export async function assertBuildDataAvailable(): Promise<void> {
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, { global: { fetch: buildFetch } });
+  const { count, error } = await supabase
+    .from("mv_events_meta_tags")
+    .select("slug", { count: "exact", head: true })
+    .gte("event_date", new Date().toISOString());
+  if (error) throw new Error(`Supabase no responde (${error.code || ""} ${error.message || JSON.stringify(error)}): build cancelado para no publicar la web sin fichas`);
+  if ((count ?? 0) < MIN_FUTURE_EVENTS) throw new Error(`Solo ${count ?? 0} eventos futuros (mínimo ${MIN_FUTURE_EVENTS}): build cancelado para no publicar la web sin fichas`);
+  console.log(`✅ Datos disponibles: ${count} eventos futuros`);
+}
+
+export async function prerenderSeoPages(distDir: string, opts: { minEvents?: number } = {}): Promise<void> {
+  const minEvents = opts.minEvents ?? MIN_FUTURE_EVENTS;
   const templatePath = resolve(distDir, "index.html");
   if (!existsSync(templatePath)) return;
   const template = readFileSync(templatePath, "utf8");
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON);
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON, { global: { fetch: buildFetch } });
   const nowIso = new Date().toISOString();
 
   // ---------- Datos ----------
@@ -292,6 +313,7 @@ export async function prerenderSeoPages(distDir: string): Promise<void> {
     for (const r of (travelRows || []) as VenueTravelRow[]) if (showTravelBlock(r)) travelByEvent.set(String(r.event_id), r);
   }
 
+  if ((metaRows || []).length < minEvents) throw new Error(`Prerender: solo ${(metaRows || []).length} eventos descargados (mínimo ${minEvents})`);
   // Fichas solo de servicio (parking, bus, Fast Track, upgrades sin entrada): fuera de la lista de
   // eventos (listados, artista, ciudad, sitemap) y con su propia página noindex más abajo.
   const isServiceRow = (r: EventRow) => isServiceOnly({ name: r.name, is_transport: (evBySlug.get(r.slug) as any)?.is_transport });

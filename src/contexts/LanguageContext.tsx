@@ -37,6 +37,7 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 /** Synchronous fallback for critical UI strings – avoids FOUC on /en/ first render */
 const CRITICAL_TRANSLATIONS = new Map<string, string>([
   // Navegación y compartir (2026-12-07)
+  ['Ver más hoteles en', 'More hotels in'], // web estática 29/12
   ['Polonia', 'Poland'],
   ['Suecia', 'Sweden'],
   ['Italia', 'Italy'],

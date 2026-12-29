@@ -31,7 +31,7 @@ describe("prerender eventos pasados", () => {
     const { prerenderSeoPages } = await import("../utils/prerender");
     const dir = mkdtempSync(join(tmpdir(), "pr-"));
     writeFileSync(join(dir, "index.html"), '<!doctype html><html lang="en"><head><title>x</title><meta name="description" content="x"></head><body><div id="root"></div></body></html>');
-    await prerenderSeoPages(dir);
+    await prerenderSeoPages(dir, { minEvents: 0 });
     const f = join(dir, "conciertos/morat-sevilla/index.html");
     expect(existsSync(f)).toBe(true);
     const html = readFileSync(f, "utf8");

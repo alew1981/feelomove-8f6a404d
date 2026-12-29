@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { generateSitemap } from "./src/utils/sitemap";
-import { prerenderSeoPages } from "./src/utils/prerender";
+import { prerenderSeoPages, assertBuildDataAvailable } from "./src/utils/prerender";
 
 export default defineConfig(({ mode }) => ({
   server: {
@@ -108,13 +108,12 @@ export default defineConfig(({ mode }) => ({
       name: 'generate-sitemap',
       closeBundle: async () => {
         if (mode === 'production') {
+          // Sin datos de Supabase el build falla (y el hosting conserva la versión anterior):
+          // antes seguía y publicaba la web sin fichas prerenderizadas y con sitemaps vacíos.
+          await assertBuildDataAvailable();
           await generateSitemap();
           console.log('✅ Sitemap generated successfully');
-          try {
-            await prerenderSeoPages(path.resolve(__dirname, 'dist'));
-          } catch (e) {
-            console.warn('⚠️ Prerender SEO falló (el build sigue):', e);
-          }
+          await prerenderSeoPages(path.resolve(__dirname, 'dist'));
         }
       }
     },

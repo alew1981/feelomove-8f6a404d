@@ -1,4 +1,8 @@
 import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { nuiteeCityUrl } from "@/lib/hotelDeeplink";
+import { track } from "@/lib/track";
 import { Building2, MapPin, Check, ChevronDown } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import LazyHotelCard from "./LazyHotelCard";
@@ -82,7 +86,7 @@ const HotelMapTabs = ({
   const [starFilter, setStarFilter] = useState<number | null>(null);
 
   const isMobile = useIsMobile();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   
   // Determine if we have hotel card data to show
   const hasHotelCards = hotels.length > 0;
@@ -95,6 +99,24 @@ const HotelMapTabs = ({
   
   const [activeTab, setActiveTab] = useState<TabId>(getDefaultTab);
   const cityDisplay = venueCity || t("la zona");
+
+  // Búsqueda de la ciudad en nuestra web de reservas (Nuitee): solo si la ciudad tiene place_id
+  const { data: placeId } = useQuery({
+    queryKey: ["city-place-id", venueCity],
+    enabled: !!venueCity,
+    staleTime: 60 * 60 * 1000,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("lite_tbl_city_mapping")
+        .select("place_id")
+        .eq("ticketmaster_city", venueCity)
+        .not("place_id", "is", null)
+        .limit(1)
+        .maybeSingle();
+      return (data?.place_id as string | null) ?? null;
+    },
+  });
+  const cityHotelsUrl = nuiteeCityUrl({ placeId, checkin: checkinDate, checkout: checkoutDate, locale });
 
   const filteredAndSortedHotels = useMemo(() => {
     let filtered = [...hotels];
@@ -418,6 +440,18 @@ const HotelMapTabs = ({
                     </button>
                   </div>
                 )}
+                {cityHotelsUrl && (
+                  <a
+                    href={cityHotelsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => track("click_hotel", { placement: "city_search" })}
+                    className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-accent hover:underline"
+                  >
+                    <Building2 className="h-4 w-4" />
+                    {t("Ver más hoteles en")} {cityDisplay}
+                  </a>
+                )}
                 {/* Mapa siempre visible debajo de las cards (pedido por Alex 2026-12-06) */}
                 {hasMapContent && (
                   <div className="mt-6">
@@ -453,9 +487,9 @@ const HotelMapTabs = ({
                 <Building2 className="h-12 w-12 text-muted-foreground/50 mx-auto mb-3" />
                 <p className="text-muted-foreground font-medium">No hay hoteles seleccionados para este evento</p>
                 <p className="text-xs text-muted-foreground/70 mt-1 mb-4">Busca alojamiento directamente en {cityDisplay}</p>
-                {venueCity && (
+                {cityHotelsUrl && (
                   <a
-                    href={`https://www.booking.com/searchresults.html?ss=${encodeURIComponent(venueCity)}`}
+                    href={cityHotelsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-5 py-3 bg-accent text-white font-semibold rounded-lg hover:bg-accent/90 transition-colors"
