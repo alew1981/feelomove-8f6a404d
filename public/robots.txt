@@ -58,6 +58,10 @@ Allow: /assets/
 User-agent: meta-externalagent
 Disallow: /
 
+# AhrefsBot (herramienta SEO): no trae visitas y gastaba cuota de Supabase (Alex, 29/12)
+User-agent: AhrefsBot
+Disallow: /
+
 # Sitemaps
 Sitemap: https://feelomove.com/sitemap.xml
 Sitemap: https://feelomove.com/sitemap-en.xml
