@@ -21,6 +21,8 @@ const LanguageSwitcher = () => {
   // Auto-show tooltip once per session on event pages
   useEffect(() => {
     if (!isEventPage(pathname)) return;
+    // En móvil el aviso tapaba la foto del evento: solo se muestra en pantallas grandes
+    if (typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)").matches) return;
     try {
       if (sessionStorage.getItem(SESSION_KEY)) return;
     } catch { /* ignore */ }

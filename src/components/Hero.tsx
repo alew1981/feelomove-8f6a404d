@@ -286,7 +286,7 @@ const Hero = () => {
             <div className="relative flex-1">
               <IconSearch className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
               <Input
-                placeholder={isMobile ? (locale === 'en' ? 'Search artist, city or festival' : 'Busca artista, ciudad o festival') : t('Buscar por evento, artista, destino, género o mes...')}
+                placeholder={isMobile ? (locale === 'en' ? 'Artist, city or festival' : 'Artista, ciudad o festival') : t('Buscar por evento, artista, destino, género o mes...')}
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
