@@ -12,6 +12,8 @@ import { useSlugNormalization, isVipSlug, isServiceSlug } from "@/hooks/useSlugN
 import { useEventHotels } from "@/hooks/useEventHotels";
 import HotelUpliftBlock, { useHotelUplift } from "@/components/HotelUpliftBlock";
 import VenueTravelBlock from "@/components/VenueTravelBlock";
+import EventAboutBlock from "@/components/EventAboutBlock";
+import { eventSeoOverride } from "@/lib/eventSeoOverrides";
 import TourCompare from "@/components/TourCompare";
 import { heroImageUrls as heroImageUrls_ } from "@/lib/heroImage";
 import { upliftCopy } from "@/lib/hotelUplift";
@@ -360,13 +362,13 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
   // Safety net: force DOM update for meta description when MV data arrives
   useEffect(() => {
-    if (mvMetaTags?.meta_description) {
+    if (mvMetaTags?.meta_description && !eventSeoOverride(slug, locale === 'en' ? 'en' : 'es')) {
       const metaDesc = document.querySelector('meta[name="description"]');
       const metaOgDesc = document.querySelector('meta[property="og:description"]');
       if (metaDesc) metaDesc.setAttribute('content', mvMetaTags.meta_description);
       if (metaOgDesc) metaOgDesc.setAttribute('content', mvMetaTags.og_description || mvMetaTags.meta_description);
     }
-  }, [mvMetaTags]);
+  }, [mvMetaTags, slug, locale]);
 
   const hasNavigatedRef = useRef(false);
 
@@ -1108,7 +1110,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
           : `${t('Entradas')} ${mainArtist} ${eventDetails.venue_city}${seoDateShort ? ` — ${seoDateShort}` : ""}${seoMinPrice ? ` | Desde ${seoMinPrice}` : ""}`;
 
   // MV meta tags override: use personalized data from mv_events_meta_tags when available
-  const seoTitle = mvMetaTags?.og_title ? stripBrand(mvMetaTags.og_title) : seoTitleFallback;
+  const seoOverride = !eventIsPast ? eventSeoOverride(slug, locale === 'en' ? 'en' : 'es') : null;
+  const seoTitle = seoOverride ? seoOverride.title : mvMetaTags?.og_title ? stripBrand(mvMetaTags.og_title) : seoTitleFallback;
 
   const seoDescriptionFallback = isUnavailable
     ? locale === 'en'
@@ -1131,7 +1134,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
             : `Compra entradas para ${mainArtist} en ${eventDetails.venue_city}${seoFullDate ? ` el ${seoFullDate}` : ""}.${seoMinPrice ? ` Desde ${seoMinPrice} con fees.` : ""} Hoteles cerca del venue. ¡Reserva tu pack completo!`;
 
   // MV meta tags override: use personalized data when available
-  const seoDescription = mvMetaTags?.meta_description || seoDescriptionFallback;
+  const seoDescription = seoOverride?.description || mvMetaTags?.meta_description || seoDescriptionFallback;
 
   const eventSeoProps = createEventSeoProps(
     {
@@ -1235,7 +1238,7 @@ const Producto = ({ slugProp }: ProductoProps) => {
       <SEOHead
         title={seoTitle}
         description={seoDescription}
-        ogDescription={mvMetaTags?.og_description || seoDescription}
+        ogDescription={seoOverride?.description || mvMetaTags?.og_description || seoDescription}
         canonical={mvMetaTags?.canonical_url || absoluteUrl}
         ogImage={mvMetaTags?.og_image || ogImageUrl}
         ogType="event"
@@ -2008,6 +2011,8 @@ const Producto = ({ slugProp }: ProductoProps) => {
                   className="mt-6"
                 />
               )}
+
+              {!eventIsPast && <EventAboutBlock slug={slug} lang={locale === 'en' ? 'en' : 'es'} />}
 
               <TrustBenefits />
 
