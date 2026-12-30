@@ -92,7 +92,8 @@ const HotelMapTabs = ({
   const hasHotelCards = hotels.length > 0;
   const hasMapContent = !!mapWidgetHtml;
   const hasAccommodationsContent = !!stay22Accommodations;
-  const hasActivitiesContent = !!stay22Activities;
+  // Actividades quitado de la ficha (Alex, 30/12)
+  const hasActivitiesContent = false && !!stay22Activities;
   
   // Default tab: always show "Feelomove Recomienda" (hotels) first
   const getDefaultTab = (): TabId => "hotels";
@@ -311,31 +312,7 @@ const HotelMapTabs = ({
               )}
             </MobileDropdown>
 
-            {/* Dropdown 2: Actividades + Mapa */}
-            {(hasActivitiesContent || hasMapContent) && (
-              <MobileDropdown isActive={isActivitiesDropdownActive} currentLabel={getActivitiesDropdownLabel()}>
-                {hasActivitiesContent && (
-                  <DropdownMenuItem
-                    onClick={() => setActiveTab("activities")}
-                    className={`px-4 py-3 cursor-pointer transition-colors ${
-                      activeTab === "activities" ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-                    }`}
-                  >
-                    {labels.activities}
-                  </DropdownMenuItem>
-                )}
-                {hasMapContent && (
-                  <DropdownMenuItem
-                    onClick={() => setActiveTab("map")}
-                    className={`px-4 py-3 cursor-pointer transition-colors ${
-                      activeTab === "map" ? "bg-accent text-accent-foreground" : "hover:bg-muted"
-                    }`}
-                  >
-                    {labels.map}
-                  </DropdownMenuItem>
-                )}
-              </MobileDropdown>
-            )}
+            {/* Actividades quitado (Alex, 30/12); el mapa ya sale debajo de la lista en móvil */}
           </div>
         ) : (
           /* Desktop: All tabs visible */
