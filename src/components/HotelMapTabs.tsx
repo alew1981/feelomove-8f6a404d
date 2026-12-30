@@ -422,7 +422,7 @@ const HotelMapTabs = ({
                 </div>
 
                 {filteredAndSortedHotels.length > 0 ? (
-                  <div className="flex overflow-x-auto snap-x snap-mandatory gap-3 -mx-4 px-4 pb-2 scrollbar-hide sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+                  <div className="flex overflow-x-auto snap-x snap-mandatory scroll-px-4 gap-3 -mx-4 px-4 pb-2 scrollbar-hide sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
                     {filteredAndSortedHotels.map((hotel, index) => (
                       <div key={hotel.hotel_id} className="w-[78%] shrink-0 snap-start sm:w-auto sm:shrink">
                       <LazyHotelCard

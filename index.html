@@ -110,7 +110,7 @@
       *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
       html{-webkit-text-size-adjust:100%;font-family:'Inter',system-ui,-apple-system,sans-serif;scroll-behavior:smooth}
       body{background:#121212;color:#fff;min-height:100vh;line-height:1.5}
-      #root{min-height:100vh;display:flex;flex-direction:column}
+      #root{min-height:100vh;display:flex;flex-direction:column;width:100%}#root>*{min-width:0;max-width:100%}
       
       /* === CRITICAL NAVBAR (fixed, instant paint) === */
       .navbar-critical{position:fixed;top:0;left:0;right:0;z-index:50;height:64px;background:rgba(18,18,18,0.95);backdrop-filter:blur(8px);border-bottom:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;padding:0 16px}
