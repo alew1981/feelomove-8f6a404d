@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { nuiteeCityUrl } from "@/lib/hotelDeeplink";
 import { track } from "@/lib/track";
-import { Building2, MapPin, Check, ChevronDown } from "lucide-react";
+import { Building2, MapPin, Check, ChevronDown, ArrowRight } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import LazyHotelCard from "./LazyHotelCard";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -345,7 +345,26 @@ const HotelMapTabs = ({
                     </p>
                   ) : null;
                 })()}
-                <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+                {/* Móvil: una sola fila de chips para ordenar (antes, filtro de estrellas + desplegable a todo el ancho) */}
+                <div className="sm:hidden flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 mb-3" role="group" aria-label={t("Ordenar por")}>
+                  {([
+                    ["price-asc", locale === 'en' ? 'Cheapest' : 'Más baratos'],
+                    ["distance-asc", locale === 'en' ? 'Closest' : 'Más cerca'],
+                    ["rating-desc", locale === 'en' ? 'Best rated' : 'Mejor nota'],
+                    ["stars-desc", locale === 'en' ? 'Most stars' : 'Más estrellas'],
+                  ] as const).map(([value, label]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setSortBy(value)}
+                      aria-pressed={sortBy === value}
+                      className={`shrink-0 h-9 px-3.5 rounded-full text-sm font-semibold border transition-colors ${sortBy === value ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="max-sm:hidden flex flex-wrap items-center justify-between gap-3 mb-4">
                   {/* Star filter */}
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
@@ -401,7 +420,7 @@ const HotelMapTabs = ({
                 {filteredAndSortedHotels.length > 0 ? (
                   <div className="flex overflow-x-auto snap-x snap-mandatory scroll-px-4 gap-3 -mx-4 px-4 pb-2 scrollbar-hide sm:mx-0 sm:px-0 sm:pb-0 sm:overflow-visible sm:grid sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
                     {filteredAndSortedHotels.map((hotel, index) => (
-                      <div key={hotel.hotel_id} className="w-[78%] shrink-0 snap-start sm:w-auto sm:shrink">
+                      <div key={hotel.hotel_id} className="w-[84%] shrink-0 snap-start sm:w-auto sm:shrink">
                       <LazyHotelCard
                         hotel={hotel}
                         onAddHotel={onAddHotel}
@@ -433,10 +452,11 @@ const HotelMapTabs = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => track("click_hotel", { placement: "city_search" })}
-                    className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-accent hover:underline"
+                    className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl border-2 border-foreground text-[15px] font-bold text-foreground hover:bg-foreground hover:text-background transition-colors"
                   >
                     <Building2 className="h-4 w-4" />
                     {t("Ver más hoteles en")} {cityDisplay}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </a>
                 )}
                 {/* Mapa siempre visible debajo de las cards (pedido por Alex 2026-12-06) */}
