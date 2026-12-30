@@ -1,5 +1,5 @@
 // Prerender SEO estático en build (sin servidor).
-import { eventSeoOverride } from "../lib/eventSeoOverrides";
+import { eventSeoOverride, EXTRA_REDIRECTS } from "../lib/eventSeoOverrides";
 import { cityLabel } from "../lib/cityNames";
 import { NEUTRAL_COMPARATIVA, comparativaIsStale } from "../lib/tourCompare";
 import { isServiceOnly } from "../lib/serviceOnly";
@@ -1099,6 +1099,8 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
   for (const a of (artists || []) as any[]) {
     if (a.attraction_slug && written.has(`/conciertos/${a.attraction_slug}`)) redirect(`/artista/${a.attraction_slug}`, `/conciertos/${a.attraction_slug}`);
   }
+  // URL antiguas con impresiones (lib/eventSeoOverrides), solo si la ficha de destino existe
+  for (const [from, to] of Object.entries(EXTRA_REDIRECTS)) if (written.has(to)) redirect(from, to);
   // Página "Entrada + hotel" retirada (16/12/2026, decisión de Alex: sin búsquedas ni clics)
   redirect("/entrada-y-hotel", "/conciertos");
   redirect("/en/ticket-and-hotel", "/en/tickets");

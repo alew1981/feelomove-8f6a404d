@@ -7,6 +7,21 @@ export interface EventSeoOverride {
   titleEn?: string; descEn?: string; introEn?: string; faqEn?: EventSeoFaq[];
 }
 export const EVENT_SEO_OVERRIDES: Record<string, EventSeoOverride> = {
+  "lucho-rk-soge-culebra-elo-minetti-murcia": {
+    "titleEs": "Entradas Lucho RK Murcia 2027: La Condomina, 16 de octubre",
+    "descEs": "Lucho RK, con Soge Culebra y Elo Minetti, en la Plaza de Toros de La Condomina (Murcia) el 16 de octubre de 2027. Entradas y hoteles.",
+    "introEs": "Lucho RK cierra su gira de 2027 en Murcia el sábado 16 de octubre a las 20:00, en la Plaza de Toros de La Condomina (Ronda de Garay, 48), con Soge Culebra y Elo Minetti en el mismo cartel. La plaza está en el barrio de La Condomina, junto al río Segura, a un paseo del centro histórico, así que lo más cómodo es ir andando o en taxi; en noches de concierto el tráfico de la Ronda de Garay se complica y aparcar cerca es difícil. Para dormir, el centro (Catedral, Santo Domingo, Gran Vía o la plaza de las Flores) te deja ir y volver a pie y tiene la mejor oferta de bares para antes y después.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de Lucho RK en Murcia?",
+        "a": "El sábado 16 de octubre de 2027 a las 20:00, en la Plaza de Toros de La Condomina, con Soge Culebra y Elo Minetti."
+      },
+      {
+        "q": "¿Dónde está la Plaza de Toros de La Condomina?",
+        "a": "En la Ronda de Garay, 48, en el barrio de La Condomina, junto al río Segura y a un paseo del centro de Murcia."
+      }
+    ]
+  },
   "la-cura-fest-by-carin-leon-rivas-vaciamadrid": {
     "titleEs": "La Cura Fest Madrid 2027: entradas, precio y hotel",
     "descEs": "Carín León y La Cura Fest, 12 de junio de 2027 en el Auditorio Miguel Ríos (Rivas). Precio de las entradas, cómo llegar y hoteles cerca.",
@@ -36,17 +51,17 @@ export const EVENT_SEO_OVERRIDES: Record<string, EventSeoOverride> = {
     ]
   },
   "lucho-rk-badajoz": {
-    "titleEs": "Entradas Lucho RK Badajoz 2027: Alcazaba, 19 de junio",
-    "descEs": "Lucho RK en la Alcazaba de Badajoz el 19 de junio de 2027 a las 22:00. Entradas, cómo llegar y hoteles en el centro.",
-    "introEs": "Lucho RK actúa en Badajoz el sábado 19 de junio de 2027 a las 22:00, en la Alcazaba Árabe, el recinto amurallado que corona el casco antiguo de la ciudad. Es uno de los escenarios más especiales del verano extremeño: se sube andando desde la Plaza Alta, así que conviene llevar calzado cómodo y llegar con margen, porque las calles del casco histórico tienen el tráfico limitado. Para dormir, lo mejor es el centro: alrededor de la Plaza Alta, la Plaza de España o el Paseo de San Francisco puedes ir y volver a pie. Si llegas en coche, deja el coche en un aparcamiento del centro y olvídate de él hasta el día siguiente.",
+    "titleEs": "Entradas Lucho RK Badajoz 2027: 19 de junio",
+    "descEs": "Lucho RK en Badajoz el sábado 19 de junio de 2027 a las 22:00. Entradas, recinto y hoteles en el centro de la ciudad.",
+    "introEs": "Lucho RK actúa en Badajoz el sábado 19 de junio de 2027 a las 22:00. Ticketmaster tiene a la venta este concierto con dos recintos distintos, la Alcazaba Árabe y el Auditorio del Recinto Ferial, así que antes de ir comprueba en tu entrada cuál es el tuyo. La Alcazaba está en lo alto del casco antiguo y se sube a pie desde la Plaza Alta; el Recinto Ferial queda fuera del centro, y lo más cómodo es ir en taxi. Para dormir, lo mejor es el centro: alrededor de la Plaza Alta, la Plaza de España o el Paseo de San Francisco tienes la mayor oferta de hoteles y restaurantes. Si llegas en coche, déjalo en un aparcamiento del centro hasta el día siguiente.",
     "faqEs": [
       {
         "q": "¿Cuándo es el concierto de Lucho RK en Badajoz?",
-        "a": "El sábado 19 de junio de 2027 a las 22:00, en la Alcazaba de Badajoz."
+        "a": "El sábado 19 de junio de 2027 a las 22:00."
       },
       {
-        "q": "¿Dónde está la Alcazaba de Badajoz?",
-        "a": "En lo alto del casco antiguo. Se sube a pie desde la Plaza Alta; desde el centro son pocos minutos andando."
+        "q": "¿Dónde es el concierto de Lucho RK en Badajoz?",
+        "a": "Ticketmaster lo vende con dos recintos, la Alcazaba Árabe y el Auditorio del Recinto Ferial. El recinto que vale es el que pone en tu entrada."
       }
     ]
   },
@@ -258,6 +273,12 @@ export const EVENT_SEO_OVERRIDES: Record<string, EventSeoOverride> = {
       }
     ]
   }
+};
+
+/** URL antiguas con impresiones en Google que ya no existen (slug cambiado en Ticketmaster) → ficha actual. */
+export const EXTRA_REDIRECTS: Record<string, string> = {
+  "/conciertos/lucho-rk-murcia": "/conciertos/lucho-rk-soge-culebra-elo-minetti-murcia",
+  "/en/tickets/lucho-rk-murcia": "/en/tickets/lucho-rk-soge-culebra-elo-minetti-murcia",
 };
 
 export function eventSeoOverride(slug: string | undefined | null, lang: "es" | "en") {
