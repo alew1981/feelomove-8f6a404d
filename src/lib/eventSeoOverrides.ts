@@ -7,6 +7,21 @@ export interface EventSeoOverride {
   titleEn?: string; descEn?: string; introEn?: string; faqEn?: EventSeoFaq[];
 }
 export const EVENT_SEO_OVERRIDES: Record<string, EventSeoOverride> = {
+  "lucho-rk-soge-culebra-elo-minetti-murcia": {
+    "titleEs": "Entradas Lucho RK Murcia 2027: La Condomina, 16 de octubre",
+    "descEs": "Lucho RK, con Soge Culebra y Elo Minetti, en la Plaza de Toros de La Condomina (Murcia) el 16 de octubre de 2027. Entradas y hoteles.",
+    "introEs": "Lucho RK cierra su gira de 2027 en Murcia el sábado 16 de octubre a las 20:00, en la Plaza de Toros de La Condomina (Ronda de Garay, 48), con Soge Culebra y Elo Minetti en el mismo cartel. La plaza está en el barrio de La Condomina, junto al río Segura, a un paseo del centro histórico, así que lo más cómodo es ir andando o en taxi; en noches de concierto el tráfico de la Ronda de Garay se complica y aparcar cerca es difícil. Para dormir, el centro (Catedral, Santo Domingo, Gran Vía o la plaza de las Flores) te deja ir y volver a pie y tiene la mejor oferta de bares para antes y después.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de Lucho RK en Murcia?",
+        "a": "El sábado 16 de octubre de 2027 a las 20:00, en la Plaza de Toros de La Condomina, con Soge Culebra y Elo Minetti."
+      },
+      {
+        "q": "¿Dónde está la Plaza de Toros de La Condomina?",
+        "a": "En la Ronda de Garay, 48, en el barrio de La Condomina, junto al río Segura y a un paseo del centro de Murcia."
+      }
+    ]
+  },
   "la-cura-fest-by-carin-leon-rivas-vaciamadrid": {
     "titleEs": "La Cura Fest Madrid 2027: entradas, precio y hotel",
     "descEs": "Carín León y La Cura Fest, 12 de junio de 2027 en el Auditorio Miguel Ríos (Rivas). Precio de las entradas, cómo llegar y hoteles cerca.",
@@ -258,6 +273,12 @@ export const EVENT_SEO_OVERRIDES: Record<string, EventSeoOverride> = {
       }
     ]
   }
+};
+
+/** URL antiguas con impresiones en Google que ya no existen (slug cambiado en Ticketmaster) → ficha actual. */
+export const EXTRA_REDIRECTS: Record<string, string> = {
+  "/conciertos/lucho-rk-murcia": "/conciertos/lucho-rk-soge-culebra-elo-minetti-murcia",
+  "/en/tickets/lucho-rk-murcia": "/en/tickets/lucho-rk-soge-culebra-elo-minetti-murcia",
 };
 
 export function eventSeoOverride(slug: string | undefined | null, lang: "es" | "en") {
