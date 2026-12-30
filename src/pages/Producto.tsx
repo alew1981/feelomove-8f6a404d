@@ -1443,25 +1443,25 @@ const Producto = ({ slugProp }: ProductoProps) => {
 
               {/* Fase 3 (navegación): caminos a otras fechas del artista y a la ciudad, ya en la primera pantalla */}
               {((!eventDetails.is_festival && artistPageSlug) || cityPageSlug) && (
-                <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4">
+                <div className="flex flex-wrap gap-2">
                   {!eventDetails.is_festival && artistPageSlug && (
                     <Link
                       to={localePath(`/conciertos/${artistPageSlug}`)}
                       onClick={() => track("click_event_nav", { to: "artist", slug })}
-                      className="shrink-0 h-9 px-3 rounded-full border border-border text-sm font-semibold flex items-center gap-1"
+                      className="max-w-full h-9 px-3 rounded-full border border-border text-sm font-semibold flex items-center gap-1 min-w-0"
                     >
-                      {locale === 'en' ? `More ${mainArtist} dates` : `Más fechas de ${mainArtist}`}
-                      <IconChevronRight className="h-3.5 w-3.5" />
+                      <span className="truncate">{locale === 'en' ? `More ${mainArtist} dates` : `Más fechas de ${mainArtist}`}</span>
+                      <IconChevronRight className="h-3.5 w-3.5 shrink-0" />
                     </Link>
                   )}
                   {cityPageSlug && (
                     <Link
                       to={localePath(`/destinos/${cityPageSlug}`)}
                       onClick={() => track("click_event_nav", { to: "city", slug })}
-                      className="shrink-0 h-9 px-3 rounded-full border border-border text-sm font-semibold flex items-center gap-1"
+                      className="max-w-full h-9 px-3 rounded-full border border-border text-sm font-semibold flex items-center gap-1 min-w-0"
                     >
-                      {locale === 'en' ? `Concerts in ${cityLabel(currentCity, 'en')}` : `Conciertos en ${cityLabel(currentCity)}`}
-                      <IconChevronRight className="h-3.5 w-3.5" />
+                      <span className="truncate">{locale === 'en' ? `Concerts in ${cityLabel(currentCity, 'en')}` : `Conciertos en ${cityLabel(currentCity)}`}</span>
+                      <IconChevronRight className="h-3.5 w-3.5 shrink-0" />
                     </Link>
                   )}
                 </div>
