@@ -352,3 +352,12 @@ All colors MUST be HSL.
     padding-bottom: calc(56px + env(safe-area-inset-bottom));
   }
 }
+
+/* iPhone: Safari amplía la página al tocar un campo con letra de menos de 16 px
+   (los buscadores de Conciertos y Destinos tenían 14 px) y, como la web es de una sola página,
+   la ficha siguiente se queda ampliada y cortada por la derecha. Con 16 px no amplía. */
+@media (max-width: 767px) {
+  input, select, textarea {
+    font-size: 16px !important;
+  }
+}
