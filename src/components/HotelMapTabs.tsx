@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { nuiteeCityUrl } from "@/lib/hotelDeeplink";
 import { track } from "@/lib/track";
-import { Building2, MapPin, Check, ChevronDown } from "lucide-react";
+import { Building2, MapPin, Check, ChevronDown, ArrowRight } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 import LazyHotelCard from "./LazyHotelCard";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -475,10 +475,11 @@ const HotelMapTabs = ({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => track("click_hotel", { placement: "city_search" })}
-                    className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-accent hover:underline"
+                    className="mt-4 w-full sm:w-auto inline-flex items-center justify-center gap-2 h-12 px-5 rounded-xl border-2 border-foreground text-[15px] font-bold text-foreground hover:bg-foreground hover:text-background transition-colors"
                   >
                     <Building2 className="h-4 w-4" />
                     {t("Ver más hoteles en")} {cityDisplay}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </a>
                 )}
                 {/* Mapa siempre visible debajo de las cards (pedido por Alex 2026-12-06) */}

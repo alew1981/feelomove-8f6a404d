@@ -163,7 +163,7 @@ const HotelCard = ({
         target="_blank"
         rel="noopener noreferrer"
         onClick={bookUrl ? trackBook("hotel_card_photo") : undefined}
-        className="relative block aspect-[4/3] bg-foreground overflow-hidden"
+        className="relative block aspect-[3/2] bg-foreground overflow-hidden"
         aria-label={`${locale === "en" ? "View hotel" : "Ver hotel"} ${hotel.hotel_name}`}
         tabIndex={-1}
       >
@@ -192,6 +192,25 @@ const HotelCard = ({
         </div>
 
         <div className="absolute inset-x-0 bottom-0 p-3.5 text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.6)]">
+          {/* Alex 30/12: distancia y nota sobre la foto, encima de las estrellas */}
+          {(distanceText || reviewScore > 0) && (
+            <div className="flex flex-wrap items-center gap-1.5 mb-2 [text-shadow:none]">
+              {distanceText && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-white/95 text-foreground px-2.5 py-1 text-[12px] font-bold">
+                  {walkMin ? <Footprints className="h-3.5 w-3.5" aria-hidden="true" /> : <MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
+                  {walkMin
+                    ? (locale === "en" ? `${walkMin} min walk · ${distanceText}` : `${walkMin} min a pie · ${distanceText}`)
+                    : (locale === "en" ? `${distanceText} to venue` : `a ${distanceText} del recinto`)}
+                </span>
+              )}
+              {reviewScore > 0 && (
+                <span className="inline-flex items-center rounded-full bg-black/55 backdrop-blur-sm text-white px-2.5 py-1 text-[12px] font-bold">
+                  {getRatingText(reviewScore)}
+                  {reviewCount > 0 && <span className="font-normal text-white/80">&nbsp;· {reviewCount.toLocaleString(locale === "en" ? "en-GB" : "es-ES")} {locale === "en" ? "reviews" : "opiniones"}</span>}
+                </span>
+              )}
+            </div>
+          )}
           {hotel.hotel_stars > 0 && (
             <p className="text-[13px] leading-none tracking-[0.15em] text-amber-300 mb-1" aria-label={`${hotel.hotel_stars} ${t("estrellas")}`}>
               {"★".repeat(Math.min(5, Math.round(hotel.hotel_stars)))}
@@ -208,53 +227,37 @@ const HotelCard = ({
       )}
 
       <div className="flex-1 flex flex-col p-3.5 gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
-          {distanceText && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-semibold text-foreground">
-              {walkMin ? <Footprints className="h-3.5 w-3.5" aria-hidden="true" /> : <MapPin className="h-3.5 w-3.5" aria-hidden="true" />}
-              {walkMin
-                ? (locale === "en" ? `${walkMin} min walk` : `${walkMin} min a pie`)
-                : (locale === "en" ? `${distanceText} to venue` : `a ${distanceText}`)}
-            </span>
-          )}
-          {reviewScore > 0 && (
-            <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 font-semibold text-foreground">
-              {getRatingText(reviewScore)}
-              {reviewCount > 0 && <span className="font-normal text-muted-foreground">&nbsp;· {reviewCount.toLocaleString(locale === "en" ? "en-GB" : "es-ES")} {locale === "en" ? "reviews" : "opiniones"}</span>}
-            </span>
-          )}
-        </div>
-        {walkMin && distanceText && (
-          <p className="-mt-1 text-xs text-muted-foreground">{locale === "en" ? `${distanceText} from the venue` : `a ${distanceText} del recinto`}</p>
-        )}
-
-        <div className="mt-auto flex items-end justify-between gap-2">
+        <div className="mt-auto flex items-center justify-between gap-2">
           {pricePerNight > 0 ? (
-            <div className="leading-tight">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                {nightLabel ? (locale === "en" ? `Night of ${nightLabel}` : `Noche del ${nightLabel}`) : (locale === "en" ? "Per night" : "La noche")}
+            <>
+              <p className="shrink-0 whitespace-nowrap text-[26px] min-[380px]:text-[28px] font-extrabold text-foreground tabular-nums leading-none">{formatEur(pricePerNight, locale)}</p>
+              <p className="text-right text-[11px] leading-tight text-muted-foreground">
+                <span className="block font-bold uppercase tracking-wide text-foreground/70">
+                  {nightLabel ? (locale === "en" ? `Night of ${nightLabel}` : `Noche del ${nightLabel}`) : (locale === "en" ? "Per night" : "La noche")}
+                </span>
+                {locale === "en" ? "1 room · taxes incl." : "1 hab. · impuestos incl."}
               </p>
-              <p className="text-[28px] font-extrabold text-foreground tabular-nums leading-none mt-0.5">{formatEur(pricePerNight, locale)}</p>
-              <p className="text-[11px] text-muted-foreground mt-1">{locale === "en" ? "1 room · taxes incl." : "1 hab. · impuestos incl."}</p>
-            </div>
+            </>
           ) : (
             <p className="text-sm font-semibold text-muted-foreground">{locale === "en" ? "Rate not published yet" : "Precio aún no publicado"}</p>
           )}
-          <button
-            type="button"
-            onClick={handleAddClick}
-            disabled={isLoading || isAdded}
-            className={`shrink-0 h-10 px-3 rounded-full border-2 text-xs font-bold inline-flex items-center gap-1 transition-colors ${isAdded ? "border-accent bg-accent/15 text-foreground" : "border-foreground/15 text-foreground hover:border-accent"}`}
-            aria-label={isAdded ? (locale === "en" ? "Added to your plan" : "Añadido al plan") : (locale === "en" ? "Add to plan" : "Añadir al plan")}
-          >
-            {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : isAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-            {isAdded ? (locale === "en" ? "In plan" : "En el plan") : (locale === "en" ? "Plan" : "Al plan")}
-          </button>
         </div>
         {showTicketHint && (
           <span className="text-xs text-accent-foreground dark:text-accent font-medium -mt-1">{t("+ entradas seleccionadas")}</span>
         )}
 
+        {/* Alex 30/12: «Al plan» no se entendía del todo → botón propio con el texto completo, debajo de Ver hotel */}
+        <button
+          type="button"
+          onClick={handleAddClick}
+          disabled={isLoading || isAdded}
+          className={`order-last w-full h-11 rounded-xl border-2 text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors ${isAdded ? "border-accent bg-accent/15 text-foreground" : "border-border text-foreground hover:border-foreground"}`}
+        >
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : isAdded ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+          {isAdded
+            ? (locale === "en" ? "Added to your pack" : "Añadido a tu pack")
+            : (locale === "en" ? "Add hotel to my pack" : "Añadir hotel a mi pack")}
+        </button>
         {bookUrl && (
           <Button asChild className="w-full h-12 rounded-xl font-extrabold text-[15px] bg-accent text-accent-foreground hover:bg-accent/90">
             <a href={bookUrl} target="_blank" rel="noopener noreferrer" onClick={trackBook("hotel_card_primary")}>
