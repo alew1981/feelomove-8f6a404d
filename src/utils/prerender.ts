@@ -15,7 +15,7 @@ import { buildFetch } from "./buildSnapshot";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "fs";
 import { resolve, dirname } from "path";
 import { countryCode } from "./country";
-import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf, monthLabel } from "../lib/cityMonth";
+import { CITY_MONTH_MIN_EVENTS, cityMonthPath, monthKeyOf, monthLabel, monthSlug } from "../lib/cityMonth";
 import { isNonConcert } from "../lib/nonConcert";
 import { justAnnouncedSince, pickJustAnnounced } from "../lib/justAnnounced";
 import { COMPLIANCE } from "../config/compliance";
@@ -763,6 +763,9 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
 
   // ---------- Ciudades ----------
   let monthPages = 0;
+  // Mes en el idioma equivocado (/en/destinations/x/marzo-2027, /destinos/x/march-2027): Google los tiene
+  // indexados y servían la portada genérica. Se redirigen al final, con las demás redirecciones.
+  const monthLangAlias: [string, string][] = [];
   for (const c of (cities || []) as any[]) {
     if (!c.city_slug) continue;
     const list = byCity.get(slugify(c.city_name || "")) || byCity.get(c.city_slug) || [];
@@ -791,6 +794,7 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
       const minP = Math.min(...mList.map((e) => e.minPrice || Infinity));
       const pathEs = cityMonthPath(c.city_slug, k, "es");
       const pathEn = cityMonthPath(c.city_slug, k, "en");
+      monthLangAlias.push([`/en/destinations/${c.city_slug}/${monthSlug(k, "es")}`, pathEn], [`/destinos/${c.city_slug}/${monthSlug(k, "en")}`, pathEs]);
       for (const lang of ["es", "en"] as Lang[]) {
         const t = T[lang];
         const label = monthLabel(k, lang);
@@ -1101,6 +1105,7 @@ export async function prerenderSeoPages(distDir: string, opts: { minEvents?: num
   }
   // URL antiguas con impresiones (lib/eventSeoOverrides), solo si la ficha de destino existe
   for (const [from, to] of Object.entries(EXTRA_REDIRECTS)) if (written.has(to)) redirect(from, to);
+  for (const [from, to] of monthLangAlias) if (written.has(to)) redirect(from, to);
   // Página "Entrada + hotel" retirada (16/12/2026, decisión de Alex: sin búsquedas ni clics)
   redirect("/entrada-y-hotel", "/conciertos");
   redirect("/en/ticket-and-hotel", "/en/tickets");
