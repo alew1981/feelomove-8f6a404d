@@ -304,6 +304,32 @@ const Producto = ({ slugProp }: ProductoProps) => {
   const { toggleFavorite, isFavorite } = useFavorites();
   const { cart, addTickets, addHotel, removeTicket, removeHotel, getTotalTickets, clearCart } = useCart();
 
+  // Llegada desde «+ hotel» (listados/portada) con #hotels-section: la sección existe antes de que
+  // carguen entradas y hoteles, y luego la página crece por encima. Se vuelve a colocar cuando salen
+  // las tarjetas de hotel (máx. 6 s), salvo que la persona ya haya movido la página.
+  useEffect(() => {
+    if (location.hash !== "#hotels-section") return;
+    let userMoved = false;
+    const stop = () => { userMoved = true; };
+    window.addEventListener("touchstart", stop, { passive: true, once: true });
+    window.addEventListener("wheel", stop, { passive: true, once: true });
+    const started = Date.now();
+    const timer = window.setInterval(() => {
+      const sec = document.getElementById("hotels-section");
+      const ready = !!sec?.querySelector("article");
+      if (userMoved || Date.now() - started > 6000) { window.clearInterval(timer); return; }
+      if (sec && ready) {
+        sec.scrollIntoView({ block: "start" });
+        window.clearInterval(timer);
+      }
+    }, 250);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("touchstart", stop);
+      window.removeEventListener("wheel", stop);
+    };
+  }, [location.hash, location.key]);
+
   // Ref for stable cart access in handlers
   const cartRef = useRef(cart);
   useEffect(() => { cartRef.current = cart; }, [cart]);

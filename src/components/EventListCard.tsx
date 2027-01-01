@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { cityLabel } from "@/lib/cityNames";
 import { memo, useCallback } from "react";
 import { getEventUrl } from "@/lib/eventUtils";
@@ -117,6 +117,15 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false, p
     track("click_list_card", { list: list || "list", position, has_pack: !!pack, has_price: price > 0, slug: eventSlug });
   }, [list, position, pack, price, eventSlug]);
 
+  // «+ hotel» lleva directo a los hoteles de la ficha (mismo aspecto; solo cambia el destino)
+  const navigate = useNavigate();
+  const onHotelClick = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    track("click_list_card", { list: list || "list", position, has_pack: true, has_price: price > 0, slug: eventSlug, target: "hotel" });
+    navigate(`${eventUrl}#hotels-section`);
+  }, [list, position, price, eventSlug, eventUrl, navigate]);
+
   return (
     <Link
       to={eventUrl}
@@ -178,7 +187,9 @@ const EventListCard = memo(({ event, priority = false, forceConcierto = false, p
                 <p className="text-base font-black text-foreground leading-tight">{formatEur(price, locale)}</p>
                 {pack ? (
                   <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 leading-tight mt-0.5 whitespace-nowrap">
-                    + hotel {formatEur(pack, locale)}{en ? ' pp' : '/pers.'}
+                    <span role="link" tabIndex={0} onClick={onHotelClick} onKeyDown={(e) => { if (e.key === "Enter") onHotelClick(e as unknown as React.MouseEvent); }} className="inline-block py-1.5 -my-1.5 pl-2 -ml-2">
+                      + hotel {formatEur(pack, locale)}{en ? ' pp' : '/pers.'}
+                    </span>
                   </p>
                 ) : null}
               </>
