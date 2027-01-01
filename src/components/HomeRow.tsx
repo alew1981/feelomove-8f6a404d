@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { memo } from "react";
 import { cityLabel } from "@/lib/cityNames";
 import { getEventUrl } from "@/lib/eventUtils";
@@ -59,6 +59,7 @@ const HomeRowCard = memo(({ event, pack, list, position, priority }: {
   const date = homeRowDate(event.event_date, lang);
   // packMap ya viene filtrado (≥5 hoteles con precio, regla de Ventas)
   const packPrice = pack && pack > 0 ? pack : null;
+  const navigate = useNavigate();
 
   return (
     <Link
@@ -99,7 +100,20 @@ const HomeRowCard = memo(({ event, pack, list, position, priority }: {
       )}
       {packPrice && !event.sold_out && (
         <p className="text-[11px] font-semibold text-accent-foreground/90 dark:text-accent">
-          + hotel {formatEur(packPrice, lang)}{lang === "en" ? " pp" : "/pers."}
+          <span
+            role="link"
+            tabIndex={0}
+            className="inline-block py-1.5 -my-1.5 pr-2"
+            onClick={(e) => {
+              // «+ hotel» lleva directo a los hoteles de la ficha
+              e.preventDefault();
+              e.stopPropagation();
+              track("click_home_row", { list, position, slug, has_pack: true, has_price: price > 0, target: "hotel" });
+              navigate(`${url}#hotels-section`);
+            }}
+          >
+            + hotel {formatEur(packPrice, lang)}{lang === "en" ? " pp" : "/pers."}
+          </span>
         </p>
       )}
     </Link>
