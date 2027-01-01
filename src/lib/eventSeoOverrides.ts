@@ -272,6 +272,172 @@ export const EVENT_SEO_OVERRIDES: Record<string, EventSeoOverride> = {
         "a": "En autobús: TUSSAM refuerza las líneas C1, C2 y 2 los días de concierto. A pie, unos 30 minutos desde el centro por los puentes de la Barqueta o del Alamillo."
       }
     ]
+  },
+  // Segunda tanda (Contenido, 1/1/2027: contenido/fichas-enero-tanda2.md)
+  "karol-g-viajando-por-el-mundo-tropitour-madrid": {
+    "titleEs": "Entradas Karol G Madrid 2027: Metropolitano, 24 de junio",
+    "descEs": "Karol G y su Tropitour en el Estadio Riyadh Air Metropolitano (Madrid) el 24 de junio de 2027. Entradas, cómo llegar y hoteles cerca.",
+    "introEs": "Karol G llega a Madrid con su Viajando por el Mundo Tropitour el jueves 24 de junio de 2027 a las 20:00, en el Estadio Riyadh Air Metropolitano (Avenida de Luis Aragonés, 4). La estación Estadio Metropolitano (metro línea 7) está junto al estadio, a unos 26 minutos de Sol; a la salida suelen ir más despejadas Las Musas (línea 7), Las Rosas (línea 2) y Canillejas (línea 5). El metro funciona hasta la 1:30 y en los conciertos grandes el Consorcio suele reforzar el servicio. Para dormir, Avenida de América, el barrio de Salamanca y la calle de Alcalá tienen metro directo al estadio y mucha oferta; los hoteles de Canillejas y del aeropuerto están más cerca.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de Karol G en Madrid?",
+        "a": "El jueves 24 de junio de 2027 a las 20:00, en el Estadio Riyadh Air Metropolitano, dentro del Viajando por el Mundo Tropitour."
+      },
+      {
+        "q": "¿Cómo llego al Metropolitano?",
+        "a": "En metro, línea 7 hasta Estadio Metropolitano, junto al estadio. Para volver, Las Musas (L7), Las Rosas (L2) o Canillejas (L5) suelen ir menos llenas."
+      }
+    ]
+  },
+  "karol-g-viajando-por-el-mundo-tropitour-sevilla": {
+    "titleEs": "Entradas Karol G Sevilla 2027: La Cartuja, 11 de junio",
+    "descEs": "Karol G y su Tropitour en el Estadio La Cartuja (Sevilla) el 11 de junio de 2027. Entradas, cómo llegar en TUSSAM y hoteles cerca.",
+    "introEs": "Karol G actúa en Sevilla el viernes 11 de junio de 2027 a las 20:00, en el Estadio La Cartuja, con su Viajando por el Mundo Tropitour. El estadio está en la Isla de la Cartuja, al noroeste del casco histórico, y no tiene metro. En los conciertos grandes, TUSSAM refuerza las líneas C1, C2 y 2 desde unas tres horas y media antes, y los autobuses esperan a la salida. Andando, desde los puentes del Alamillo o de la Barqueta son unos 30 minutos desde el centro. En junio hace calor incluso de noche: lleva agua. Para dormir, Triana, la Alameda de Hércules y la Barqueta te dejan volver a pie.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de Karol G en Sevilla?",
+        "a": "El viernes 11 de junio de 2027 a las 20:00, en el Estadio La Cartuja."
+      },
+      {
+        "q": "¿Cómo se llega al Estadio La Cartuja?",
+        "a": "En autobús de TUSSAM (líneas C1, C2 y 2, reforzadas el día del concierto) o andando unos 30 minutos desde el centro por los puentes de la Barqueta o del Alamillo."
+      }
+    ]
+  },
+  "u2-the-greatest-show-on-earth-world-tour-barcelona-2": {
+    "titleEs": "Entradas U2 Barcelona 2027: Estadi Olímpic, 17 de mayo",
+    "descEs": "U2 en el Estadi Olímpic Lluís Companys (Barcelona) el lunes 17 de mayo de 2027. Entradas, cómo volver tras el concierto y hoteles cerca.",
+    "introEs": "U2 toca en Barcelona el lunes 17 de mayo de 2027 a las 20:30, en el Estadi Olímpic Lluís Companys de Montjuïc, con su gira The Greatest Show On Earth. Se sube desde Plaça d'Espanya (metro L1 y L3) por las escaleras mecánicas de la avenida Reina Maria Cristina, unos 20 minutos, o en el bus 150, que refuerza antes de los conciertos. Ojo con la vuelta: al ser lunes, el metro cierra a medianoche, así que después toca NitBus desde Plaça de Catalunya o volver andando. Los taxis no suben al estadio. Para dormir, Plaça d'Espanya, Sant Antoni o el Poble-sec te permiten bajar a pie después del concierto; el Eixample es la segunda opción.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo toca U2 en Barcelona en 2027?",
+        "a": "El lunes 17 de mayo de 2027 a las 20:30, en el Estadi Olímpic Lluís Companys, dentro de The Greatest Show On Earth."
+      },
+      {
+        "q": "¿Hay metro después del concierto de U2 en Barcelona?",
+        "a": "El lunes el metro cierra a medianoche. Después funcionan los NitBus, casi todos con parada en Plaça de Catalunya."
+      }
+    ]
+  },
+  "james-1001-musicas-caixabank-granada": {
+    "titleEs": "Entradas James Granada 2027: 1001 Músicas, 4 de septiembre",
+    "descEs": "James en el Palacio de los Deportes de Granada el 4 de septiembre de 2027 (1001 Músicas-CaixaBank). Entradas, metro y hoteles cerca.",
+    "introEs": "James, la banda de Manchester de «Sit Down» y «Laid», actúa en Granada el sábado 4 de septiembre de 2027 a las 22:00, dentro del ciclo 1001 Músicas-CaixaBank, en el Palacio de los Deportes (Paseo del Emperador Carlos V). El pabellón está al sur de la ciudad, junto al estadio Nuevo Los Cármenes, y tiene parada propia de metro: Palacio Deportes, en la línea 1, a pocas paradas de Recogidas y del centro. Para dormir, la zona de Recogidas y Camino de Ronda te deja a un trayecto corto de metro; el centro histórico (Plaza Nueva, Albaicín) está algo más lejos, pero es la excusa perfecta para quedarse el domingo y subir a la Alhambra.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de James en Granada?",
+        "a": "El sábado 4 de septiembre de 2027 a las 22:00, en el Palacio de los Deportes, dentro de 1001 Músicas-CaixaBank."
+      },
+      {
+        "q": "¿Cómo llego al Palacio de los Deportes de Granada?",
+        "a": "En metro, línea 1 hasta la parada Palacio Deportes. Está junto al estadio Nuevo Los Cármenes."
+      }
+    ]
+  },
+  "pablo-alboran-concert-music-festival-chiclana-de-la-frontera-1": {
+    "titleEs": "Entradas Pablo Alborán Chiclana 2027: Sancti Petri, 9 julio",
+    "descEs": "Pablo Alborán en el Concert Music Festival de Sancti Petri (Chiclana) el 9 de julio de 2027. Entradas, cómo llegar y hoteles de playa.",
+    "introEs": "Pablo Alborán actúa en el Concert Music Festival el viernes 9 de julio de 2027 a las 22:30. El escenario se monta al aire libre en el Poblado de Sancti Petri, en Chiclana de la Frontera, con vistas al castillo sobre el islote y a pocos minutos de la playa de La Barrosa. Es un plan de verano redondo: playa por la mañana, cena en el poblado y concierto con la brisa del Atlántico. Se llega en coche o en taxi desde Chiclana; antes de ir, mira en la web del festival si ese día hay autobuses especiales. Para alojarte, Novo Sancti Petri y La Barrosa tienen hoteles de playa a un paso del recinto.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de Pablo Alborán en Chiclana?",
+        "a": "El viernes 9 de julio de 2027 a las 22:30, en el Concert Music Festival de Sancti Petri."
+      },
+      {
+        "q": "¿Dónde dormir cerca del Concert Music Festival?",
+        "a": "En Novo Sancti Petri o La Barrosa, con hoteles de playa a pocos minutos del recinto."
+      }
+    ]
+  },
+  "pimpinela-concert-music-festival-chiclana-de-la-frontera": {
+    "titleEs": "Entradas Pimpinela Chiclana 2027: Concert Music Festival",
+    "descEs": "Pimpinela en el Concert Music Festival de Sancti Petri (Chiclana) el 3 de agosto de 2027. Entradas, cómo llegar y dónde dormir.",
+    "introEs": "El dúo argentino Pimpinela, los hermanos Lucía y Joaquín Galán, sube al escenario del Concert Music Festival el martes 3 de agosto de 2027 a las 22:00. El festival se celebra cada verano junto al puerto deportivo y el poblado de Sancti Petri, en Chiclana de la Frontera (Cádiz), y cada noche tiene su propio cartel. Como es entre semana, es más fácil encontrar sitio para dormir que en fin de semana: lo más cómodo son los hoteles de Novo Sancti Petri o del centro de Chiclana, a unos minutos en taxi. Si vas en coche, sal con tiempo, porque la carretera del poblado se llena antes de cada concierto.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo actúa Pimpinela en Chiclana?",
+        "a": "El martes 3 de agosto de 2027 a las 22:00, en el Concert Music Festival de Sancti Petri."
+      },
+      {
+        "q": "¿Dónde es el Concert Music Festival?",
+        "a": "En el Poblado de Sancti Petri, en Chiclana de la Frontera (Cádiz), junto al puerto deportivo."
+      }
+    ]
+  },
+  "la-flamenca-xxl-concert-music-festival-chiclana-de-la-frontera": {
+    "titleEs": "Entradas La Flamenca XXL Chiclana 2027: 30 de julio",
+    "descEs": "La Flamenca XXL en el Concert Music Festival de Sancti Petri (Chiclana) el 30 de julio de 2027. Entradas, cómo llegar y hoteles.",
+    "introEs": "La Flamenca trae su espectáculo XXL al Concert Music Festival el viernes 30 de julio de 2027 a las 20:00, antes de lo habitual en este festival, así que conviene llegar con luz. El recinto está en el Poblado de Sancti Petri, en el extremo sur de la playa de La Barrosa, en Chiclana de la Frontera. Lo más práctico es ir en taxi o en coche desde Chiclana o desde la urbanización de Novo Sancti Petri, y revisar en la web del festival si hay lanzaderas esa noche. Para dormir, La Barrosa y Novo Sancti Petri son lo más cercano; el centro de Chiclana, más económico, queda a unos 15 minutos en coche.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es La Flamenca XXL en Chiclana?",
+        "a": "El viernes 30 de julio de 2027 a las 20:00, en el Concert Music Festival de Sancti Petri."
+      },
+      {
+        "q": "¿Cómo llego al Concert Music Festival?",
+        "a": "En coche o taxi desde Chiclana o Novo Sancti Petri. Consulta en la web del festival si hay lanzaderas ese día."
+      }
+    ]
+  },
+  "samurai-el-rastro-del-amarre-madrid": {
+    "titleEs": "Entradas Samuraï Madrid 2027: La Riviera, 22 de mayo",
+    "descEs": "Samuraï presenta El rastro del amarre en La Riviera (Madrid) el 22 de mayo de 2027. Entradas, metro y hoteles cerca de la sala.",
+    "introEs": "Samuraï lleva «El rastro del amarre» a Madrid el sábado 22 de mayo de 2027 a las 21:00, en La Riviera, la sala a orillas del Manzanares, junto al Puente de Segovia y Madrid Río. Las estaciones más cercanas son Puerta del Ángel (línea 6) y Príncipe Pío (líneas 6 y 10 y Cercanías), a unos 10 minutos a pie; desde el Palacio Real o Plaza de España también se llega andando en unos 20 minutos. El metro funciona hasta la 1:30 y después hay búhos desde Cibeles. Para dormir, Ópera, La Latina o Plaza de España están llenas de hoteles y bares y te permiten volver a pie por Madrid Río.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de Samuraï en Madrid?",
+        "a": "El sábado 22 de mayo de 2027 a las 21:00, en La Riviera."
+      },
+      {
+        "q": "¿Cómo llego a La Riviera?",
+        "a": "En metro hasta Puerta del Ángel (L6) o Príncipe Pío (L6, L10 y Cercanías), a unos 10 minutos andando."
+      }
+    ]
+  },
+  "jere-klein-madrid": {
+    "titleEs": "Entradas Jere Klein Madrid 2027: Sala Wagon, 14 de mayo",
+    "descEs": "Jere Klein en la Sala Wagon (estación de Chamartín, Madrid) el 14 de mayo de 2027. Entradas, cómo llegar y hoteles cerca.",
+    "introEs": "Jere Klein, el artista urbano chileno de «Mándame tu ubi», actúa en Madrid el viernes 14 de mayo de 2027 a las 21:00, en la Sala Wagon, en la planta ático de la estación de Chamartín-Clara Campoamor. Es de las salas mejor comunicadas de la ciudad: llegas en metro (líneas 1 y 10) o en Cercanías hasta la propia estación y solo tienes que subir. El metro funciona hasta la 1:30. Para dormir, los hoteles del entorno de Chamartín y Plaza de Castilla te dejan a pocos minutos a pie; si prefieres más ambiente, el centro está a unos 15–20 minutos en la línea 10 o en Cercanías hasta Sol.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de Jere Klein en Madrid?",
+        "a": "El viernes 14 de mayo de 2027 a las 21:00, en la Sala Wagon."
+      },
+      {
+        "q": "¿Dónde está la Sala Wagon?",
+        "a": "En la planta ático de la estación de Chamartín-Clara Campoamor. Se llega en metro (L1 y L10) o en Cercanías."
+      }
+    ]
+  },
+  "almost-monday-thank-god-it-s-almost-monday-tour-barcelona": {
+    "titleEs": "Entradas Almost Monday Barcelona 2027: Razzmatazz 2",
+    "descEs": "Almost Monday en Razzmatazz 2 (Barcelona) el 18 de febrero de 2027. Entradas, metro, horario de vuelta y hoteles en el Poblenou.",
+    "introEs": "Almost Monday, la banda de pop rock de San Diego, presenta su Thank God It's Almost Monday Tour en Barcelona el jueves 18 de febrero de 2027 a las 20:30, en Razzmatazz 2, con entrada por la calle Pamplona, 88, en el Poblenou. Las paradas más cercanas son Marina (metro L1) y Bogatell (L4), y también el tranvía T4 en Marina. Al ser jueves, el metro cierra a medianoche; si se alarga, hay NitBus hasta Plaça de Catalunya. Para dormir, el Poblenou, Glòries y la Vila Olímpica quedan a un paseo de la sala y cerca de la playa; el Eixample y el Barrio Gótico están a 10–15 minutos en metro.",
+    "faqEs": [
+      {
+        "q": "¿Cuándo es el concierto de Almost Monday en Barcelona?",
+        "a": "El jueves 18 de febrero de 2027 a las 20:30, en Razzmatazz 2."
+      },
+      {
+        "q": "¿Cómo llego a Razzmatazz 2?",
+        "a": "En metro hasta Marina (L1) o Bogatell (L4), o en tranvía T4 hasta Marina. La entrada es por la calle Pamplona, 88."
+      }
+    ]
+  },
+  "interstellar-live-madrid-1": {
+    "titleEs": "Interstellar Live Madrid 2027: pase de las 14:15, Vistalegre",
+    "descEs": "Pase de tarde de Interstellar Live en el Palacio Vistalegre (Madrid) el 6 de junio de 2027 a las 14:15. Entradas, metro y hoteles.",
+    "introEs": "Interstellar Live, la música de la película de Christopher Nolan en directo, tiene un pase de tarde en Madrid el domingo 6 de junio de 2027 a las 14:15, en el Palacio Vistalegre (hay otro pase ese mismo día a las 20:05). El recinto está en Carabanchel. Se llega en metro hasta Oporto (líneas 5 y 6) o Vista Alegre (línea 5), a pocos minutos a pie, y la línea 5 te deja sin transbordo en Ópera y Callao. Al ser de día, es un plan fácil para venir y volver en el mismo día. Si te quedas a dormir, el centro (Ópera, Callao, La Latina) está a 15–20 minutos en la línea 5.",
+    "faqEs": [
+      {
+        "q": "¿A qué hora es el pase de tarde de Interstellar Live en Madrid?",
+        "a": "A las 14:15 del domingo 6 de junio de 2027, en el Palacio Vistalegre. Hay otro pase a las 20:05."
+      },
+      {
+        "q": "¿Cómo llego al Palacio Vistalegre?",
+        "a": "En metro hasta Oporto (líneas 5 y 6) o Vista Alegre (línea 5), a pocos minutos andando."
+      }
+    ]
   }
 };
 
