@@ -1,4 +1,6 @@
-const CACHE_VERSION = 'v5';
+// v6 (2/1/2027): cambiar este archivo hace que las pestañas abiertas con JS viejo (anterior a la web estática)
+// detecten la actualización en su comprobación horaria y se recarguen con la versión nueva.
+const CACHE_VERSION = 'v6';
 const STATIC_CACHE = `feelomove-static-${CACHE_VERSION}`;
 const IMAGE_CACHE = `feelomove-images-${CACHE_VERSION}`;
 
